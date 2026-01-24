@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up mise
+        uses: jdx/mise-action@v3
+        with:
+          install: true
+
+      - name: go mod download
+        run: go mod download
+
+      - name: Install tools
+        run: mise install
+
+      - name: Run gomod check
+        run: mise run check_gomod
+
+      - name: Run go generate check
+        run: mise run check_gogenerate
+
+      - name: Run fmt check
+        run: mise run check_fmt
+
+      - name: Run linter
+        run: mise run lint
+
+      - name: Run tests
+        run: mise run test_ci

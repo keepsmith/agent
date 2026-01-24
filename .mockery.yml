@@ -1,0 +1,15 @@
+---
+all: false
+dir: ./internal/generated/mocks/
+filename: "{{ .InterfaceName | lower }}_mock.go"
+structname: "{{ .InterfaceName }}"
+force-file-write: true
+formatter: goimports
+log-level: info
+pkgname: mocks
+recursive: false
+template: testify
+packages:
+  github.com/stackforger/agent/internal/agent:
+    interfaces:
+      MetricsCollector:

@@ -1,0 +1,35 @@
+[tools]
+golangci-lint = '2.7.2'
+mockery = 'latest'
+
+[env]
+GOTOOLCHAIN = "go1.25.4"
+
+[tasks.test]
+description = "Run tests"
+dir = "{{config_root}}"
+run = "go test ./..."
+alias = "t"
+
+[tasks.test_ci]
+description = "Run tests in CI"
+dir = "{{config_root}}"
+run = "go test -count 1 -race ./..."
+
+[tasks.lint]
+description = "Run Go linter"
+dir = "{{config_root}}"
+run = "go vet ./... && golangci-lint run"
+alias = "l"
+
+[tasks.fmt]
+description = "Format .go files"
+dir = "{{config_root}}"
+run = "go tool goimports -w -local github.com/stackforger ."
+alias = "f"
+
+[tasks.generate]
+description = "Generate code"
+dir = "{{config_root}}"
+run = "go generate ./..."
+alias = "g"
