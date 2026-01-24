@@ -13,6 +13,11 @@ type Config struct {
 	DryRun        bool
 }
 
+// AWSConfig holds configuration required for AWS agents.
+type AWSConfig struct {
+	ActionsQueueURL string
+}
+
 const (
 	DefaultSendInterval = 15 * time.Second
 	MinBackoff          = 500 * time.Millisecond

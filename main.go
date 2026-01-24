@@ -34,11 +34,13 @@ func run(ctx context.Context) error {
 		debug         = flag.Bool("debug", envOrDefault("STACKFORGER_DEBUG", "") == "true", "Enable debug logging")
 		dryRun        = flag.Bool("dry-run", envOrDefault("STACKFORGER_DRY_RUN", "") == "true", "Dry run mode (collect and log metrics without sending)")
 	)
+
+	registerProviderFlags()
 	flag.Parse()
 
 	if !*dryRun {
 		if *serverURL == "" {
-			return fmt.Errorf("server URL is required (--server or STACKFORGER_SERVER_URL)")
+			return fmt.Errorf("server URL is required (--server-url or STACKFORGER_SERVER_URL)")
 		}
 		if *stackID == "" {
 			return fmt.Errorf("stack ID is required (--stack-id or STACKFORGER_STACK_ID)")
@@ -54,6 +56,16 @@ func run(ctx context.Context) error {
 	}
 	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: logLevel}))
 
+	actionReceiver, err := buildActionReceiver(ctx, logger)
+	if err != nil {
+		return fmt.Errorf("build action receiver: %w", err)
+	}
+
+	actionHandler, err := buildActionHandler(logger)
+	if err != nil {
+		return fmt.Errorf("build action handler: %w", err)
+	}
+
 	cfg := agent.Config{
 		ServerURL:     *serverURL,
 		StackID:       *stackID,
@@ -64,7 +76,7 @@ func run(ctx context.Context) error {
 		DryRun:        *dryRun,
 	}
 
-	a := agent.New(cfg, logger)
+	a := agent.New(actionReceiver, actionHandler, cfg, logger)
 	return a.Run(ctx)
 }
 

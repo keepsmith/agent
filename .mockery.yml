@@ -9,7 +9,13 @@ log-level: info
 pkgname: mocks
 recursive: false
 template: testify
+build-tags: aws
 packages:
   github.com/stackforger/agent/internal/agent:
     interfaces:
       MetricsCollector:
+      SQSClient:
+  github.com/stackforger/agent/internal/types:
+    interfaces:
+      ActionReceiver:
+      ActionHandler:

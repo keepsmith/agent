@@ -7,14 +7,18 @@ import (
 	"fmt"
 	"log/slog"
 	"time"
+
+	"github.com/stackforger/agent/internal/types"
 )
 
 // Agent is a node agent.
 type Agent struct {
-	config    Config
-	collector MetricsCollector
-	client    *Client
-	logger    *slog.Logger
+	actionReceiver types.ActionReceiver
+	actionHandler  types.ActionHandler
+	collector      MetricsCollector
+	client         *Client
+	config         Config
+	logger         *slog.Logger
 }
 
 // Option configures an Agent.
@@ -28,12 +32,14 @@ func WithCollector(c MetricsCollector) Option {
 }
 
 // New creates a new agent.
-func New(cfg Config, logger *slog.Logger, opts ...Option) *Agent {
+func New(actionReceiver types.ActionReceiver, actionHandler types.ActionHandler, cfg Config, logger *slog.Logger, opts ...Option) *Agent {
 	a := &Agent{
-		config:    cfg,
-		collector: NewCollector(cfg.CloudProvider, cfg.CloudRegion),
-		client:    NewClient(cfg.ServerURL),
-		logger:    logger,
+		actionReceiver: actionReceiver,
+		actionHandler:  actionHandler,
+		config:         cfg,
+		collector:      NewCollector(cfg.CloudProvider, cfg.CloudRegion),
+		client:         NewClient(cfg.ServerURL),
+		logger:         logger,
 	}
 	for _, opt := range opts {
 		opt(a)
@@ -44,6 +50,9 @@ func New(cfg Config, logger *slog.Logger, opts ...Option) *Agent {
 // Run runs the agent until the context terminates.
 func (a *Agent) Run(ctx context.Context) error {
 	a.logger.Info("Starting agent", "server_url", a.config.ServerURL, "stack_id", a.config.StackID, "interval", a.config.SendInterval)
+
+	// spawn actions handler
+	go a.handleActions(ctx)
 
 	nodeInfo, err := a.collector.CollectNodeInfo(ctx)
 	if err != nil {
@@ -104,4 +113,20 @@ func (a *Agent) sendMetrics(ctx context.Context, nodeInfo NodeInfo) {
 	}
 
 	a.logger.Debug("Metrics sent successfully", "cpu_percent", metrics.CPUPercent, "memory_used", metrics.MemoryUsedBytes)
+}
+
+func (a *Agent) handleActions(ctx context.Context) {
+	defer a.logger.Info("Exiting actions handler")
+
+	for action, err := range a.actionReceiver.Actions(ctx) {
+		if err != nil {
+			a.logger.Error("Error receiving action", "err", err)
+			// TODO: error handling
+			continue
+		}
+
+		a.logger.Info("Received action to process", "id", action.ID(), "type", action.Type())
+
+		action.Done(ctx, true)
+	}
 }

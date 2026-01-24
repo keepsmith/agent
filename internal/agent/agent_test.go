@@ -14,6 +14,7 @@ import (
 
 	"github.com/stackforger/agent/internal/agent"
 	"github.com/stackforger/agent/internal/generated/mocks"
+	"github.com/stackforger/agent/internal/types"
 )
 
 func TestAgent(t *testing.T) {
@@ -35,6 +36,10 @@ func TestAgent(t *testing.T) {
 			Return(agent.Metrics{CPUPercent: 50.0}, nil).
 			Once()
 
+		actionReceiver := mocks.NewActionReceiver(t)
+		actionReceiver.EXPECT().Actions(mock.Anything).Return(noopActionsIterator)
+		actionHandler := mocks.NewActionHandler(t)
+
 		cfg := agent.Config{
 			ServerURL:    server.URL,
 			StackID:      "test-stack",
@@ -45,7 +50,7 @@ func TestAgent(t *testing.T) {
 		ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
 		defer cancel()
 
-		a := agent.New(cfg, slog.New(slog.DiscardHandler), agent.WithCollector(collector))
+		a := agent.New(actionReceiver, actionHandler, cfg, slog.New(slog.DiscardHandler), agent.WithCollector(collector))
 		require.Equal(t, context.DeadlineExceeded, a.Run(ctx))
 
 		assert.Equal(t, 1, requestCount)
@@ -63,6 +68,10 @@ func TestAgent(t *testing.T) {
 		collector.EXPECT().CollectNodeInfo(mock.Anything).Return(agent.NodeInfo{Hostname: "test-host"}, nil).Once()
 		collector.EXPECT().CollectMetrics(mock.Anything).Return(agent.Metrics{}, nil)
 
+		actionReceiver := mocks.NewActionReceiver(t)
+		actionReceiver.EXPECT().Actions(mock.Anything).Return(noopActionsIterator)
+		actionHandler := mocks.NewActionHandler(t)
+
 		cfg := agent.Config{
 			ServerURL:    server.URL,
 			StackID:      "test-stack",
@@ -73,7 +82,7 @@ func TestAgent(t *testing.T) {
 		ctx, cancel := context.WithTimeout(t.Context(), 700*time.Millisecond)
 		defer cancel()
 
-		a := agent.New(cfg, slog.New(slog.DiscardHandler), agent.WithCollector(collector))
+		a := agent.New(actionReceiver, actionHandler, cfg, slog.New(slog.DiscardHandler), agent.WithCollector(collector))
 		_ = a.Run(ctx)
 
 		assert.GreaterOrEqual(t, requestCount, 2)
@@ -96,6 +105,10 @@ func TestAgent(t *testing.T) {
 			Return(agent.Metrics{}, nil).
 			Once()
 
+		actionReceiver := mocks.NewActionReceiver(t)
+		actionReceiver.EXPECT().Actions(mock.Anything).Return(noopActionsIterator)
+		actionHandler := mocks.NewActionHandler(t)
+
 		cfg := agent.Config{
 			ServerURL:    server.URL,
 			StackID:      "test-stack",
@@ -107,7 +120,7 @@ func TestAgent(t *testing.T) {
 
 		done := make(chan error, 1)
 		go func() {
-			a := agent.New(cfg, slog.New(slog.DiscardHandler), agent.WithCollector(collector))
+			a := agent.New(actionReceiver, actionHandler, cfg, slog.New(slog.DiscardHandler), agent.WithCollector(collector))
 			done <- a.Run(ctx)
 		}()
 
@@ -123,3 +136,5 @@ func TestAgent(t *testing.T) {
 		}
 	})
 }
+
+func noopActionsIterator(yield func(types.ReceivedAction, error) bool) {}
