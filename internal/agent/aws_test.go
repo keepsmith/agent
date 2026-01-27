@@ -5,12 +5,12 @@ import (
 	"os"
 	"testing"
 
-	"github.com/aws/aws-sdk-go-v2/aws"
+	awssdk "github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/sqs"
 	sqstypes "github.com/aws/aws-sdk-go-v2/service/sqs/types"
 	"github.com/stretchr/testify/mock"
 
-	"github.com/stackforger/agent/internal/agent"
+	"github.com/stackforger/agent/internal/aws"
 	"github.com/stackforger/agent/internal/generated/mocks"
 )
 
@@ -20,8 +20,8 @@ func TestAWSActionReceiver(t *testing.T) {
 
 	messages := []sqstypes.Message{
 		{
-			MessageId:     aws.String("message-id"),
-			ReceiptHandle: aws.String("receipt-handle"),
+			MessageId:     awssdk.String("message-id"),
+			ReceiptHandle: awssdk.String("receipt-handle"),
 		},
 	}
 
@@ -34,7 +34,7 @@ func TestAWSActionReceiver(t *testing.T) {
 			}),
 		).Once().Return(&sqs.ReceiveMessageOutput{Messages: messages}, nil)
 
-	receiver := agent.NewAWSActionReceiver(sqsClient, queueURL, logger)
+	receiver := aws.NewActionReceiver(sqsClient, queueURL, logger)
 
 	for range receiver.Actions(t.Context()) {
 		// Just wait for one message

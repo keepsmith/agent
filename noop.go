@@ -30,6 +30,6 @@ func (r *NoopActionHandler) Handle(context.Context, types.Action) error {
 	return nil
 }
 
-func buildActionHandler(*slog.Logger) (*NoopActionHandler, error) {
+func buildActionHandler(context.Context, *slog.Logger) (*NoopActionHandler, error) {
 	return &NoopActionHandler{}, nil
 }

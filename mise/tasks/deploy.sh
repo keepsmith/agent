@@ -9,6 +9,6 @@ set -euo pipefail
 # TODO: goreleaser
 export GOOS=linux
 export GOARCH=amd64
-go build -tags aws -o /tmp/stackforger-agent-linux-amd64 .
+go build -tags aws,openbao -o /tmp/stackforger-agent-linux-amd64 .
 
 aws s3 cp /tmp/stackforger-agent-linux-amd64 "s3://${usage_bucket}/agent/stackforger-agent-linux-amd64-${usage_version}"

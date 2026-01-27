@@ -4,7 +4,13 @@ package types
 import (
 	"context"
 	"iter"
+	"net/http"
 )
+
+// HTTPClient is an HTTP client.
+type HTTPClient interface {
+	Do(*http.Request) (*http.Response, error)
+}
 
 // Action is an action which the agent is expected to run.
 type Action interface {

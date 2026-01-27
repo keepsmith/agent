@@ -61,7 +61,7 @@ func run(ctx context.Context) error {
 		return fmt.Errorf("build action receiver: %w", err)
 	}
 
-	actionHandler, err := buildActionHandler(logger)
+	actionHandler, err := buildActionHandler(ctx, logger)
 	if err != nil {
 		return fmt.Errorf("build action handler: %w", err)
 	}

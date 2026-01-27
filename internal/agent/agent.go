@@ -127,6 +127,10 @@ func (a *Agent) handleActions(ctx context.Context) {
 
 		a.logger.Info("Received action to process", "id", action.ID(), "type", action.Type())
 
+		if err = a.actionHandler.Handle(ctx, action); err != nil {
+			a.logger.Error("Error handling action", "err", err)
+		}
+
 		action.Done(ctx, true)
 	}
 }

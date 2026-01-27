@@ -12,7 +12,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/sqs"
 
-	"github.com/stackforger/agent/internal/agent"
+	"github.com/stackforger/agent/internal/aws"
 	"github.com/stackforger/agent/internal/types"
 )
 
@@ -38,5 +38,5 @@ func buildActionReceiver(ctx context.Context, logger *slog.Logger) (types.Action
 	}
 	sqsClient := sqs.NewFromConfig(awsCfg)
 
-	return agent.NewAWSActionReceiver(sqsClient, *awsActionsQueueURL, logger), nil
+	return aws.NewActionReceiver(sqsClient, *awsActionsQueueURL, logger), nil
 }

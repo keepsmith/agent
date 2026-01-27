@@ -1,6 +1,4 @@
-//go:build aws
-
-package agent
+package aws
 
 import (
 	"context"
@@ -22,34 +20,34 @@ type SQSClient interface {
 	DeleteMessage(ctx context.Context, params *sqs.DeleteMessageInput, optFns ...func(*sqs.Options)) (*sqs.DeleteMessageOutput, error)
 }
 
-// AWSActionReceiver receives actions from an Amazon SQS queue.
-type AWSActionReceiver struct {
+// ActionReceiver receives actions from an Amazon SQS queue.
+type ActionReceiver struct {
 	sqsClient SQSClient
 	queueURL  string
 	logger    *slog.Logger
 }
 
-type awsAction struct {
+type action struct {
 	msg sqstypes.Message
 }
 
 // ID returns a unique ID for this action invocation.
-func (a awsAction) ID() string {
+func (a action) ID() string {
 	return *a.msg.MessageId
 }
 
 // Type returns the type of this action, which is typically stack-specific.
-func (a awsAction) Type() string {
+func (a action) Type() string {
 	return a.msg.Attributes[string(sqstypes.MessageSystemAttributeNameMessageGroupId)]
 }
 
-// NewAWSActionReceiver creates a new AWSActionReceiver.
-func NewAWSActionReceiver(
+// NewActionReceiver creates a new AWSActionReceiver.
+func NewActionReceiver(
 	sqsClient SQSClient,
 	queueURL string,
 	logger *slog.Logger,
-) *AWSActionReceiver {
-	return &AWSActionReceiver{
+) *ActionReceiver {
+	return &ActionReceiver{
 		sqsClient: sqsClient,
 		queueURL:  queueURL,
 		logger:    logger,
@@ -57,7 +55,7 @@ func NewAWSActionReceiver(
 }
 
 // Actions returns an iterator which returns received actions, and any error experienced receiving them.
-func (r *AWSActionReceiver) Actions(ctx context.Context) iter.Seq2[types.ReceivedAction, error] {
+func (r *ActionReceiver) Actions(ctx context.Context) iter.Seq2[types.ReceivedAction, error] {
 	const backoff = time.Second
 
 	return func(yield func(types.ReceivedAction, error) bool) {
@@ -79,12 +77,12 @@ func (r *AWSActionReceiver) Actions(ctx context.Context) iter.Seq2[types.Receive
 				continue
 			}
 			for _, msg := range output.Messages {
-				action := awsAction{msg: msg}
+				act := action{msg: msg}
 
 				receivedAction := types.ReceivedAction{
-					Action: action,
+					Action: act,
 					Done: func(ctx context.Context, done bool) {
-						r.handleDone(ctx, action, done)
+						r.handleDone(ctx, act, done)
 					},
 				}
 
@@ -100,7 +98,7 @@ func (r *AWSActionReceiver) Actions(ctx context.Context) iter.Seq2[types.Receive
 	}
 }
 
-func (r *AWSActionReceiver) handleDone(ctx context.Context, action awsAction, done bool) {
+func (r *ActionReceiver) handleDone(ctx context.Context, action action, done bool) {
 	if done {
 		if _, err := r.sqsClient.DeleteMessage(ctx, &sqs.DeleteMessageInput{
 			QueueUrl:      aws.String(r.queueURL),
