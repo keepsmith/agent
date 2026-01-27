@@ -6,7 +6,7 @@ mockery = 'latest'
 build_tags = "aws,openbao"
 
 [env]
-GOTOOLCHAIN = "go1.25.4"
+GOTOOLCHAIN = "go1.25.6"
 
 [tasks.test]
 description = "Run tests"
