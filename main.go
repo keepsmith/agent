@@ -24,6 +24,7 @@ func main() {
 	}
 }
 
+//go:generate buf generate
 func run(ctx context.Context) error {
 	var (
 		serverURL     = flag.String("server-url", envOrDefault("STACKFORGER_SERVER_URL", ""), "Server URL")

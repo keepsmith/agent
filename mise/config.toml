@@ -1,6 +1,7 @@
 [tools]
 golangci-lint = '2.7.2'
 mockery = 'latest'
+buf = 'latest'
 
 [vars]
 build_tags = "aws,openbao"

@@ -1,0 +1,3 @@
+[submodule "protobuf-schemas"]
+	path = protobuf-schemas
+	url = git@github.com:stackforger/protobuf-schemas.git
