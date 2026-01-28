@@ -8,5 +8,8 @@ plugins:
   - remote: buf.build/protocolbuffers/go
     out: internal/generated/grpc
     opt: paths=source_relative
+  - remote: buf.build/grpc/go
+    out: internal/generated/grpc
+    opt: paths=source_relative
 inputs:
   - directory: protobuf-schemas/proto

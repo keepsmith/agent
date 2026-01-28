@@ -32,13 +32,20 @@ func WithCollector(c MetricsCollector) Option {
 }
 
 // New creates a new agent.
-func New(actionReceiver types.ActionReceiver, actionHandler types.ActionHandler, cfg Config, logger *slog.Logger, opts ...Option) *Agent {
+func New(
+	apiClient APIClient,
+	actionReceiver types.ActionReceiver,
+	actionHandler types.ActionHandler,
+	cfg Config,
+	logger *slog.Logger,
+	opts ...Option,
+) *Agent {
 	a := &Agent{
 		actionReceiver: actionReceiver,
 		actionHandler:  actionHandler,
 		config:         cfg,
 		collector:      NewCollector(cfg.CloudProvider, cfg.CloudRegion),
-		client:         NewClient(cfg.ServerURL),
+		client:         NewClient(apiClient),
 		logger:         logger,
 	}
 	for _, opt := range opts {
@@ -49,7 +56,7 @@ func New(actionReceiver types.ActionReceiver, actionHandler types.ActionHandler,
 
 // Run runs the agent until the context terminates.
 func (a *Agent) Run(ctx context.Context) error {
-	a.logger.Info("Starting agent", "server_url", a.config.ServerURL, "stack_id", a.config.StackID, "interval", a.config.SendInterval)
+	a.logger.Info("Starting agent", "stack_id", a.config.StackID, "interval", a.config.SendInterval)
 
 	// spawn actions handler
 	go a.handleActions(ctx)
@@ -101,7 +108,6 @@ func (a *Agent) sendMetrics(ctx context.Context, nodeInfo NodeInfo) {
 	if a.config.DryRun {
 		payloadJSON, _ := json.Marshal(payload)
 		a.logger.Info("Dry-run: would send metrics",
-			"url", a.client.MetricsURL(),
 			"payload", string(payloadJSON),
 		)
 		return

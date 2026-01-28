@@ -21,42 +21,42 @@ import (
 
 // NodeInfo holds information about the node.
 type NodeInfo struct {
-	Hostname        string `json:"hostname"`
-	PrivateIPv4     string `json:"private_ipv4"`
-	CloudProvider   string `json:"cloud_provider"`
-	CloudInstanceID string `json:"cloud_instance_id"`
-	CloudRegion     string `json:"cloud_region"`
+	Hostname        string
+	PrivateIPv4     string
+	CloudProvider   string
+	CloudInstanceID string
+	CloudRegion     string
 }
 
 // DiskUsage holds disk usage data.
 type DiskUsage struct {
-	Path        string  `json:"path"`
-	Total       uint64  `json:"total"`
-	Used        uint64  `json:"used"`
-	UsedPercent float64 `json:"used_percent"`
+	Path        string
+	Total       uint64
+	Used        uint64
+	UsedPercent float64
 }
 
 // Metrics holds system metrics.
 type Metrics struct {
-	Timestamp        time.Time      `json:"timestamp"`
-	CPUPercent       float64        `json:"cpu_percent"`
-	MemoryUsedBytes  uint64         `json:"memory_used_bytes"`
-	MemoryTotalBytes uint64         `json:"memory_total_bytes"`
-	DiskUsage        []DiskUsage    `json:"disk_usage"`
-	LoadAverage1m    float64        `json:"load_average_1m"`
-	LoadAverage5m    float64        `json:"load_average_5m"`
-	LoadAverage15m   float64        `json:"load_average_15m"`
-	NetworkBytesSent uint64         `json:"network_bytes_sent"`
-	NetworkBytesRecv uint64         `json:"network_bytes_recv"`
-	CustomMetrics    map[string]any `json:"custom_metrics"`
+	Timestamp        time.Time
+	CPUPercent       float64
+	MemoryUsedBytes  uint64
+	MemoryTotalBytes uint64
+	DiskUsage        []DiskUsage
+	LoadAverage1m    float64
+	LoadAverage5m    float64
+	LoadAverage15m   float64
+	NetworkBytesSent uint64
+	NetworkBytesRecv uint64
+	CustomMetrics    map[string]any
 }
 
 // MetricsPayload wraps all metrics data for transport.
 type MetricsPayload struct {
-	StackID      string    `json:"stack_id"`
-	AgentVersion string    `json:"agent_version"`
-	Node         NodeInfo  `json:"node"`
-	Metrics      []Metrics `json:"metrics"`
+	StackID      string
+	AgentVersion string
+	Node         NodeInfo
+	Metrics      []Metrics
 }
 
 // MetricsCollector collects node info and metrics.

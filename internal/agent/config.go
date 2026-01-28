@@ -4,7 +4,6 @@ import "time"
 
 // Config holds agent configuration.
 type Config struct {
-	ServerURL     string
 	StackID       string
 	SendInterval  time.Duration
 	AgentVersion  string

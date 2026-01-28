@@ -23,7 +23,7 @@ run = "go test -tags {{vars.build_tags}} -count 1 -race ./..."
 [tasks.lint]
 description = "Run Go linter"
 dir = "{{config_root}}"
-run = "go vet -tags {{vars.build_tags}} ./... && golangci-lint run --build-tags {{vars.build_tags}} --build-tags openbao"
+run = "go vet -tags {{vars.build_tags}} ./... && golangci-lint run --build-tags {{vars.build_tags}}"
 alias = "l"
 
 [tasks.fmt]
@@ -37,3 +37,4 @@ description = "Generate code"
 dir = "{{config_root}}"
 run = "go generate ./..."
 alias = "g"
+depends_post = ["fmt"]

@@ -3,10 +3,10 @@
 
 set -euo pipefail
 
-go generate ./...
+mise run generate
 STATUS=$(git status --porcelain)
 if [ -n "$STATUS" ]; then
-    echo "Run \`go generate ./...\` and commit the changes."
+    echo "Run \`mise run generate\` and commit the changes."
     exit 1
 fi
 

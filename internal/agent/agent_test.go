@@ -2,46 +2,51 @@ package agent_test
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc"
 
 	"github.com/stackforger/agent/internal/agent"
+	agentv1 "github.com/stackforger/agent/internal/generated/grpc/agent/v1"
 	"github.com/stackforger/agent/internal/generated/mocks"
 	"github.com/stackforger/agent/internal/types"
 )
 
 func TestAgent(t *testing.T) {
-	t.Run("sends metrics on start", func(t *testing.T) {
-		var requestCount int
-		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			requestCount++
-			w.WriteHeader(http.StatusOK)
-		}))
-		defer server.Close()
+	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelDebug}))
 
+	t.Run("sends metrics on start", func(t *testing.T) {
 		collector := mocks.NewMetricsCollector(t)
 		collector.EXPECT().
 			CollectNodeInfo(mock.Anything).
-			Return(agent.NodeInfo{Hostname: "test-host", CloudInstanceID: "i-123"}, nil).
+			Return(agent.NodeInfo{Hostname: "test-host", CloudProvider: "aws", CloudInstanceID: "i-123"}, nil).
 			Once()
 		collector.EXPECT().
 			CollectMetrics(mock.Anything).
 			Return(agent.Metrics{CPUPercent: 50.0}, nil).
 			Once()
 
+		apiClient := mocks.NewAPIClient(t)
+		apiClient.
+			EXPECT().
+			PostMetrics(mock.Anything, mock.Anything).
+			Once().
+			Return(&agentv1.PostMetricsResponse{}, nil)
+
 		actionReceiver := mocks.NewActionReceiver(t)
 		actionReceiver.EXPECT().Actions(mock.Anything).Return(noopActionsIterator)
 		actionHandler := mocks.NewActionHandler(t)
 
 		cfg := agent.Config{
-			ServerURL:    server.URL,
 			StackID:      "test-stack",
 			SendInterval: time.Hour,
 			AgentVersion: "test",
@@ -50,22 +55,32 @@ func TestAgent(t *testing.T) {
 		ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
 		defer cancel()
 
-		a := agent.New(actionReceiver, actionHandler, cfg, slog.New(slog.DiscardHandler), agent.WithCollector(collector))
+		a := agent.New(apiClient, actionReceiver, actionHandler, cfg, logger, agent.WithCollector(collector))
 		require.Equal(t, context.DeadlineExceeded, a.Run(ctx))
-
-		assert.Equal(t, 1, requestCount)
 	})
 
 	t.Run("retries with backoff on failure", func(t *testing.T) {
-		var requestCount int
-		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			requestCount++
-			w.WriteHeader(http.StatusInternalServerError)
-		}))
-		defer server.Close()
+		ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+		defer cancel()
 
-		collector := &mocks.MetricsCollector{}
-		collector.EXPECT().CollectNodeInfo(mock.Anything).Return(agent.NodeInfo{Hostname: "test-host"}, nil).Once()
+		var requestCount int
+		apiClient := mocks.NewAPIClient(t)
+		apiClient.
+			EXPECT().
+			PostMetrics(mock.Anything, mock.Anything).
+			RunAndReturn(func(_ context.Context, req *agentv1.PostMetricsRequest, opts ...grpc.CallOption) (*agentv1.PostMetricsResponse, error) {
+				requestCount++
+
+				if requestCount < 3 {
+					return nil, errors.New("boom")
+				}
+
+				cancel()
+				return &agentv1.PostMetricsResponse{}, nil
+			})
+
+		collector := mocks.NewMetricsCollector(t)
+		collector.EXPECT().CollectNodeInfo(mock.Anything).Return(agent.NodeInfo{Hostname: "test-host", CloudProvider: "aws"}, nil).Once()
 		collector.EXPECT().CollectMetrics(mock.Anything).Return(agent.Metrics{}, nil)
 
 		actionReceiver := mocks.NewActionReceiver(t)
@@ -73,20 +88,15 @@ func TestAgent(t *testing.T) {
 		actionHandler := mocks.NewActionHandler(t)
 
 		cfg := agent.Config{
-			ServerURL:    server.URL,
 			StackID:      "test-stack",
 			SendInterval: 50 * time.Millisecond,
 			AgentVersion: "test",
 		}
 
-		ctx, cancel := context.WithTimeout(t.Context(), 700*time.Millisecond)
-		defer cancel()
-
-		a := agent.New(actionReceiver, actionHandler, cfg, slog.New(slog.DiscardHandler), agent.WithCollector(collector))
+		a := agent.New(apiClient, actionReceiver, actionHandler, cfg, logger, agent.WithCollector(collector))
 		_ = a.Run(ctx)
 
-		assert.GreaterOrEqual(t, requestCount, 2)
-		assert.Less(t, requestCount, 10)
+		assert.Equal(t, 3, requestCount)
 	})
 
 	t.Run("shuts down on context cancel", func(t *testing.T) {
@@ -105,12 +115,13 @@ func TestAgent(t *testing.T) {
 			Return(agent.Metrics{}, nil).
 			Once()
 
+		apiClient := mocks.NewAPIClient(t)
+
 		actionReceiver := mocks.NewActionReceiver(t)
 		actionReceiver.EXPECT().Actions(mock.Anything).Return(noopActionsIterator)
 		actionHandler := mocks.NewActionHandler(t)
 
 		cfg := agent.Config{
-			ServerURL:    server.URL,
 			StackID:      "test-stack",
 			SendInterval: 1 * time.Hour,
 			AgentVersion: "test",
@@ -120,7 +131,7 @@ func TestAgent(t *testing.T) {
 
 		done := make(chan error, 1)
 		go func() {
-			a := agent.New(actionReceiver, actionHandler, cfg, slog.New(slog.DiscardHandler), agent.WithCollector(collector))
+			a := agent.New(apiClient, actionReceiver, actionHandler, cfg, slog.New(slog.DiscardHandler), agent.WithCollector(collector))
 			done <- a.Run(ctx)
 		}()
 

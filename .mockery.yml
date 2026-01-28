@@ -13,12 +13,13 @@ build-tags: aws
 packages:
   github.com/stackforger/agent/internal/agent:
     interfaces:
+      APIClient:
       MetricsCollector:
   github.com/stackforger/agent/internal/aws:
     interfaces:
       SQSClient:
   github.com/stackforger/agent/internal/types:
     interfaces:
-      ActionReceiver:
       ActionHandler:
+      ActionReceiver:
       HTTPClient:

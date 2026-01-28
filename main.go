@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"crypto/tls"
 	"flag"
 	"fmt"
 	"log/slog"
@@ -10,7 +11,12 @@ import (
 	"syscall"
 	"time"
 
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials"
+	"google.golang.org/grpc/credentials/insecure"
+
 	"github.com/stackforger/agent/internal/agent"
+	agentv1 "github.com/stackforger/agent/internal/generated/grpc/agent/v1"
 )
 
 var version = "0.0.1-dev"
@@ -27,7 +33,9 @@ func main() {
 //go:generate buf generate
 func run(ctx context.Context) error {
 	var (
-		serverURL     = flag.String("server-url", envOrDefault("STACKFORGER_SERVER_URL", ""), "Server URL")
+		apiEndpoint   = flag.String("endpoint", envOrDefault("STACKFORGER_API_ENDPOINT", ""), "API endpoint, e.g.localhost:9090")
+		tlsNone       = flag.Bool("insecure-tls-none", envBool("STACKFORGER_API_INSECURE_TLS_NONE"), "Insecure: disable TLS")
+		tlsSkipVerify = flag.Bool("insecure-tls-skip-verify", envBool("STACKFORGER_API_INSECURE_TLS_SKIP_VERIFY"), "Insecure: skip TLS verification")
 		stackID       = flag.String("stack-id", envOrDefault("STACKFORGER_STACK_ID", ""), "Stack ID")
 		interval      = flag.Duration("interval", envDurationOrDefault("STACKFORGER_INTERVAL", agent.DefaultSendInterval), "Metrics send interval")
 		cloudProvider = flag.String("cloud-provider", envOrDefault("STACKFORGER_CLOUD_PROVIDER", "aws"), "Cloud provider")
@@ -40,8 +48,8 @@ func run(ctx context.Context) error {
 	flag.Parse()
 
 	if !*dryRun {
-		if *serverURL == "" {
-			return fmt.Errorf("server URL is required (--server-url or STACKFORGER_SERVER_URL)")
+		if *apiEndpoint == "" {
+			return fmt.Errorf("API endpoint is required (--endpoint or STACKFORGER_API_ENDPOINT)")
 		}
 		if *stackID == "" {
 			return fmt.Errorf("stack ID is required (--stack-id or STACKFORGER_STACK_ID)")
@@ -57,6 +65,23 @@ func run(ctx context.Context) error {
 	}
 	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: logLevel}))
 
+	var dialOpts []grpc.DialOption
+	if *tlsNone {
+		logger.Warn("Configuring gRPC client with TLS disabled. Only for development environments.")
+		dialOpts = append(dialOpts, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	} else {
+		if *tlsSkipVerify {
+			logger.Warn("Configuring gRPC client with TLS certificate verification disabled. Only for development environments.")
+		}
+		dialOpts = append(dialOpts, grpc.WithTransportCredentials(credentials.NewTLS(&tls.Config{InsecureSkipVerify: *tlsSkipVerify})))
+	}
+
+	conn, err := grpc.NewClient(*apiEndpoint, dialOpts...)
+	if err != nil {
+		return fmt.Errorf("new gRPC client: %w", err)
+	}
+	defer conn.Close() //nolint:errcheck
+
 	actionReceiver, err := buildActionReceiver(ctx, logger)
 	if err != nil {
 		return fmt.Errorf("build action receiver: %w", err)
@@ -68,7 +93,6 @@ func run(ctx context.Context) error {
 	}
 
 	cfg := agent.Config{
-		ServerURL:     *serverURL,
 		StackID:       *stackID,
 		SendInterval:  *interval,
 		AgentVersion:  version,
@@ -77,7 +101,13 @@ func run(ctx context.Context) error {
 		DryRun:        *dryRun,
 	}
 
-	a := agent.New(actionReceiver, actionHandler, cfg, logger)
+	a := agent.New(
+		agentv1.NewMetricsServiceClient(conn),
+		actionReceiver,
+		actionHandler,
+		cfg,
+		logger,
+	)
 	return a.Run(ctx)
 }
 
@@ -97,4 +127,12 @@ func envDurationOrDefault(key string, defaultVal time.Duration) time.Duration {
 	}
 
 	return defaultVal
+}
+
+func envBool(key string) bool {
+	if val := os.Getenv(key); val == "true" || val == "1" {
+		return true
+	}
+
+	return false
 }
