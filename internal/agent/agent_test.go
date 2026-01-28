@@ -68,7 +68,7 @@ func TestAgent(t *testing.T) {
 		apiClient.
 			EXPECT().
 			PostMetrics(mock.Anything, mock.Anything).
-			RunAndReturn(func(_ context.Context, req *agentv1.PostMetricsRequest, opts ...grpc.CallOption) (*agentv1.PostMetricsResponse, error) {
+			RunAndReturn(func(context.Context, *agentv1.PostMetricsRequest, ...grpc.CallOption) (*agentv1.PostMetricsResponse, error) {
 				requestCount++
 
 				if requestCount < 3 {
@@ -100,7 +100,7 @@ func TestAgent(t *testing.T) {
 	})
 
 	t.Run("shuts down on context cancel", func(t *testing.T) {
-		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			w.WriteHeader(http.StatusOK)
 		}))
 		defer server.Close()
@@ -148,4 +148,4 @@ func TestAgent(t *testing.T) {
 	})
 }
 
-func noopActionsIterator(yield func(types.ReceivedAction, error) bool) {}
+func noopActionsIterator(func(types.ReceivedAction, error) bool) {}

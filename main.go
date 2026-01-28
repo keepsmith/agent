@@ -1,3 +1,4 @@
+// Package main is the main package.
 package main
 
 import (
@@ -73,7 +74,7 @@ func run(ctx context.Context) error {
 		if *tlsSkipVerify {
 			logger.Warn("Configuring gRPC client with TLS certificate verification disabled. Only for development environments.")
 		}
-		dialOpts = append(dialOpts, grpc.WithTransportCredentials(credentials.NewTLS(&tls.Config{InsecureSkipVerify: *tlsSkipVerify})))
+		dialOpts = append(dialOpts, grpc.WithTransportCredentials(credentials.NewTLS(&tls.Config{InsecureSkipVerify: *tlsSkipVerify}))) //nolint:gosec // Allow tlsSkipVerify for development.
 	}
 
 	conn, err := grpc.NewClient(*apiEndpoint, dialOpts...)

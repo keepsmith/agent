@@ -17,6 +17,7 @@ type AWSConfig struct {
 	ActionsQueueURL string
 }
 
+// Exported constants.
 const (
 	DefaultSendInterval = 15 * time.Second
 	MinBackoff          = 500 * time.Millisecond

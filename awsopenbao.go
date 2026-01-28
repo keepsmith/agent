@@ -34,8 +34,8 @@ func buildActionHandler(ctx context.Context, logger *slog.Logger) (*openbao.Acti
 		return nil, fmt.Errorf("missing BAO_CACERT")
 	}
 
-	tlsConfig := &tls.Config{InsecureSkipVerify: true}
-	if ca, err := os.ReadFile(caCertPath); err == nil {
+	tlsConfig := &tls.Config{InsecureSkipVerify: true}  //nolint:gosec // Certificate verification is enforced below.
+	if ca, err := os.ReadFile(caCertPath); err == nil { //nolint:gosec // Allow setting CA cert path via BAO_CACERT.
 		pool := x509.NewCertPool()
 		pool.AppendCertsFromPEM(ca)
 		tlsConfig.RootCAs = pool

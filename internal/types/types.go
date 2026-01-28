@@ -1,5 +1,5 @@
 // Package types holds shared types used across the module.
-package types
+package types //nolint:revive
 
 import (
 	"context"

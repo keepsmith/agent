@@ -32,6 +32,8 @@ func NewClient(apiClient APIClient) *Client {
 	return &Client{apiClient: apiClient}
 }
 
+// SendMetrics sends metrics using the API client. If sending fails, the backoff delay that can be used for delaying a
+// retry is incremented appropriately. Otherwise, the backoff delay is reset.
 func (c *Client) SendMetrics(ctx context.Context, payload MetricsPayload) error {
 	req, err := buildRequest(payload)
 	if err != nil {
@@ -64,7 +66,7 @@ func (c *Client) increaseBackoff() {
 		))
 	}
 	// Add jitter: +/- 10%
-	jitter := float64(c.currentDelay) * 0.1 * (rand.Float64()*2 - 1)
+	jitter := float64(c.currentDelay) * 0.1 * (rand.Float64()*2 - 1) //nolint:gosec // Cryptographically secure random number not required here.
 	c.currentDelay += time.Duration(jitter)
 }
 

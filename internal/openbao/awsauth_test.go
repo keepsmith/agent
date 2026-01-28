@@ -18,7 +18,7 @@ import (
 )
 
 func TestSTSAuthenticator(t *testing.T) {
-	retrieveCredentials := func(ctx context.Context) (aws.Credentials, error) {
+	retrieveCredentials := func(context.Context) (aws.Credentials, error) {
 		return aws.Credentials{}, nil
 	}
 	region := "eu-west-1"
