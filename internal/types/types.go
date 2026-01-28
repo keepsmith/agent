@@ -5,11 +5,21 @@ import (
 	"context"
 	"iter"
 	"net/http"
+
+	"google.golang.org/grpc"
+
+	agentv1 "github.com/stackforger/agent/internal/generated/grpc/agent/v1"
 )
 
 // HTTPClient is an HTTP client.
 type HTTPClient interface {
 	Do(*http.Request) (*http.Response, error)
+}
+
+// APIClient is a client for interacting with the Stackforger API.
+type APIClient interface {
+	PostMetrics(ctx context.Context, in *agentv1.PostMetricsRequest, opts ...grpc.CallOption) (*agentv1.PostMetricsResponse, error)
+	RecordActionOutcome(ctx context.Context, in *agentv1.RecordActionOutcomeRequest, opts ...grpc.CallOption) (*agentv1.RecordActionOutcomeResponse, error)
 }
 
 // Action is an action which the agent is expected to run.
@@ -34,5 +44,5 @@ type ActionReceiver interface {
 
 // ActionHandler handles actions.
 type ActionHandler interface {
-	Handle(ctx context.Context, action Action) error
+	Handle(ctx context.Context, action Action) (map[string]any, error)
 }

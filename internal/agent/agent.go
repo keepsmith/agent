@@ -40,7 +40,7 @@ func WithCollector(c MetricsCollector) Option {
 
 // New creates a new agent.
 func New(
-	apiClient APIClient,
+	apiClient types.APIClient,
 	actionReceiver types.ActionReceiver,
 	actionHandler types.ActionHandler,
 	cfg Config,
@@ -52,7 +52,7 @@ func New(
 		actionHandler:  actionHandler,
 		cfg:            cfg,
 		collector:      NewCollector(cfg.CloudProvider, cfg.CloudRegion),
-		client:         NewClient(apiClient),
+		client:         NewClient(apiClient, cfg),
 		logger:         logger,
 	}
 	for _, opt := range opts {
@@ -77,17 +77,17 @@ func (a *Agent) Run(ctx context.Context) error {
 	// send metrics immediately
 	a.sendMetrics(ctx, nodeInfo)
 
-	timer := time.NewTimer(a.nextBackoff())
-	defer timer.Stop()
+	metricsTimer := time.NewTimer(a.nextBackoff())
+	defer metricsTimer.Stop()
 
 	for {
 		select {
 		case <-ctx.Done():
 			a.logger.Info("Shutting down agent")
 			return ctx.Err()
-		case <-timer.C:
+		case <-metricsTimer.C:
 			a.sendMetrics(ctx, nodeInfo)
-			timer.Reset(a.nextBackoff())
+			metricsTimer.Reset(a.nextBackoff())
 		}
 	}
 }
@@ -134,7 +134,7 @@ func (a *Agent) sendMetrics(ctx context.Context, nodeInfo NodeInfo) {
 		return
 	}
 
-	if err := a.client.SendMetrics(ctx, payload); err != nil {
+	if err := a.client.PostMetrics(ctx, payload); err != nil {
 		if errors.Is(err, ErrRetriable) {
 			a.increaseBackoff()
 			a.logger.Warn("Failed to send metrics, will retry", "error", err, "backoff", a.nextBackoff())
@@ -151,19 +151,30 @@ func (a *Agent) sendMetrics(ctx context.Context, nodeInfo NodeInfo) {
 func (a *Agent) handleActions(ctx context.Context) {
 	defer a.logger.Info("Exiting actions handler")
 
-	for action, err := range a.actionReceiver.Actions(ctx) {
+	recordOutcome := func(act types.Action, labels map[string]any, actionErr error) {
+		if err := a.client.RecordActionOutcome(ctx, act.ID(), act.Type(), labels, actionErr); err != nil {
+			a.logger.Error("Error recording action outcome", "err", err)
+		}
+	}
+
+	for act, err := range a.actionReceiver.Actions(ctx) {
 		if err != nil {
 			a.logger.Error("Error receiving action", "err", err)
-			// TODO: error handling
 			continue
 		}
 
-		a.logger.Info("Received action to process", "id", action.ID(), "type", action.Type())
+		a.logger.Info("Received action to process", "id", act.ID(), "type", act.Type())
 
-		if err = a.actionHandler.Handle(ctx, action); err != nil {
+		labels, err := a.actionHandler.Handle(ctx, act)
+		if err != nil {
 			a.logger.Error("Error handling action", "err", err)
+			recordOutcome(act, labels, err)
+			act.Done(ctx, false)
+
+			continue
 		}
 
-		action.Done(ctx, true)
+		recordOutcome(act, labels, nil)
+		act.Done(ctx, true)
 	}
 }

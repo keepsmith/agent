@@ -104,10 +104,10 @@ func (r *ActionReceiver) handleDone(ctx context.Context, action action, done boo
 			QueueUrl:      aws.String(r.queueURL),
 			ReceiptHandle: action.msg.ReceiptHandle,
 		}); err != nil {
-			r.logger.Info("Error deleting message", "action", action.ID)
+			r.logger.Info("Error deleting message", "action", action.ID())
 		}
 	} else {
-		r.logger.Info("Message not handled, not deleting", "action", action.ID)
+		r.logger.Info("Message not handled, not deleting", "action", action.ID())
 		return
 	}
 }

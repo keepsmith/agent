@@ -28,35 +28,35 @@ func NewActionHandler(authenticator Authenticator, httpClient types.HTTPClient, 
 }
 
 // Handle handles an incoming action.
-func (h *ActionHandler) Handle(ctx context.Context, action types.Action) error {
+func (h *ActionHandler) Handle(ctx context.Context, action types.Action) (map[string]any, error) {
 	h.logger.Info("OpenBao action handler: handle action", "action", action.ID(), "type", action.Type())
 
 	token, err := h.authenticator(ctx, "cluster-operator", "stackforger-internal")
 	if err != nil {
-		return fmt.Errorf("authenticate: %w", err)
+		return nil, fmt.Errorf("authenticate: %w", err)
 	}
 
 	req, err := http.NewRequestWithContext(ctx, "GET", os.Getenv("BAO_ADDR")+"/v1/sys/storage/raft/snapshot", nil)
 	if err != nil {
-		return fmt.Errorf("new request: %w", err)
+		return nil, fmt.Errorf("new request: %w", err)
 	}
 	req.Header.Add("X-Vault-Token", token)
 
 	resp, err := h.httpClient.Do(req)
 	if err != nil {
-		return fmt.Errorf("do request: %w", err)
+		return nil, fmt.Errorf("do request: %w", err)
 	}
 
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("unexpected status code, want %d got %d", http.StatusOK, resp.StatusCode)
+		return nil, fmt.Errorf("unexpected status code, want %d got %d", http.StatusOK, resp.StatusCode)
 	}
 
 	respBytes, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return fmt.Errorf("read body: %w", err)
+		return nil, fmt.Errorf("read body: %w", err)
 	}
 
 	h.logger.Info("Read snapshot response successfully", "bytes", len(respBytes))
 
-	return nil
+	return map[string]any{"snapshot_bytes": len(respBytes)}, nil
 }

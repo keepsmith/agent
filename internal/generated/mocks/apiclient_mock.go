@@ -122,3 +122,86 @@ func (_c *APIClient_PostMetrics_Call) RunAndReturn(run func(ctx context.Context,
 	_c.Call.Return(run)
 	return _c
 }
+
+// RecordActionOutcome provides a mock function for the type APIClient
+func (_mock *APIClient) RecordActionOutcome(ctx context.Context, in *agentv1.RecordActionOutcomeRequest, opts ...grpc.CallOption) (*agentv1.RecordActionOutcomeResponse, error) {
+	var tmpRet mock.Arguments
+	if len(opts) > 0 {
+		tmpRet = _mock.Called(ctx, in, opts)
+	} else {
+		tmpRet = _mock.Called(ctx, in)
+	}
+	ret := tmpRet
+
+	if len(ret) == 0 {
+		panic("no return value specified for RecordActionOutcome")
+	}
+
+	var r0 *agentv1.RecordActionOutcomeResponse
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *agentv1.RecordActionOutcomeRequest, ...grpc.CallOption) (*agentv1.RecordActionOutcomeResponse, error)); ok {
+		return returnFunc(ctx, in, opts...)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *agentv1.RecordActionOutcomeRequest, ...grpc.CallOption) *agentv1.RecordActionOutcomeResponse); ok {
+		r0 = returnFunc(ctx, in, opts...)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*agentv1.RecordActionOutcomeResponse)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *agentv1.RecordActionOutcomeRequest, ...grpc.CallOption) error); ok {
+		r1 = returnFunc(ctx, in, opts...)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// APIClient_RecordActionOutcome_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RecordActionOutcome'
+type APIClient_RecordActionOutcome_Call struct {
+	*mock.Call
+}
+
+// RecordActionOutcome is a helper method to define mock.On call
+//   - ctx context.Context
+//   - in *agentv1.RecordActionOutcomeRequest
+//   - opts ...grpc.CallOption
+func (_e *APIClient_Expecter) RecordActionOutcome(ctx interface{}, in interface{}, opts ...interface{}) *APIClient_RecordActionOutcome_Call {
+	return &APIClient_RecordActionOutcome_Call{Call: _e.mock.On("RecordActionOutcome",
+		append([]interface{}{ctx, in}, opts...)...)}
+}
+
+func (_c *APIClient_RecordActionOutcome_Call) Run(run func(ctx context.Context, in *agentv1.RecordActionOutcomeRequest, opts ...grpc.CallOption)) *APIClient_RecordActionOutcome_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *agentv1.RecordActionOutcomeRequest
+		if args[1] != nil {
+			arg1 = args[1].(*agentv1.RecordActionOutcomeRequest)
+		}
+		var arg2 []grpc.CallOption
+		var variadicArgs []grpc.CallOption
+		if len(args) > 2 {
+			variadicArgs = args[2].([]grpc.CallOption)
+		}
+		arg2 = variadicArgs
+		run(
+			arg0,
+			arg1,
+			arg2...,
+		)
+	})
+	return _c
+}
+
+func (_c *APIClient_RecordActionOutcome_Call) Return(recordActionOutcomeResponse *agentv1.RecordActionOutcomeResponse, err error) *APIClient_RecordActionOutcome_Call {
+	_c.Call.Return(recordActionOutcomeResponse, err)
+	return _c
+}
+
+func (_c *APIClient_RecordActionOutcome_Call) RunAndReturn(run func(ctx context.Context, in *agentv1.RecordActionOutcomeRequest, opts ...grpc.CallOption) (*agentv1.RecordActionOutcomeResponse, error)) *APIClient_RecordActionOutcome_Call {
+	_c.Call.Return(run)
+	return _c
+}

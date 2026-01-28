@@ -40,20 +40,31 @@ func (_m *ActionHandler) EXPECT() *ActionHandler_Expecter {
 }
 
 // Handle provides a mock function for the type ActionHandler
-func (_mock *ActionHandler) Handle(ctx context.Context, action types.Action) error {
+func (_mock *ActionHandler) Handle(ctx context.Context, action types.Action) (map[string]any, error) {
 	ret := _mock.Called(ctx, action)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Handle")
 	}
 
-	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, types.Action) error); ok {
+	var r0 map[string]any
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, types.Action) (map[string]any, error)); ok {
+		return returnFunc(ctx, action)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, types.Action) map[string]any); ok {
 		r0 = returnFunc(ctx, action)
 	} else {
-		r0 = ret.Error(0)
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(map[string]any)
+		}
 	}
-	return r0
+	if returnFunc, ok := ret.Get(1).(func(context.Context, types.Action) error); ok {
+		r1 = returnFunc(ctx, action)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
 }
 
 // ActionHandler_Handle_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Handle'
@@ -86,12 +97,12 @@ func (_c *ActionHandler_Handle_Call) Run(run func(ctx context.Context, action ty
 	return _c
 }
 
-func (_c *ActionHandler_Handle_Call) Return(err error) *ActionHandler_Handle_Call {
-	_c.Call.Return(err)
+func (_c *ActionHandler_Handle_Call) Return(labels map[string]any, err error) *ActionHandler_Handle_Call {
+	_c.Call.Return(labels, err)
 	return _c
 }
 
-func (_c *ActionHandler_Handle_Call) RunAndReturn(run func(ctx context.Context, action types.Action) error) *ActionHandler_Handle_Call {
+func (_c *ActionHandler_Handle_Call) RunAndReturn(run func(ctx context.Context, action types.Action) (map[string]any, error)) *ActionHandler_Handle_Call {
 	_c.Call.Return(run)
 	return _c
 }

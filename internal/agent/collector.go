@@ -30,10 +30,9 @@ type NodeInfo struct {
 
 // DiskUsage holds disk usage data.
 type DiskUsage struct {
-	Path        string
-	Total       uint64
-	Used        uint64
-	UsedPercent float64
+	Path  string
+	Total uint64
+	Used  uint64
 }
 
 // Metrics holds system metrics.
@@ -153,10 +152,9 @@ func (c *Collector) CollectMetrics(_ context.Context) (Metrics, error) {
 				continue
 			}
 			m.DiskUsage = append(m.DiskUsage, DiskUsage{
-				Path:        p.Mountpoint,
-				Total:       usage.Total,
-				Used:        usage.Used,
-				UsedPercent: usage.UsedPercent,
+				Path:  p.Mountpoint,
+				Total: usage.Total,
+				Used:  usage.Used,
 			})
 		}
 	}

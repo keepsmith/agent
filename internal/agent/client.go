@@ -6,32 +6,28 @@ import (
 	"errors"
 	"fmt"
 
-	"google.golang.org/grpc"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	agentv1 "github.com/stackforger/agent/internal/generated/grpc/agent/v1"
+	"github.com/stackforger/agent/internal/types"
 )
 
-// APIClient is a client for interacting with the Stackforger API.
-type APIClient interface {
-	PostMetrics(ctx context.Context, in *agentv1.PostMetricsRequest, opts ...grpc.CallOption) (*agentv1.PostMetricsResponse, error)
-}
-
-// Client is a metrics client.
+// Client is a wrapper around the gRPC API client.
 type Client struct {
-	apiClient APIClient
+	apiClient types.APIClient
+	cfg       Config
 }
 
 // NewClient returns a new Client.
-func NewClient(apiClient APIClient) *Client {
-	return &Client{apiClient: apiClient}
+func NewClient(apiClient types.APIClient, cfg Config) *Client {
+	return &Client{apiClient: apiClient, cfg: cfg}
 }
 
 // ErrRetriable is an error that can (and should) be retried.
 var ErrRetriable = errors.New("retriable")
 
-// SendMetrics sends metrics using the API client.
-func (c *Client) SendMetrics(ctx context.Context, payload MetricsPayload) error {
+// PostMetrics posts metrics using the API client.
+func (c *Client) PostMetrics(ctx context.Context, payload MetricsPayload) error {
 	req, err := buildRequest(payload)
 	if err != nil {
 		return fmt.Errorf("build payload: %w", err)
@@ -46,13 +42,6 @@ func (c *Client) SendMetrics(ctx context.Context, payload MetricsPayload) error 
 }
 
 func buildRequest(payload MetricsPayload) (*agentv1.PostMetricsRequest, error) {
-	var cloudProvider agentv1.CloudProvider
-	if cp := payload.Node.CloudProvider; cp == "aws" {
-		cloudProvider = agentv1.CloudProvider_CLOUD_PROVIDER_AWS
-	} else {
-		return nil, fmt.Errorf("unknown cloud provider: %s", cp)
-	}
-
 	metrics, err := buildMetrics(payload.Metrics)
 	if err != nil {
 		return nil, fmt.Errorf("build metrics: %w", err)
@@ -61,10 +50,10 @@ func buildRequest(payload MetricsPayload) (*agentv1.PostMetricsRequest, error) {
 	return &agentv1.PostMetricsRequest{
 		StackId:      payload.StackID,
 		AgentVersion: payload.AgentVersion,
-		Node: &agentv1.Node{
+		NodeInfo: &agentv1.NodeInfo{
 			Hostname:        payload.Node.Hostname,
 			PrivateIpv4:     payload.Node.PrivateIPv4,
-			CloudProvider:   cloudProvider,
+			CloudProvider:   buildCloudProvider(payload.Node.CloudProvider),
 			CloudInstanceId: payload.Node.CloudInstanceID,
 			CloudRegion:     payload.Node.CloudRegion,
 		},
@@ -77,7 +66,7 @@ func buildMetrics(inMetrics []Metrics) ([]*agentv1.Metrics, error) {
 
 	for _, m := range inMetrics {
 		diskUsages := make([]*agentv1.DiskUsage, 0, len(m.DiskUsage))
-		for _, usage := range diskUsages {
+		for _, usage := range m.DiskUsage {
 			diskUsages = append(diskUsages, &agentv1.DiskUsage{
 				Path:  usage.Path,
 				Total: usage.Total,
@@ -110,4 +99,54 @@ func buildMetrics(inMetrics []Metrics) ([]*agentv1.Metrics, error) {
 	}
 
 	return metrics, nil
+}
+
+// RecordActionOutcome records an action outcome using the API client.
+func (c *Client) RecordActionOutcome(
+	ctx context.Context,
+	actionID string,
+	actionType string,
+	labels map[string]any,
+	err error,
+) error {
+	outcome := agentv1.ActionOutcome_ACTION_OUTCOME_SUCCESS
+	var errString string
+	if err != nil {
+		outcome = agentv1.ActionOutcome_ACTION_OUTCOME_FAILED
+		errString = err.Error()
+	}
+
+	labelsJSON, err := json.Marshal(labels)
+	if err != nil {
+		return err
+	}
+
+	if _, err := c.apiClient.RecordActionOutcome(
+		ctx,
+		&agentv1.RecordActionOutcomeRequest{
+			ActionId:   actionID,
+			ActionType: actionType,
+			StackId:    c.cfg.StackID,
+			Outcome:    outcome,
+			LabelsJson: string(labelsJSON),
+			Error:      errString,
+			Node: &agentv1.Node{
+				CloudProvider:   buildCloudProvider(c.cfg.CloudProvider),
+				CloudInstanceId: c.cfg.CloudInstanceID,
+			},
+			Timestamp: timestamppb.Now(),
+		},
+	); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func buildCloudProvider(cp string) agentv1.CloudProvider {
+	if cp == "aws" {
+		return agentv1.CloudProvider_CLOUD_PROVIDER_AWS
+	}
+
+	return agentv1.CloudProvider_CLOUD_PROVIDER_UNSPECIFIED
 }

@@ -9,6 +9,12 @@ build_tags = "aws,openbao"
 [env]
 GOTOOLCHAIN = "go1.25.6"
 
+[tasks.build]
+description = "Build"
+dir = "{{config_root}}"
+run = "go build -tags {{vars.build_tags}} ./..."
+alias = "b"
+
 [tasks.test]
 description = "Run tests"
 dir = "{{config_root}}"

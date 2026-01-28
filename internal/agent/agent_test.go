@@ -116,6 +116,9 @@ func TestAgent(t *testing.T) {
 			Once()
 
 		apiClient := mocks.NewAPIClient(t)
+		apiClient.EXPECT().
+			PostMetrics(mock.Anything, mock.Anything).
+			Return(&agentv1.PostMetricsResponse{}, nil)
 
 		actionReceiver := mocks.NewActionReceiver(t)
 		actionReceiver.EXPECT().Actions(mock.Anything).Return(noopActionsIterator)
@@ -123,7 +126,7 @@ func TestAgent(t *testing.T) {
 
 		cfg := agent.Config{
 			StackID:      "test-stack",
-			SendInterval: 1 * time.Hour,
+			SendInterval: time.Hour,
 			AgentVersion: "test",
 		}
 

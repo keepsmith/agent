@@ -4,12 +4,13 @@ import "time"
 
 // Config holds agent configuration.
 type Config struct {
-	StackID       string
-	SendInterval  time.Duration
-	AgentVersion  string
-	CloudProvider string
-	CloudRegion   string
-	DryRun        bool
+	StackID         string
+	SendInterval    time.Duration
+	AgentVersion    string
+	CloudProvider   string
+	CloudRegion     string
+	CloudInstanceID string
+	DryRun          bool
 }
 
 // AWSConfig holds configuration required for AWS agents.

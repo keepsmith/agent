@@ -34,15 +34,16 @@ func main() {
 //go:generate buf generate
 func run(ctx context.Context) error {
 	var (
-		apiEndpoint   = flag.String("endpoint", envOrDefault("STACKFORGER_API_ENDPOINT", ""), "API endpoint, e.g.localhost:9090")
-		tlsNone       = flag.Bool("insecure-tls-none", envBool("STACKFORGER_API_INSECURE_TLS_NONE"), "Insecure: disable TLS")
-		tlsSkipVerify = flag.Bool("insecure-tls-skip-verify", envBool("STACKFORGER_API_INSECURE_TLS_SKIP_VERIFY"), "Insecure: skip TLS verification")
-		stackID       = flag.String("stack-id", envOrDefault("STACKFORGER_STACK_ID", ""), "Stack ID")
-		interval      = flag.Duration("interval", envDurationOrDefault("STACKFORGER_INTERVAL", agent.DefaultSendInterval), "Metrics send interval")
-		cloudProvider = flag.String("cloud-provider", envOrDefault("STACKFORGER_CLOUD_PROVIDER", "aws"), "Cloud provider")
-		cloudRegion   = flag.String("cloud-region", envOrDefault("STACKFORGER_CLOUD_REGION", ""), "Cloud region")
-		debug         = flag.Bool("debug", envOrDefault("STACKFORGER_DEBUG", "") == "true", "Enable debug logging")
-		dryRun        = flag.Bool("dry-run", envOrDefault("STACKFORGER_DRY_RUN", "") == "true", "Dry run mode (collect and log metrics without sending)")
+		apiEndpoint     = flag.String("endpoint", envOrDefault("STACKFORGER_API_ENDPOINT", ""), "API endpoint, e.g.localhost:9090")
+		tlsNone         = flag.Bool("insecure-tls-none", envBool("STACKFORGER_API_INSECURE_TLS_NONE"), "Insecure: disable TLS")
+		tlsSkipVerify   = flag.Bool("insecure-tls-skip-verify", envBool("STACKFORGER_API_INSECURE_TLS_SKIP_VERIFY"), "Insecure: skip TLS verification")
+		stackID         = flag.String("stack-id", envOrDefault("STACKFORGER_STACK_ID", ""), "Stack ID")
+		interval        = flag.Duration("interval", envDurationOrDefault("STACKFORGER_INTERVAL", agent.DefaultSendInterval), "Metrics send interval")
+		cloudProvider   = flag.String("cloud-provider", envOrDefault("STACKFORGER_CLOUD_PROVIDER", "aws"), "Cloud provider")
+		cloudRegion     = flag.String("cloud-region", envOrDefault("STACKFORGER_CLOUD_REGION", ""), "Cloud region")
+		cloudInstanceID = flag.String("cloud-instance-id", envOrDefault("STACKFORGER_CLOUD_INSTANCE_ID", ""), "Cloud instance ID")
+		debug           = flag.Bool("debug", envOrDefault("STACKFORGER_DEBUG", "") == "true", "Enable debug logging")
+		dryRun          = flag.Bool("dry-run", envOrDefault("STACKFORGER_DRY_RUN", "") == "true", "Dry run mode (collect and log metrics without sending)")
 	)
 
 	registerProviderFlags()
@@ -54,6 +55,9 @@ func run(ctx context.Context) error {
 		}
 		if *stackID == "" {
 			return fmt.Errorf("stack ID is required (--stack-id or STACKFORGER_STACK_ID)")
+		}
+		if *cloudInstanceID == "" {
+			return fmt.Errorf("cloud instance ID is required (--cloud-instance-id or STACKFORGER_CLOUD_INSTANCE_ID)")
 		}
 	}
 
@@ -83,6 +87,14 @@ func run(ctx context.Context) error {
 	}
 	defer conn.Close() //nolint:errcheck
 
+	apiClient := struct {
+		agentv1.MetricsServiceClient
+		agentv1.ActionsServiceClient
+	}{
+		MetricsServiceClient: agentv1.NewMetricsServiceClient(conn),
+		ActionsServiceClient: agentv1.NewActionsServiceClient(conn),
+	}
+
 	actionReceiver, err := buildActionReceiver(ctx, logger)
 	if err != nil {
 		return fmt.Errorf("build action receiver: %w", err)
@@ -94,16 +106,17 @@ func run(ctx context.Context) error {
 	}
 
 	cfg := agent.Config{
-		StackID:       *stackID,
-		SendInterval:  *interval,
-		AgentVersion:  version,
-		CloudProvider: *cloudProvider,
-		CloudRegion:   *cloudRegion,
-		DryRun:        *dryRun,
+		StackID:         *stackID,
+		SendInterval:    *interval,
+		AgentVersion:    version,
+		CloudProvider:   *cloudProvider,
+		CloudRegion:     *cloudRegion,
+		CloudInstanceID: *cloudInstanceID,
+		DryRun:          *dryRun,
 	}
 
 	a := agent.New(
-		agentv1.NewMetricsServiceClient(conn),
+		apiClient,
 		actionReceiver,
 		actionHandler,
 		cfg,

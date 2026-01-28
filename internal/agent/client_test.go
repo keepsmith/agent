@@ -1,0 +1,187 @@
+package agent_test
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"github.com/google/go-cmp/cmp"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc"
+	"google.golang.org/protobuf/testing/protocmp"
+	"google.golang.org/protobuf/types/known/timestamppb"
+
+	"github.com/stackforger/agent/internal/agent"
+	agentv1 "github.com/stackforger/agent/internal/generated/grpc/agent/v1"
+	"github.com/stackforger/agent/internal/generated/mocks"
+)
+
+func TestClientPostMetrics(t *testing.T) {
+	ts := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+
+	testCases := []struct {
+		name    string
+		payload agent.MetricsPayload
+		wantReq *agentv1.PostMetricsRequest
+		wantErr string
+	}{
+		{
+			name: "success",
+			payload: agent.MetricsPayload{
+				StackID:      "47b4a6bb-0897-4fe9-9b4b-982ecb40ff1d",
+				AgentVersion: "1.0.0",
+				Node: agent.NodeInfo{
+					Hostname:        "hostname",
+					PrivateIPv4:     "1.2.3.4",
+					CloudProvider:   "aws",
+					CloudInstanceID: "i-1234567890",
+					CloudRegion:     "eu-west-1",
+				},
+				Metrics: []agent.Metrics{
+					{
+						Timestamp:        ts,
+						CPUPercent:       20.1,
+						MemoryUsedBytes:  100000,
+						MemoryTotalBytes: 200000,
+						DiskUsage: []agent.DiskUsage{
+							{
+								Path:  "/mnt",
+								Total: 1000000,
+								Used:  2000000,
+							},
+						},
+						LoadAverage1m:    1.0,
+						LoadAverage5m:    0.9,
+						LoadAverage15m:   0.8,
+						NetworkBytesSent: 1024,
+						NetworkBytesRecv: 2048,
+					},
+				},
+			},
+			wantReq: &agentv1.PostMetricsRequest{
+				StackId:      "47b4a6bb-0897-4fe9-9b4b-982ecb40ff1d",
+				AgentVersion: "1.0.0",
+				NodeInfo: &agentv1.NodeInfo{
+					Hostname:        "hostname",
+					PrivateIpv4:     "1.2.3.4",
+					CloudProvider:   agentv1.CloudProvider_CLOUD_PROVIDER_AWS,
+					CloudInstanceId: "i-1234567890",
+					CloudRegion:     "eu-west-1",
+				},
+				Metrics: []*agentv1.Metrics{
+					{
+						CpuPercent:       20.1,
+						MemoryUsedBytes:  100000,
+						MemoryTotalBytes: 200000,
+						DiskUsages: []*agentv1.DiskUsage{
+							{
+								Path:  "/mnt",
+								Total: 1000000,
+								Used:  2000000,
+							},
+						},
+						LoadAvg_1M:           1.0,
+						LoadAvg_5M:           0.9,
+						LoadAvg_15M:          0.8,
+						NetworkBytesSent:     1024,
+						NetworkBytesReceived: 2048,
+						Timestamp:            timestamppb.New(ts),
+					},
+				},
+			},
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := agent.Config{CloudProvider: "aws", CloudInstanceID: "i-1234567890"}
+
+			apiClient := mocks.NewAPIClient(t)
+			apiClient.EXPECT().
+				PostMetrics(mock.Anything, mock.Anything).
+				Run(func(_ context.Context, req *agentv1.PostMetricsRequest, _ ...grpc.CallOption) {
+					assert.Empty(t, cmp.Diff(tc.wantReq, req, protocmp.Transform()), "metrics request does not match expectations")
+				}).
+				Return(&agentv1.PostMetricsResponse{}, nil)
+
+			client := agent.NewClient(apiClient, cfg)
+
+			err := client.PostMetrics(t.Context(), tc.payload)
+			if tc.wantErr == "" {
+				require.NoError(t, err)
+			} else {
+				require.EqualError(t, err, tc.wantErr)
+			}
+		})
+	}
+}
+
+func TestClientRecordActionOutcome(t *testing.T) {
+	stackID := "7cc5532a-0466-4d04-b965-ebe7ea42d366"
+
+	testCases := []struct {
+		name       string
+		actionID   string
+		actionType string
+		labels     map[string]any
+		actionErr  error
+		wantReq    *agentv1.RecordActionOutcomeRequest
+		wantErr    string
+	}{
+		{
+			name:       "success",
+			actionID:   "123",
+			actionType: "backup",
+			labels:     map[string]any{"foo": "bar"},
+			wantReq: &agentv1.RecordActionOutcomeRequest{
+				StackId:    stackID,
+				ActionId:   "123",
+				ActionType: "backup",
+				Outcome:    agentv1.ActionOutcome_ACTION_OUTCOME_SUCCESS,
+				LabelsJson: `{"foo":"bar"}`,
+				Node: &agentv1.Node{
+					CloudProvider:   agentv1.CloudProvider_CLOUD_PROVIDER_AWS,
+					CloudInstanceId: "i-1234567890",
+				},
+			},
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := agent.Config{
+				StackID:         stackID,
+				CloudProvider:   "aws",
+				CloudInstanceID: "i-1234567890",
+			}
+
+			apiClient := mocks.NewAPIClient(t)
+			apiClient.EXPECT().
+				RecordActionOutcome(mock.Anything, mock.Anything).
+				Run(func(_ context.Context, req *agentv1.RecordActionOutcomeRequest, _ ...grpc.CallOption) {
+					assert.Empty(
+						t,
+						cmp.Diff(
+							tc.wantReq,
+							req,
+							protocmp.Transform(),
+							protocmp.IgnoreFields(&agentv1.RecordActionOutcomeRequest{}, "timestamp"),
+						),
+						"record action outcome request does not match expectations",
+					)
+				}).
+				Return(&agentv1.RecordActionOutcomeResponse{}, nil)
+
+			client := agent.NewClient(apiClient, cfg)
+
+			err := client.RecordActionOutcome(t.Context(), tc.actionID, tc.actionType, tc.labels, tc.actionErr)
+			if tc.wantErr == "" {
+				require.NoError(t, err)
+			} else {
+				require.EqualError(t, err, tc.wantErr)
+			}
+		})
+	}
+}
