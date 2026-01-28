@@ -2,10 +2,14 @@
 package agent
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
+	"math"
+	"math/rand/v2"
 	"time"
 
 	"github.com/stackforger/agent/internal/types"
@@ -17,8 +21,11 @@ type Agent struct {
 	actionHandler  types.ActionHandler
 	collector      MetricsCollector
 	client         *Client
-	config         Config
+	cfg            Config
 	logger         *slog.Logger
+
+	// mutable state
+	metricsBackoff time.Duration
 }
 
 // Option configures an Agent.
@@ -43,7 +50,7 @@ func New(
 	a := &Agent{
 		actionReceiver: actionReceiver,
 		actionHandler:  actionHandler,
-		config:         cfg,
+		cfg:            cfg,
 		collector:      NewCollector(cfg.CloudProvider, cfg.CloudRegion),
 		client:         NewClient(apiClient),
 		logger:         logger,
@@ -56,7 +63,7 @@ func New(
 
 // Run runs the agent until the context terminates.
 func (a *Agent) Run(ctx context.Context) error {
-	a.logger.Info("Starting agent", "stack_id", a.config.StackID, "interval", a.config.SendInterval)
+	a.logger.Info("Starting agent", "stack_id", a.cfg.StackID, "interval", a.cfg.SendInterval)
 
 	// spawn actions handler
 	go a.handleActions(ctx)
@@ -67,9 +74,10 @@ func (a *Agent) Run(ctx context.Context) error {
 	}
 	a.logger.Info("Collected node info", "hostname", nodeInfo.Hostname, "private_ipv4", nodeInfo.PrivateIPv4, "cloud_instance_id", nodeInfo.CloudInstanceID)
 
+	// send metrics immediately
 	a.sendMetrics(ctx, nodeInfo)
 
-	timer := time.NewTimer(a.nextDelay())
+	timer := time.NewTimer(a.nextBackoff())
 	defer timer.Stop()
 
 	for {
@@ -79,18 +87,33 @@ func (a *Agent) Run(ctx context.Context) error {
 			return ctx.Err()
 		case <-timer.C:
 			a.sendMetrics(ctx, nodeInfo)
-			timer.Reset(a.nextDelay())
+			timer.Reset(a.nextBackoff())
 		}
 	}
 }
 
-func (a *Agent) nextDelay() time.Duration {
-	if backoff := a.client.GetBackoffDelay(); backoff > 0 {
-		return backoff
-	}
-	return a.config.SendInterval
+func (a *Agent) nextBackoff() time.Duration {
+	return cmp.Or(a.metricsBackoff, a.cfg.SendInterval)
 }
 
+func (a *Agent) resetBackoff() {
+	a.metricsBackoff = 0
+}
+
+func (a *Agent) increaseBackoff() {
+	if a.metricsBackoff == 0 {
+		a.metricsBackoff = MinBackoff
+	} else {
+		a.metricsBackoff = time.Duration(math.Min(float64(a.metricsBackoff*2), float64(MaxBackoff)))
+	}
+
+	// Add jitter: +/- 10%
+	jitter := float64(a.metricsBackoff) * 0.1 * (rand.Float64()*2 - 1) //nolint:gosec // Cryptographically secure random number not required here.
+	a.metricsBackoff += time.Duration(jitter)
+}
+
+// sendMetrics attempts to send metrics, and updates internal state holding the
+// next retry interval if it fails for a retriable reason.
 func (a *Agent) sendMetrics(ctx context.Context, nodeInfo NodeInfo) {
 	metrics, err := a.collector.CollectMetrics(ctx)
 	if err != nil {
@@ -99,25 +122,29 @@ func (a *Agent) sendMetrics(ctx context.Context, nodeInfo NodeInfo) {
 	}
 
 	payload := MetricsPayload{
-		StackID:      a.config.StackID,
-		AgentVersion: a.config.AgentVersion,
+		StackID:      a.cfg.StackID,
+		AgentVersion: a.cfg.AgentVersion,
 		Node:         nodeInfo,
 		Metrics:      []Metrics{metrics},
 	}
 
-	if a.config.DryRun {
+	if a.cfg.DryRun {
 		payloadJSON, _ := json.Marshal(payload)
-		a.logger.Info("Dry-run: would send metrics",
-			"payload", string(payloadJSON),
-		)
+		a.logger.Info("Dry-run: would send metrics", "payload", string(payloadJSON))
 		return
 	}
 
 	if err := a.client.SendMetrics(ctx, payload); err != nil {
-		a.logger.Warn("Failed to send metrics, will retry", "error", err, "backoff", a.client.GetBackoffDelay())
+		if errors.Is(err, ErrRetriable) {
+			a.increaseBackoff()
+			a.logger.Warn("Failed to send metrics, will retry", "error", err, "backoff", a.nextBackoff())
+		} else {
+			a.logger.Error("Error sending metrics", "error", err)
+		}
 		return
 	}
 
+	a.resetBackoff()
 	a.logger.Debug("Metrics sent successfully", "cpu_percent", metrics.CPUPercent, "memory_used", metrics.MemoryUsedBytes)
 }
 

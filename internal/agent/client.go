@@ -3,10 +3,8 @@ package agent
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
-	"math"
-	"math/rand/v2"
-	"time"
 
 	"google.golang.org/grpc"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -19,12 +17,9 @@ type APIClient interface {
 	PostMetrics(ctx context.Context, in *agentv1.PostMetricsRequest, opts ...grpc.CallOption) (*agentv1.PostMetricsResponse, error)
 }
 
-// Client is a metrics HTTP client.
-//
-// It is only safe to use from a single goroutine (unless we add a mutex on currentDelay).
+// Client is a metrics client.
 type Client struct {
-	apiClient    APIClient
-	currentDelay time.Duration
+	apiClient APIClient
 }
 
 // NewClient returns a new Client.
@@ -32,46 +27,22 @@ func NewClient(apiClient APIClient) *Client {
 	return &Client{apiClient: apiClient}
 }
 
-// SendMetrics sends metrics using the API client. If sending fails, the backoff delay that can be used for delaying a
-// retry is incremented appropriately. Otherwise, the backoff delay is reset.
+// ErrRetriable is an error that can (and should) be retried.
+var ErrRetriable = errors.New("retriable")
+
+// SendMetrics sends metrics using the API client.
 func (c *Client) SendMetrics(ctx context.Context, payload MetricsPayload) error {
 	req, err := buildRequest(payload)
 	if err != nil {
-		// TODO: not retriable
 		return fmt.Errorf("build payload: %w", err)
 	}
 
 	_, err = c.apiClient.PostMetrics(ctx, req)
 	if err != nil {
-		c.increaseBackoff()
-		return fmt.Errorf("post request: %w", err)
+		return fmt.Errorf("%w: post request: %w", ErrRetriable, err)
 	}
 
-	c.resetBackoff()
 	return nil
-}
-
-// GetBackoffDelay returns the current backoff for the client.
-func (c *Client) GetBackoffDelay() time.Duration {
-	return c.currentDelay
-}
-
-func (c *Client) increaseBackoff() {
-	if c.currentDelay == 0 {
-		c.currentDelay = MinBackoff
-	} else {
-		c.currentDelay = time.Duration(math.Min(
-			float64(c.currentDelay*2),
-			float64(MaxBackoff),
-		))
-	}
-	// Add jitter: +/- 10%
-	jitter := float64(c.currentDelay) * 0.1 * (rand.Float64()*2 - 1) //nolint:gosec // Cryptographically secure random number not required here.
-	c.currentDelay += time.Duration(jitter)
-}
-
-func (c *Client) resetBackoff() {
-	c.currentDelay = 0
 }
 
 func buildRequest(payload MetricsPayload) (*agentv1.PostMetricsRequest, error) {
