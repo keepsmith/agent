@@ -44,18 +44,18 @@ func WithCollector(c MetricsCollector) Option {
 // New creates a new agent.
 func New(
 	apiClient types.APIClient,
-	actionReceiver types.ActionReceiver,
-	actionHandler types.ActionHandler,
+	cloudProvider types.CloudProvider,
+	stackProvider types.StackProvider,
 	cfg Config,
 	logger *slog.Logger,
 	opts ...Option,
 ) *Agent {
 	a := &Agent{
-		actionReceiver: actionReceiver,
-		actionHandler:  actionHandler,
+		actionReceiver: cloudProvider.GetActionReceiver(),
+		actionHandler:  stackProvider.GetActionHandler(),
+		collector:      NewCollector(cloudProvider),
+		client:         NewClient(apiClient, cloudProvider, cfg),
 		cfg:            cfg,
-		collector:      NewCollector(cfg.CloudProvider, cfg.CloudRegion),
-		client:         NewClient(apiClient, cfg),
 		logger:         logger,
 	}
 	for _, opt := range opts {

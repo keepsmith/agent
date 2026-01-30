@@ -53,3 +53,16 @@ type ActionReceiver interface {
 type ActionHandler interface {
 	Handle(ctx context.Context, nodeCfg NodeConfig, action Action) (map[string]any, error)
 }
+
+// CloudProvider is a cloud provider, such as AWS.
+type CloudProvider interface {
+	Name() string
+	GetInstanceID() string
+	GetRegion() string
+	GetActionReceiver() ActionReceiver
+}
+
+// StackProvider is a stack provider for a particular stack, such as OpenBao.
+type StackProvider interface {
+	GetActionHandler() ActionHandler
+}

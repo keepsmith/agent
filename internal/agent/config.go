@@ -10,9 +10,6 @@ type Config struct {
 	SendInterval             time.Duration
 	UpdateNodeConfigInterval time.Duration
 	AgentVersion             string
-	CloudProvider            string
-	CloudRegion              string
-	CloudInstanceID          string
 	DryRun                   bool
 }
 

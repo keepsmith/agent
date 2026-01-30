@@ -1,0 +1,34 @@
+// Package types holds OpenBao-specific types.
+package types //nolint:revive
+
+import (
+	"context"
+	"errors"
+	"io"
+	"net/http"
+	"time"
+)
+
+// OpenBaoCloudProvider provides cloud functionality for OpenBao deployments.
+type OpenBaoCloudProvider interface {
+	GetAuthenticator(string, *http.Client) Authenticator
+	GetSnapshotClient() SnapshotClient
+}
+
+// Authenticator authenticates using ambient cloud credentials.
+type Authenticator func(ctx context.Context, role string, mount string) (string, error)
+
+// SnapshotMetadata holds metadata about the current snapshot state.
+type SnapshotMetadata struct {
+	LastSnapshotCreatedAt time.Time `json:"last_snapshot_created_at"`
+}
+
+// ErrSnapshotNotFound is returned if a snapshot is not found.
+var ErrSnapshotNotFound = errors.New("snapshot not found")
+
+// SnapshotClient provides snapshot functionality on a cloud-specific basis.
+type SnapshotClient interface {
+	PutMetadata(ctx context.Context, md SnapshotMetadata) error
+	GetMetadata(ctx context.Context) (SnapshotMetadata, error)
+	PutSnapshot(ctx context.Context, snapshot io.Reader) (map[string]any, error)
+}

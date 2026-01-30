@@ -1,6 +1,4 @@
-//go:build aws && openbao
-
-package openbao
+package aws
 
 import (
 	"bytes"
@@ -16,13 +14,14 @@ import (
 
 	v4 "github.com/aws/aws-sdk-go-v2/aws/signer/v4"
 
-	"github.com/stackforger/agent/internal/aws"
+	"github.com/stackforger/agent/internal/cloudproviders/aws"
+	openbaotypes "github.com/stackforger/agent/internal/stackproviders/openbao/types"
 	"github.com/stackforger/agent/internal/types"
 )
 
 // NewSTSAuthenticator returns a function that can be used to authenticate with
 // an OpenBao instance via an IAM instance role.
-func NewSTSAuthenticator(retrieveCredentials aws.CredentialsRetriever, region string, baoAddr string, baoHTTPClient types.HTTPClient) Authenticator {
+func NewSTSAuthenticator(retrieveCredentials aws.CredentialsRetriever, region string, baoAddr string, baoHTTPClient types.HTTPClient) openbaotypes.Authenticator {
 	return func(ctx context.Context, role string, mount string) (string, error) {
 		creds, err := retrieveCredentials(ctx)
 		if err != nil {

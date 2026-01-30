@@ -14,12 +14,6 @@ import (
 	"github.com/stackforger/agent/internal/types"
 )
 
-// SQSClient wraps the AWS v2 SDK SQS client.
-type SQSClient interface {
-	ReceiveMessage(ctx context.Context, params *sqs.ReceiveMessageInput, optFns ...func(*sqs.Options)) (*sqs.ReceiveMessageOutput, error)
-	DeleteMessage(ctx context.Context, params *sqs.DeleteMessageInput, optFns ...func(*sqs.Options)) (*sqs.DeleteMessageOutput, error)
-}
-
 // ActionReceiver receives actions from an Amazon SQS queue.
 type ActionReceiver struct {
 	sqsClient SQSClient

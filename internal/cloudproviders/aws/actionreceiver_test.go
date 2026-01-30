@@ -1,4 +1,4 @@
-package agent_test
+package aws_test
 
 import (
 	"log/slog"
@@ -10,7 +10,7 @@ import (
 	sqstypes "github.com/aws/aws-sdk-go-v2/service/sqs/types"
 	"github.com/stretchr/testify/mock"
 
-	"github.com/stackforger/agent/internal/aws"
+	"github.com/stackforger/agent/internal/cloudproviders/aws"
 	"github.com/stackforger/agent/internal/generated/mocks"
 )
 

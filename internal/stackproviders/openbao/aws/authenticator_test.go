@@ -1,4 +1,4 @@
-package openbao_test
+package aws_test
 
 import (
 	"context"
@@ -8,18 +8,18 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/aws/aws-sdk-go-v2/aws"
+	awssdk "github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/stackforger/agent/internal/generated/mocks"
-	"github.com/stackforger/agent/internal/openbao"
+	"github.com/stackforger/agent/internal/stackproviders/openbao/aws"
 )
 
 func TestSTSAuthenticator(t *testing.T) {
-	retrieveCredentials := func(context.Context) (aws.Credentials, error) {
-		return aws.Credentials{}, nil
+	retrieveCredentials := func(context.Context) (awssdk.Credentials, error) {
+		return awssdk.Credentials{}, nil
 	}
 	region := "eu-west-1"
 	addr := "https://localhost:8200"
@@ -48,7 +48,7 @@ func TestSTSAuthenticator(t *testing.T) {
 			Body:       io.NopCloser(strings.NewReader(`{"auth":{"client_token":"s3cr3t"}}`)),
 		}, nil)
 
-	authenticator := openbao.NewSTSAuthenticator(retrieveCredentials, region, addr, httpClient)
+	authenticator := aws.NewSTSAuthenticator(retrieveCredentials, region, addr, httpClient)
 	token, err := authenticator(t.Context(), "my-role", "auth-mount")
 	require.NoError(t, err)
 	assert.Equal(t, "s3cr3t", token)

@@ -1,6 +1,4 @@
-//go:build aws && openbao
-
-package openbao
+package aws
 
 import (
 	"bytes"
@@ -12,33 +10,30 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/aws/aws-sdk-go-v2/aws"
+	awssdk "github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	s3types "github.com/aws/aws-sdk-go-v2/service/s3/types"
+
+	"github.com/stackforger/agent/internal/cloudproviders/aws"
+	openbaotypes "github.com/stackforger/agent/internal/stackproviders/openbao/types"
 )
 
 const metadataKey = "openbao/snapshots/metadata.json"
 
-// S3Client is an S3 client.
-type S3Client interface {
-	GetObject(ctx context.Context, params *s3.GetObjectInput, optFns ...func(*s3.Options)) (*s3.GetObjectOutput, error)
-	PutObject(ctx context.Context, params *s3.PutObjectInput, optFns ...func(*s3.Options)) (*s3.PutObjectOutput, error)
-}
-
-type awsSnapshotClient struct {
-	s3Client            S3Client
+type snapshotClient struct {
+	s3Client            aws.S3Client
 	snapshotsBucketName string
 	stateBucketName     string
 	logger              *slog.Logger
 }
 
-func newAWSSnapshotClient(
-	s3Client S3Client,
+func newSnapshotClient(
+	s3Client aws.S3Client,
 	snapshotsBucketName string,
 	stateBucketName string,
 	logger *slog.Logger,
-) *awsSnapshotClient {
-	return &awsSnapshotClient{
+) *snapshotClient {
+	return &snapshotClient{
 		s3Client:            s3Client,
 		snapshotsBucketName: snapshotsBucketName,
 		stateBucketName:     stateBucketName,
@@ -46,7 +41,7 @@ func newAWSSnapshotClient(
 	}
 }
 
-func (s *awsSnapshotClient) PutSnapshot(ctx context.Context, snapshot io.Reader) (map[string]any, error) {
+func (s *snapshotClient) PutSnapshot(ctx context.Context, snapshot io.Reader) (map[string]any, error) {
 	key := fmt.Sprintf("snapshots/%s.snapshot", time.Now().Format("2006-01-02_15:04:05.000"))
 
 	snapshotBytes, err := io.ReadAll(snapshot)
@@ -60,10 +55,10 @@ func (s *awsSnapshotClient) PutSnapshot(ctx context.Context, snapshot io.Reader)
 	_, err = s.s3Client.PutObject(
 		ctx,
 		&s3.PutObjectInput{
-			Bucket:        aws.String(s.snapshotsBucketName),
-			Key:           aws.String(key),
+			Bucket:        awssdk.String(s.snapshotsBucketName),
+			Key:           awssdk.String(key),
 			Body:          bytes.NewReader(snapshotBytes),
-			ContentLength: aws.Int64(int64(len(snapshotBytes))),
+			ContentLength: awssdk.Int64(int64(len(snapshotBytes))),
 		},
 	)
 	if err != nil {
@@ -73,44 +68,44 @@ func (s *awsSnapshotClient) PutSnapshot(ctx context.Context, snapshot io.Reader)
 	return map[string]any{"key": key, "snapshot_bytes": len(snapshotBytes)}, nil
 }
 
-func (s *awsSnapshotClient) GetMetadata(ctx context.Context) (snapshotMetadata, error) {
+func (s *snapshotClient) GetMetadata(ctx context.Context) (openbaotypes.SnapshotMetadata, error) {
 	getObjectOutput, err := s.s3Client.GetObject(ctx, &s3.GetObjectInput{
-		Bucket: aws.String(s.stateBucketName),
-		Key:    aws.String(metadataKey),
+		Bucket: awssdk.String(s.stateBucketName),
+		Key:    awssdk.String(metadataKey),
 	})
 	if err != nil {
 		var nskErr *s3types.NoSuchKey
 		if errors.As(err, &nskErr) {
-			return snapshotMetadata{}, errSnapshotNotFound
+			return openbaotypes.SnapshotMetadata{}, openbaotypes.ErrSnapshotNotFound
 		}
-		return snapshotMetadata{}, fmt.Errorf("get object: %w", err)
+		return openbaotypes.SnapshotMetadata{}, fmt.Errorf("get object: %w", err)
 	}
 	defer getObjectOutput.Body.Close() //nolint:errcheck
 
 	bodyBytes, err := io.ReadAll(getObjectOutput.Body)
 	if err != nil {
-		return snapshotMetadata{}, fmt.Errorf("read object body: %w", err)
+		return openbaotypes.SnapshotMetadata{}, fmt.Errorf("read object body: %w", err)
 	}
 
-	var md snapshotMetadata
+	var md openbaotypes.SnapshotMetadata
 	if err := json.Unmarshal(bodyBytes, &md); err != nil {
-		return snapshotMetadata{}, fmt.Errorf("unmarshal body: %w", err)
+		return openbaotypes.SnapshotMetadata{}, fmt.Errorf("unmarshal body: %w", err)
 	}
 
 	return md, nil
 }
 
-func (s *awsSnapshotClient) PutMetadata(ctx context.Context, md snapshotMetadata) error {
+func (s *snapshotClient) PutMetadata(ctx context.Context, md openbaotypes.SnapshotMetadata) error {
 	mdBytes, err := json.Marshal(md)
 	if err != nil {
 		return fmt.Errorf("marshal bytes: %w", err)
 	}
 
 	_, err = s.s3Client.PutObject(ctx, &s3.PutObjectInput{
-		Bucket:        aws.String(s.stateBucketName),
-		Key:           aws.String(metadataKey),
+		Bucket:        awssdk.String(s.stateBucketName),
+		Key:           awssdk.String(metadataKey),
 		Body:          bytes.NewReader(mdBytes),
-		ContentLength: aws.Int64(int64(len(mdBytes))),
+		ContentLength: awssdk.Int64(int64(len(mdBytes))),
 	})
 	if err != nil {
 		return fmt.Errorf("put object: %w", err)

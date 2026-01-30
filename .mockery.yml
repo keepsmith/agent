@@ -14,12 +14,14 @@ packages:
   github.com/stackforger/agent/internal/agent:
     interfaces:
       MetricsCollector:
-  github.com/stackforger/agent/internal/aws:
+  github.com/stackforger/agent/internal/cloudproviders/aws:
     interfaces:
       SQSClient:
   github.com/stackforger/agent/internal/types:
     interfaces:
       ActionHandler:
       ActionReceiver:
+      CloudProvider:
+      StackProvider:
       APIClient:
       HTTPClient:

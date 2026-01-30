@@ -87,8 +87,6 @@ func TestClientPostMetrics(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
-			cfg := agent.Config{CloudProvider: "aws", CloudInstanceID: "i-1234567890"}
-
 			apiClient := mocks.NewAPIClient(t)
 			apiClient.EXPECT().
 				PostMetrics(mock.Anything, mock.Anything).
@@ -97,7 +95,11 @@ func TestClientPostMetrics(t *testing.T) {
 				}).
 				Return(&agentv1.PostMetricsResponse{}, nil)
 
-			client := agent.NewClient(apiClient, cfg)
+			cloudProvider := mocks.NewCloudProvider(t)
+			cloudProvider.EXPECT().Name().Return("aws")
+			cloudProvider.EXPECT().GetInstanceID().Return("i-1234567890")
+
+			client := agent.NewClient(apiClient, cloudProvider, agent.Config{})
 
 			err := client.PostMetrics(t.Context(), tc.payload)
 			if tc.wantErr == "" {
@@ -142,12 +144,6 @@ func TestClientRecordActionOutcome(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
-			cfg := agent.Config{
-				StackID:         stackID,
-				CloudProvider:   "aws",
-				CloudInstanceID: "i-1234567890",
-			}
-
 			apiClient := mocks.NewAPIClient(t)
 			apiClient.EXPECT().
 				RecordActionOutcome(mock.Anything, mock.Anything).
@@ -165,7 +161,11 @@ func TestClientRecordActionOutcome(t *testing.T) {
 				}).
 				Return(&agentv1.RecordActionOutcomeResponse{}, nil)
 
-			client := agent.NewClient(apiClient, cfg)
+			cloudProvider := mocks.NewCloudProvider(t)
+			cloudProvider.EXPECT().Name().Return("aws")
+			cloudProvider.EXPECT().GetInstanceID().Return("i-1234567890")
+
+			client := agent.NewClient(apiClient, cloudProvider, agent.Config{StackID: stackID})
 
 			err := client.RecordActionOutcome(t.Context(), tc.actionID, tc.actionType, tc.labels, tc.actionErr)
 			if tc.wantErr == "" {
@@ -212,13 +212,6 @@ func TestClientRegisterNode(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
-			cfg := agent.Config{
-				StackID:         stackID,
-				CloudProvider:   "aws",
-				CloudInstanceID: "i-1234567890",
-				CloudRegion:     "eu-west-1",
-			}
-
 			apiClient := mocks.NewAPIClient(t)
 			apiClient.EXPECT().
 				RegisterNode(mock.Anything, mock.Anything).
@@ -243,7 +236,12 @@ func TestClientRegisterNode(t *testing.T) {
 					},
 				}, nil)
 
-			client := agent.NewClient(apiClient, cfg)
+			cloudProvider := mocks.NewCloudProvider(t)
+			cloudProvider.EXPECT().Name().Return("aws")
+			cloudProvider.EXPECT().GetInstanceID().Return("i-1234567890")
+			cloudProvider.EXPECT().GetRegion().Return("eu-west-1")
+
+			client := agent.NewClient(apiClient, cloudProvider, agent.Config{StackID: stackID})
 
 			resp, err := client.RegisterNode(t.Context(), tc.nodeInfo)
 			_ = resp

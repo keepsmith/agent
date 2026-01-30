@@ -46,6 +46,7 @@ func TestAgent(t *testing.T) {
 						CloudProvider:   agentv1.CloudProvider_CLOUD_PROVIDER_AWS,
 						CloudInstanceId: "i-123",
 					},
+					CloudRegion: "eu-west-1",
 				},
 			}).
 			Once().
@@ -70,18 +71,25 @@ func TestAgent(t *testing.T) {
 		actionReceiver.EXPECT().Actions(mock.Anything).Return(noopActionsIterator)
 		actionHandler := mocks.NewActionHandler(t)
 
+		cloudProvider := mocks.NewCloudProvider(t)
+		cloudProvider.EXPECT().Name().Return("aws")
+		cloudProvider.EXPECT().GetInstanceID().Return("i-123")
+		cloudProvider.EXPECT().GetRegion().Return("eu-west-1")
+		cloudProvider.EXPECT().GetActionReceiver().Return(actionReceiver)
+
+		stackProvider := mocks.NewStackProvider(t)
+		stackProvider.EXPECT().GetActionHandler().Return(actionHandler)
+
 		cfg := agent.Config{
-			StackID:         "test-stack",
-			SendInterval:    time.Hour,
-			AgentVersion:    "test",
-			CloudProvider:   "aws",
-			CloudInstanceID: "i-123",
+			StackID:      "test-stack",
+			SendInterval: time.Hour,
+			AgentVersion: "test",
 		}
 
 		ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
 		defer cancel()
 
-		a := agent.New(apiClient, actionReceiver, actionHandler, cfg, logger, agent.WithCollector(collector))
+		a := agent.New(apiClient, cloudProvider, stackProvider, cfg, logger, agent.WithCollector(collector))
 		require.Equal(t, context.DeadlineExceeded, a.Run(ctx))
 	})
 
@@ -126,15 +134,22 @@ func TestAgent(t *testing.T) {
 		actionReceiver.EXPECT().Actions(mock.Anything).Return(noopActionsIterator)
 		actionHandler := mocks.NewActionHandler(t)
 
+		cloudProvider := mocks.NewCloudProvider(t)
+		cloudProvider.EXPECT().Name().Return("aws")
+		cloudProvider.EXPECT().GetInstanceID().Return("i-123")
+		cloudProvider.EXPECT().GetRegion().Return("eu-west-1")
+		cloudProvider.EXPECT().GetActionReceiver().Return(actionReceiver)
+
+		stackProvider := mocks.NewStackProvider(t)
+		stackProvider.EXPECT().GetActionHandler().Return(actionHandler)
+
 		cfg := agent.Config{
-			StackID:         "test-stack",
-			SendInterval:    50 * time.Millisecond,
-			AgentVersion:    "test",
-			CloudProvider:   "aws",
-			CloudInstanceID: "i-123",
+			StackID:      "test-stack",
+			SendInterval: 50 * time.Millisecond,
+			AgentVersion: "test",
 		}
 
-		a := agent.New(apiClient, actionReceiver, actionHandler, cfg, logger, agent.WithCollector(collector))
+		a := agent.New(apiClient, cloudProvider, stackProvider, cfg, logger, agent.WithCollector(collector))
 		_ = a.Run(ctx)
 
 		assert.Equal(t, 3, requestCount)
@@ -178,19 +193,26 @@ func TestAgent(t *testing.T) {
 		actionReceiver.EXPECT().Actions(mock.Anything).Return(noopActionsIterator)
 		actionHandler := mocks.NewActionHandler(t)
 
+		cloudProvider := mocks.NewCloudProvider(t)
+		cloudProvider.EXPECT().Name().Return("aws")
+		cloudProvider.EXPECT().GetInstanceID().Return("i-123")
+		cloudProvider.EXPECT().GetRegion().Return("eu-west-1")
+		cloudProvider.EXPECT().GetActionReceiver().Return(actionReceiver)
+
+		stackProvider := mocks.NewStackProvider(t)
+		stackProvider.EXPECT().GetActionHandler().Return(actionHandler)
+
 		cfg := agent.Config{
-			StackID:         "test-stack",
-			SendInterval:    time.Hour,
-			AgentVersion:    "test",
-			CloudProvider:   "aws",
-			CloudInstanceID: "i-123",
+			StackID:      "test-stack",
+			SendInterval: time.Hour,
+			AgentVersion: "test",
 		}
 
 		ctx, cancel := context.WithCancel(t.Context())
 
 		done := make(chan error, 1)
 		go func() {
-			a := agent.New(apiClient, actionReceiver, actionHandler, cfg, slog.New(slog.DiscardHandler), agent.WithCollector(collector))
+			a := agent.New(apiClient, cloudProvider, stackProvider, cfg, slog.New(slog.DiscardHandler), agent.WithCollector(collector))
 			done <- a.Run(ctx)
 		}()
 

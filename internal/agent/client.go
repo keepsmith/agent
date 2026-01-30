@@ -12,15 +12,31 @@ import (
 	"github.com/stackforger/agent/internal/types"
 )
 
+// CloudInfoProvider returns information about a cloud provider.
+type CloudInfoProvider interface {
+	Name() string
+	GetInstanceID() string
+	GetRegion() string
+}
+
 // Client is a wrapper around the gRPC API client.
 type Client struct {
-	apiClient types.APIClient
-	cfg       Config
+	apiClient         types.APIClient
+	cloudInfoProvider CloudInfoProvider
+	cfg               Config
 }
 
 // NewClient returns a new Client.
-func NewClient(apiClient types.APIClient, cfg Config) *Client {
-	return &Client{apiClient: apiClient, cfg: cfg}
+func NewClient(
+	apiClient types.APIClient,
+	cloudInfoProvider CloudInfoProvider,
+	cfg Config,
+) *Client {
+	return &Client{
+		apiClient:         apiClient,
+		cloudInfoProvider: cloudInfoProvider,
+		cfg:               cfg,
+	}
 }
 
 // ErrRetriable is an error that can (and should) be retried.
@@ -28,7 +44,7 @@ var ErrRetriable = errors.New("retriable")
 
 // PostMetrics posts metrics using the API client.
 func (c *Client) PostMetrics(ctx context.Context, payload MetricsPayload) error {
-	req, err := buildRequest(payload, c.cfg)
+	req, err := c.buildRequest(payload)
 	if err != nil {
 		return fmt.Errorf("build payload: %w", err)
 	}
@@ -41,7 +57,7 @@ func (c *Client) PostMetrics(ctx context.Context, payload MetricsPayload) error 
 	return nil
 }
 
-func buildRequest(payload MetricsPayload, cfg Config) (*agentv1.PostMetricsRequest, error) {
+func (c *Client) buildRequest(payload MetricsPayload) (*agentv1.PostMetricsRequest, error) {
 	metrics, err := buildMetrics(payload.Metrics)
 	if err != nil {
 		return nil, fmt.Errorf("build metrics: %w", err)
@@ -51,8 +67,8 @@ func buildRequest(payload MetricsPayload, cfg Config) (*agentv1.PostMetricsReque
 		StackId:      payload.StackID,
 		AgentVersion: payload.AgentVersion,
 		NodeIdentity: &agentv1.NodeIdentity{
-			CloudProvider:   buildCloudProvider(cfg.CloudProvider),
-			CloudInstanceId: cfg.CloudInstanceID,
+			CloudProvider:   buildCloudProvider(c.cloudInfoProvider.Name()),
+			CloudInstanceId: c.cloudInfoProvider.GetInstanceID(),
 		},
 		Metrics: metrics,
 	}, nil
@@ -122,8 +138,8 @@ func (c *Client) RecordActionOutcome(
 		ctx,
 		&agentv1.RecordActionOutcomeRequest{
 			NodeIdentity: &agentv1.NodeIdentity{
-				CloudProvider:   buildCloudProvider(c.cfg.CloudProvider),
-				CloudInstanceId: c.cfg.CloudInstanceID,
+				CloudProvider:   buildCloudProvider(c.cloudInfoProvider.Name()),
+				CloudInstanceId: c.cloudInfoProvider.GetInstanceID(),
 			},
 			ActionId:   actionID,
 			ActionType: actionType,
@@ -156,12 +172,12 @@ func (c *Client) RegisterNode(ctx context.Context, nodeInfo NodeInfo) (types.Nod
 			StackId: c.cfg.StackID,
 			Node: &agentv1.Node{
 				NodeIdentity: &agentv1.NodeIdentity{
-					CloudProvider:   buildCloudProvider(c.cfg.CloudProvider),
-					CloudInstanceId: c.cfg.CloudInstanceID,
+					CloudProvider:   buildCloudProvider(c.cloudInfoProvider.Name()),
+					CloudInstanceId: c.cloudInfoProvider.GetInstanceID(),
 				},
 				Hostname:    nodeInfo.Hostname,
 				PrivateIpv4: nodeInfo.PrivateIPv4,
-				CloudRegion: c.cfg.CloudRegion,
+				CloudRegion: c.cloudInfoProvider.GetRegion(),
 			},
 		},
 	)

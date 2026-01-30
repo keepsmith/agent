@@ -11,7 +11,6 @@ import (
 	"os"
 	"time"
 
-	"github.com/carlmjohnson/requests"
 	"github.com/shirou/gopsutil/v4/cpu"
 	"github.com/shirou/gopsutil/v4/disk"
 	"github.com/shirou/gopsutil/v4/load"
@@ -65,16 +64,14 @@ type MetricsCollector interface {
 
 // Collector collects metrics.
 type Collector struct {
-	cloudProvider string
-	cloudRegion   string
-	httpClient    *http.Client
+	cloudInfoProvider CloudInfoProvider
+	httpClient        *http.Client
 }
 
 // NewCollector returns a new Collector.
-func NewCollector(cloudProvider, cloudRegion string) *Collector {
+func NewCollector(cloudInfoProvider CloudInfoProvider) *Collector {
 	return &Collector{
-		cloudProvider: cloudProvider,
-		cloudRegion:   cloudRegion,
+		cloudInfoProvider: cloudInfoProvider,
 		httpClient: &http.Client{
 			Timeout: 5 * time.Second,
 			Transport: &http.Transport{
@@ -86,43 +83,18 @@ func NewCollector(cloudProvider, cloudRegion string) *Collector {
 }
 
 // CollectNodeInfo collects node info.
-func (c *Collector) CollectNodeInfo(ctx context.Context) (NodeInfo, error) {
+func (c *Collector) CollectNodeInfo(context.Context) (NodeInfo, error) {
 	hostname, err := os.Hostname()
 	if err != nil {
 		return NodeInfo{}, err
 	}
 
-	privateIP := c.getPrivateIP()
-
-	// AWS-specific instance ID
-	var token string
-	err = requests.
-		URL("http://169.254.169.254/latest/api/token").
-		Method("PUT").
-		Header("x-aws-ec2-metadata-token-ttl-seconds", "60").
-		ToString(&token).
-		Fetch(ctx)
-	if err != nil {
-		return NodeInfo{}, fmt.Errorf("fetch metadata token: %w", err)
-	}
-
-	var instanceID string
-	err = requests.
-		URL("http://169.254.169.254/latest/meta-data/instance-id").
-		Method("GET").
-		Header("x-aws-ec2-metadata-token", token).
-		ToString(&instanceID).
-		Fetch(ctx)
-	if err != nil {
-		return NodeInfo{}, fmt.Errorf("fetch instance ID: %w", err)
-	}
-
 	return NodeInfo{
 		Hostname:        hostname,
-		PrivateIPv4:     privateIP,
-		CloudProvider:   c.cloudProvider,
-		CloudInstanceID: instanceID,
-		CloudRegion:     c.cloudRegion,
+		PrivateIPv4:     c.getPrivateIP(),
+		CloudProvider:   c.cloudInfoProvider.Name(),
+		CloudInstanceID: c.cloudInfoProvider.GetInstanceID(),
+		CloudRegion:     c.cloudInfoProvider.GetRegion(),
 	}, nil
 }
 
@@ -204,6 +176,7 @@ func (c *Collector) getPrivateIP() string {
 			}
 		}
 	}
+
 	return ""
 }
 
