@@ -43,7 +43,7 @@ func (p *Provider) GetAuthenticator(baoAddr string, baoClient *http.Client) open
 
 // GetSnapshotClient implements [openbaotypes.OpenBaoCloudProvider].
 func (p *Provider) GetSnapshotClient() openbaotypes.SnapshotClient {
-	return newSnapshotClient(
+	return NewSnapshotClient(
 		p.awsProvider.GetS3Client(),
 		p.snapshotsBucketName,
 		p.awsProvider.GetConfig().StateBucketName,

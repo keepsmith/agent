@@ -3,6 +3,8 @@ package aws
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -20,20 +22,22 @@ import (
 
 const metadataKey = "openbao/snapshots/metadata.json"
 
-type snapshotClient struct {
+// SnapshotClient provides OpenBao snapshot functionality for AWS.
+type SnapshotClient struct {
 	s3Client            aws.S3Client
 	snapshotsBucketName string
 	stateBucketName     string
 	logger              *slog.Logger
 }
 
-func newSnapshotClient(
+// NewSnapshotClient returns a new *SnapshotClient.
+func NewSnapshotClient(
 	s3Client aws.S3Client,
 	snapshotsBucketName string,
 	stateBucketName string,
 	logger *slog.Logger,
-) *snapshotClient {
-	return &snapshotClient{
+) *SnapshotClient {
+	return &SnapshotClient{
 		s3Client:            s3Client,
 		snapshotsBucketName: snapshotsBucketName,
 		stateBucketName:     stateBucketName,
@@ -41,24 +45,25 @@ func newSnapshotClient(
 	}
 }
 
-func (s *snapshotClient) PutSnapshot(ctx context.Context, snapshot io.Reader) (map[string]any, error) {
+// PutSnapshot puts a new snapshot into S3.
+func (s *SnapshotClient) PutSnapshot(ctx context.Context, snapshot io.Reader) (map[string]any, error) {
 	key := fmt.Sprintf("snapshots/%s.snapshot", time.Now().Format("2006-01-02_15:04:05.000"))
 
 	snapshotBytes, err := io.ReadAll(snapshot)
 	if err != nil {
 		return nil, fmt.Errorf("read snapshot: %w", err)
 	}
+	snapshotSHA := sha256.Sum256(snapshotBytes)
 
-	// TODO: encryption
-	// TODO: checksum
-	// TODO: storage class
 	_, err = s.s3Client.PutObject(
 		ctx,
 		&s3.PutObjectInput{
-			Bucket:        awssdk.String(s.snapshotsBucketName),
-			Key:           awssdk.String(key),
-			Body:          bytes.NewReader(snapshotBytes),
-			ContentLength: awssdk.Int64(int64(len(snapshotBytes))),
+			Bucket:            awssdk.String(s.snapshotsBucketName),
+			Key:               awssdk.String(key),
+			Body:              bytes.NewReader(snapshotBytes),
+			ContentLength:     awssdk.Int64(int64(len(snapshotBytes))),
+			ChecksumAlgorithm: s3types.ChecksumAlgorithmSha256,
+			ChecksumSHA256:    awssdk.String(base64.StdEncoding.EncodeToString(snapshotSHA[:])),
 		},
 	)
 	if err != nil {
@@ -68,7 +73,11 @@ func (s *snapshotClient) PutSnapshot(ctx context.Context, snapshot io.Reader) (m
 	return map[string]any{"key": key, "snapshot_bytes": len(snapshotBytes)}, nil
 }
 
-func (s *snapshotClient) GetMetadata(ctx context.Context) (openbaotypes.SnapshotMetadata, error) {
+// GetMetadata fetches snapshot metadata from S3.
+//
+// If the metadata does not exist (for example: first run) then
+// [openbaotypes.ErrSnapshotNotFound] will be returned.
+func (s *SnapshotClient) GetMetadata(ctx context.Context) (openbaotypes.SnapshotMetadata, error) {
 	getObjectOutput, err := s.s3Client.GetObject(ctx, &s3.GetObjectInput{
 		Bucket: awssdk.String(s.stateBucketName),
 		Key:    awssdk.String(metadataKey),
@@ -95,7 +104,8 @@ func (s *snapshotClient) GetMetadata(ctx context.Context) (openbaotypes.Snapshot
 	return md, nil
 }
 
-func (s *snapshotClient) PutMetadata(ctx context.Context, md openbaotypes.SnapshotMetadata) error {
+// PutMetadata puts snapshot metadata in S3.
+func (s *SnapshotClient) PutMetadata(ctx context.Context, md openbaotypes.SnapshotMetadata) error {
 	mdBytes, err := json.Marshal(md)
 	if err != nil {
 		return fmt.Errorf("marshal bytes: %w", err)

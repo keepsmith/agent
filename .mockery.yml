@@ -16,6 +16,7 @@ packages:
       MetricsCollector:
   github.com/stackforger/agent/internal/cloudproviders/aws:
     interfaces:
+      S3Client:
       SQSClient:
   github.com/stackforger/agent/internal/types:
     interfaces:
