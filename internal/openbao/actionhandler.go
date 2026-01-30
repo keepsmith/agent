@@ -1,35 +1,100 @@
+//go:build openbao
+
 package openbao
 
 import (
 	"context"
+	"errors"
 	"fmt"
-	"io"
 	"log/slog"
 	"net/http"
 	"os"
+	"time"
 
+	openbaov1 "github.com/stackforger/agent/internal/generated/grpc/openbao/v1"
 	"github.com/stackforger/agent/internal/types"
 )
 
 // ActionHandler is an OpenBao action handler.
 type ActionHandler struct {
-	authenticator Authenticator
-	httpClient    types.HTTPClient
-	logger        *slog.Logger
+	authenticator       Authenticator
+	s3Client            S3Client
+	httpClient          types.HTTPClient
+	stateBucketName     string
+	snapshotsBucketName string
+	logger              *slog.Logger
 }
 
 // NewActionHandler returns a new OpenBao action handler.
-func NewActionHandler(authenticator Authenticator, httpClient types.HTTPClient, logger *slog.Logger) (*ActionHandler, error) {
+func NewActionHandler(
+	authenticator Authenticator,
+	s3Client S3Client,
+	httpClient types.HTTPClient,
+	stateBucketName string,
+	snapshotsbucketName string,
+	logger *slog.Logger,
+) (*ActionHandler, error) {
 	return &ActionHandler{
-		authenticator: authenticator,
-		httpClient:    httpClient,
-		logger:        logger,
+		authenticator:       authenticator,
+		s3Client:            s3Client,
+		httpClient:          httpClient,
+		stateBucketName:     stateBucketName,
+		snapshotsBucketName: snapshotsbucketName,
+		logger:              logger,
 	}, nil
 }
 
+const actionTypeSnapshotsCreateScheduled = "snapshots-create-scheduled"
+
+type snapshotMetadata struct {
+	LastSnapshotCreatedAt time.Time `json:"last_snapshot_created_at"`
+}
+
+var errSnapshotNotFound = errors.New("snapshot not found")
+
 // Handle handles an incoming action.
-func (h *ActionHandler) Handle(ctx context.Context, action types.Action) (map[string]any, error) {
-	h.logger.Info("OpenBao action handler: handle action", "action", action.ID(), "type", action.Type())
+func (h *ActionHandler) Handle(ctx context.Context, nodeCfg types.NodeConfig, act types.Action) (map[string]any, error) {
+	h.logger.Info("OpenBao action handler: handle action", "action", act.ID(), "type", act.Type())
+
+	switch act.Type() {
+	case actionTypeSnapshotsCreateScheduled:
+		return h.handleSnapshotsCreatedScheduled(ctx, nodeCfg)
+	default:
+		return nil, fmt.Errorf("unknown action type: %s", act.Type())
+	}
+}
+
+func (h *ActionHandler) handleSnapshotsCreatedScheduled(ctx context.Context, nodeCfg types.NodeConfig) (map[string]any, error) {
+	// TODO: AWS-specific
+	// TODO: parameter types
+	snapshotClient := newAWSSnapshotClient(h.s3Client, h.snapshotsBucketName, h.stateBucketName, h.logger)
+	var mdExists bool
+	md, err := snapshotClient.GetMetadata(ctx)
+	if err != nil {
+		if !errors.Is(err, errSnapshotNotFound) {
+			return nil, fmt.Errorf("get metadata: %w", err)
+		}
+	} else {
+		mdExists = true
+	}
+
+	stackCfg, ok := nodeCfg.StackConfig.(*openbaov1.Config)
+	if !ok || stackCfg == nil {
+		return nil, fmt.Errorf("unexpected stack config type, want *openbaov1.Config got %T", nodeCfg.StackConfig)
+	}
+
+	periodicInterval := time.Second * time.Duration(stackCfg.GetSnapshotConfig().GetPeriodicIntervalSeconds())
+	if periodicInterval == 0 {
+		h.logger.Warn("Periodic snapshot disabled in node config, no-op action")
+		return nil, nil
+	}
+
+	if mdExists {
+		threshold := periodicInterval - time.Minute
+		if time.Since(md.LastSnapshotCreatedAt) < threshold {
+			return nil, fmt.Errorf("snapshot already created within threshold period")
+		}
+	}
 
 	token, err := h.authenticator(ctx, "cluster-operator", "stackforger-internal")
 	if err != nil {
@@ -46,17 +111,20 @@ func (h *ActionHandler) Handle(ctx context.Context, action types.Action) (map[st
 	if err != nil {
 		return nil, fmt.Errorf("do request: %w", err)
 	}
+	defer resp.Body.Close() //nolint:errcheck
 
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("unexpected status code, want %d got %d", http.StatusOK, resp.StatusCode)
 	}
 
-	respBytes, err := io.ReadAll(resp.Body)
+	labels, err := snapshotClient.PutSnapshot(ctx, resp.Body)
 	if err != nil {
-		return nil, fmt.Errorf("read body: %w", err)
+		return nil, fmt.Errorf("put snapshot: %w", err)
 	}
 
-	h.logger.Info("Read snapshot response successfully", "bytes", len(respBytes))
+	if err = snapshotClient.PutMetadata(ctx, snapshotMetadata{LastSnapshotCreatedAt: time.Now()}); err != nil {
+		return nil, fmt.Errorf("put metadata: %w", err)
+	}
 
-	return map[string]any{"snapshot_bytes": len(respBytes)}, nil
+	return labels, nil
 }

@@ -16,10 +16,14 @@ import (
 	"github.com/stackforger/agent/internal/types"
 )
 
-var awsActionsQueueURL *string
+var (
+	awsActionsQueueURL     *string
+	awsSnapshotsBucketName *string
+)
 
 func registerProviderFlags() {
 	awsActionsQueueURL = flag.String("aws-actions-queue-url", envOrDefault("STACKFORGER_AWS_ACTIONS_QUEUE_URL", ""), "SQS queue URL for receiving actions")
+	awsSnapshotsBucketName = flag.String("aws-snapshots-bucket-name", envOrDefault("STACKFORGER_AWS_SNAPSHOTS_BUCKET_NAME", ""), "S3 bucket for storing snapshots")
 }
 
 func buildActionReceiver(ctx context.Context, logger *slog.Logger) (types.ActionReceiver, error) {
@@ -30,6 +34,9 @@ func buildActionReceiver(ctx context.Context, logger *slog.Logger) (types.Action
 
 	if *awsActionsQueueURL == "" {
 		return nil, fmt.Errorf("queue URL is required (--aws-actions-queue-url or STACKFORGER_AWS_ACTIONS_QUEUE_URL)")
+	}
+	if *awsSnapshotsBucketName == "" {
+		return nil, fmt.Errorf("snapshots bucket name is required (--aws-snapshots-bucket-name or STACKFORGER_AWS_SNAPSHOTS_BUCKET_NAME)")
 	}
 
 	awsCfg, err := config.LoadDefaultConfig(ctx)

@@ -17,6 +17,7 @@ import (
 
 	"github.com/stackforger/agent/internal/agent"
 	agentv1 "github.com/stackforger/agent/internal/generated/grpc/agent/v1"
+	openbaov1 "github.com/stackforger/agent/internal/generated/grpc/openbao/v1"
 	"github.com/stackforger/agent/internal/generated/mocks"
 	"github.com/stackforger/agent/internal/types"
 )
@@ -24,18 +25,41 @@ import (
 func TestAgent(t *testing.T) {
 	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelDebug}))
 
-	t.Run("sends metrics on start", func(t *testing.T) {
+	t.Run("registers node and sends metrics on start", func(t *testing.T) {
 		collector := mocks.NewMetricsCollector(t)
 		collector.EXPECT().
 			CollectNodeInfo(mock.Anything).
-			Return(agent.NodeInfo{Hostname: "test-host", CloudProvider: "aws", CloudInstanceID: "i-123"}, nil).
-			Once()
+			Return(agent.NodeInfo{Hostname: "test-host", CloudProvider: "aws", CloudInstanceID: "i-123"}, nil)
 		collector.EXPECT().
 			CollectMetrics(mock.Anything).
 			Return(agent.Metrics{CPUPercent: 50.0}, nil).
 			Once()
 
 		apiClient := mocks.NewAPIClient(t)
+		apiClient.
+			EXPECT().
+			RegisterNode(mock.Anything, &agentv1.RegisterNodeRequest{
+				StackId: "test-stack",
+				Node: &agentv1.Node{
+					Hostname: "test-host",
+					NodeIdentity: &agentv1.NodeIdentity{
+						CloudProvider:   agentv1.CloudProvider_CLOUD_PROVIDER_AWS,
+						CloudInstanceId: "i-123",
+					},
+				},
+			}).
+			Once().
+			Return(&agentv1.RegisterNodeResponse{
+				NodeConfig: &agentv1.NodeConfig{
+					StackConfig: &agentv1.NodeConfig_Openbao{
+						Openbao: &openbaov1.Config{
+							SnapshotConfig: &openbaov1.SnapshotConfig{
+								PeriodicIntervalSeconds: 3600,
+							},
+						},
+					},
+				},
+			}, nil)
 		apiClient.
 			EXPECT().
 			PostMetrics(mock.Anything, mock.Anything).
@@ -47,9 +71,11 @@ func TestAgent(t *testing.T) {
 		actionHandler := mocks.NewActionHandler(t)
 
 		cfg := agent.Config{
-			StackID:      "test-stack",
-			SendInterval: time.Hour,
-			AgentVersion: "test",
+			StackID:         "test-stack",
+			SendInterval:    time.Hour,
+			AgentVersion:    "test",
+			CloudProvider:   "aws",
+			CloudInstanceID: "i-123",
 		}
 
 		ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
@@ -65,6 +91,19 @@ func TestAgent(t *testing.T) {
 
 		var requestCount int
 		apiClient := mocks.NewAPIClient(t)
+		apiClient.
+			EXPECT().
+			RegisterNode(mock.Anything, mock.Anything).
+			Once().
+			Return(&agentv1.RegisterNodeResponse{
+				NodeConfig: &agentv1.NodeConfig{
+					StackConfig: &agentv1.NodeConfig_Openbao{
+						Openbao: &openbaov1.Config{
+							SnapshotConfig: &openbaov1.SnapshotConfig{PeriodicIntervalSeconds: 3600},
+						},
+					},
+				},
+			}, nil)
 		apiClient.
 			EXPECT().
 			PostMetrics(mock.Anything, mock.Anything).
@@ -88,9 +127,11 @@ func TestAgent(t *testing.T) {
 		actionHandler := mocks.NewActionHandler(t)
 
 		cfg := agent.Config{
-			StackID:      "test-stack",
-			SendInterval: 50 * time.Millisecond,
-			AgentVersion: "test",
+			StackID:         "test-stack",
+			SendInterval:    50 * time.Millisecond,
+			AgentVersion:    "test",
+			CloudProvider:   "aws",
+			CloudInstanceID: "i-123",
 		}
 
 		a := agent.New(apiClient, actionReceiver, actionHandler, cfg, logger, agent.WithCollector(collector))
@@ -116,6 +157,19 @@ func TestAgent(t *testing.T) {
 			Once()
 
 		apiClient := mocks.NewAPIClient(t)
+		apiClient.
+			EXPECT().
+			RegisterNode(mock.Anything, mock.Anything).
+			Once().
+			Return(&agentv1.RegisterNodeResponse{
+				NodeConfig: &agentv1.NodeConfig{
+					StackConfig: &agentv1.NodeConfig_Openbao{
+						Openbao: &openbaov1.Config{
+							SnapshotConfig: &openbaov1.SnapshotConfig{PeriodicIntervalSeconds: 3600},
+						},
+					},
+				},
+			}, nil)
 		apiClient.EXPECT().
 			PostMetrics(mock.Anything, mock.Anything).
 			Return(&agentv1.PostMetricsResponse{}, nil)
@@ -125,9 +179,11 @@ func TestAgent(t *testing.T) {
 		actionHandler := mocks.NewActionHandler(t)
 
 		cfg := agent.Config{
-			StackID:      "test-stack",
-			SendInterval: time.Hour,
-			AgentVersion: "test",
+			StackID:         "test-stack",
+			SendInterval:    time.Hour,
+			AgentVersion:    "test",
+			CloudProvider:   "aws",
+			CloudInstanceID: "i-123",
 		}
 
 		ctx, cancel := context.WithCancel(t.Context())

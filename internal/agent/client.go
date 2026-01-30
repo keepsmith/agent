@@ -28,7 +28,7 @@ var ErrRetriable = errors.New("retriable")
 
 // PostMetrics posts metrics using the API client.
 func (c *Client) PostMetrics(ctx context.Context, payload MetricsPayload) error {
-	req, err := buildRequest(payload)
+	req, err := buildRequest(payload, c.cfg)
 	if err != nil {
 		return fmt.Errorf("build payload: %w", err)
 	}
@@ -41,7 +41,7 @@ func (c *Client) PostMetrics(ctx context.Context, payload MetricsPayload) error 
 	return nil
 }
 
-func buildRequest(payload MetricsPayload) (*agentv1.PostMetricsRequest, error) {
+func buildRequest(payload MetricsPayload, cfg Config) (*agentv1.PostMetricsRequest, error) {
 	metrics, err := buildMetrics(payload.Metrics)
 	if err != nil {
 		return nil, fmt.Errorf("build metrics: %w", err)
@@ -50,12 +50,9 @@ func buildRequest(payload MetricsPayload) (*agentv1.PostMetricsRequest, error) {
 	return &agentv1.PostMetricsRequest{
 		StackId:      payload.StackID,
 		AgentVersion: payload.AgentVersion,
-		NodeInfo: &agentv1.NodeInfo{
-			Hostname:        payload.Node.Hostname,
-			PrivateIpv4:     payload.Node.PrivateIPv4,
-			CloudProvider:   buildCloudProvider(payload.Node.CloudProvider),
-			CloudInstanceId: payload.Node.CloudInstanceID,
-			CloudRegion:     payload.Node.CloudRegion,
+		NodeIdentity: &agentv1.NodeIdentity{
+			CloudProvider:   buildCloudProvider(cfg.CloudProvider),
+			CloudInstanceId: cfg.CloudInstanceID,
 		},
 		Metrics: metrics,
 	}, nil
@@ -124,17 +121,17 @@ func (c *Client) RecordActionOutcome(
 	if _, err := c.apiClient.RecordActionOutcome(
 		ctx,
 		&agentv1.RecordActionOutcomeRequest{
+			NodeIdentity: &agentv1.NodeIdentity{
+				CloudProvider:   buildCloudProvider(c.cfg.CloudProvider),
+				CloudInstanceId: c.cfg.CloudInstanceID,
+			},
 			ActionId:   actionID,
 			ActionType: actionType,
 			StackId:    c.cfg.StackID,
 			Outcome:    outcome,
 			LabelsJson: string(labelsJSON),
 			Error:      errString,
-			Node: &agentv1.Node{
-				CloudProvider:   buildCloudProvider(c.cfg.CloudProvider),
-				CloudInstanceId: c.cfg.CloudInstanceID,
-			},
-			Timestamp: timestamppb.Now(),
+			Timestamp:  timestamppb.Now(),
 		},
 	); err != nil {
 		return err
@@ -149,4 +146,33 @@ func buildCloudProvider(cp string) agentv1.CloudProvider {
 	}
 
 	return agentv1.CloudProvider_CLOUD_PROVIDER_UNSPECIFIED
+}
+
+// RegisterNode fetches the node configuration using the provided API client.
+func (c *Client) RegisterNode(ctx context.Context, nodeInfo NodeInfo) (types.NodeConfig, error) {
+	resp, err := c.apiClient.RegisterNode(
+		ctx,
+		&agentv1.RegisterNodeRequest{
+			StackId: c.cfg.StackID,
+			Node: &agentv1.Node{
+				NodeIdentity: &agentv1.NodeIdentity{
+					CloudProvider:   buildCloudProvider(c.cfg.CloudProvider),
+					CloudInstanceId: c.cfg.CloudInstanceID,
+				},
+				Hostname:    nodeInfo.Hostname,
+				PrivateIpv4: nodeInfo.PrivateIPv4,
+				CloudRegion: c.cfg.CloudRegion,
+			},
+		},
+	)
+	if err != nil {
+		return types.NodeConfig{}, err
+	}
+
+	switch stackCfg := resp.GetNodeConfig().GetStackConfig().(type) {
+	case *agentv1.NodeConfig_Openbao:
+		return types.NodeConfig{StackConfig: stackCfg.Openbao}, nil
+	default:
+		return types.NodeConfig{}, fmt.Errorf("unknown stack config type")
+	}
 }

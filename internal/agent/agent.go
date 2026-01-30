@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"math"
 	"math/rand/v2"
+	"sync"
 	"time"
 
 	"github.com/stackforger/agent/internal/types"
@@ -25,7 +26,9 @@ type Agent struct {
 	logger         *slog.Logger
 
 	// mutable state
+	mu             sync.Mutex
 	metricsBackoff time.Duration
+	nodeCfg        types.NodeConfig // requires mutex
 }
 
 // Option configures an Agent.
@@ -65,20 +68,23 @@ func New(
 func (a *Agent) Run(ctx context.Context) error {
 	a.logger.Info("Starting agent", "stack_id", a.cfg.StackID, "interval", a.cfg.SendInterval)
 
+	// Register the node with the collected node info.
+	// If this fails, it is intentionally a fatal error.
+	if err := a.registerNode(ctx); err != nil {
+		return fmt.Errorf("get node config: %w", err)
+	}
+
 	// spawn actions handler
 	go a.handleActions(ctx)
 
-	nodeInfo, err := a.collector.CollectNodeInfo(ctx)
-	if err != nil {
-		return fmt.Errorf("collect node info: %w", err)
-	}
-	a.logger.Info("Collected node info", "hostname", nodeInfo.Hostname, "private_ipv4", nodeInfo.PrivateIPv4, "cloud_instance_id", nodeInfo.CloudInstanceID)
-
-	// send metrics immediately
-	a.sendMetrics(ctx, nodeInfo)
+	// try to send metrics immediately
+	a.sendMetrics(ctx)
 
 	metricsTimer := time.NewTimer(a.nextBackoff())
 	defer metricsTimer.Stop()
+
+	registerNodeTimer := time.NewTimer(cmp.Or(a.cfg.UpdateNodeConfigInterval, DefaultUpdateNodeConfigInterval))
+	defer registerNodeTimer.Stop()
 
 	for {
 		select {
@@ -86,10 +92,30 @@ func (a *Agent) Run(ctx context.Context) error {
 			a.logger.Info("Shutting down agent")
 			return ctx.Err()
 		case <-metricsTimer.C:
-			a.sendMetrics(ctx, nodeInfo)
+			a.sendMetrics(ctx)
 			metricsTimer.Reset(a.nextBackoff())
+		case <-registerNodeTimer.C:
+			if err := a.registerNode(ctx); err != nil {
+				a.logger.Error("Failed to register node", "err", err)
+			}
 		}
 	}
+}
+
+func (a *Agent) registerNode(ctx context.Context) error {
+	nodeInfo, err := a.collector.CollectNodeInfo(ctx)
+	if err != nil {
+		return fmt.Errorf("collect node info: %w", err)
+	}
+
+	nodeCfg, err := a.client.RegisterNode(ctx, nodeInfo)
+	if err != nil {
+		return fmt.Errorf("get node config: %w", err)
+	}
+
+	a.nodeCfg = nodeCfg
+
+	return nil
 }
 
 func (a *Agent) nextBackoff() time.Duration {
@@ -114,7 +140,7 @@ func (a *Agent) increaseBackoff() {
 
 // sendMetrics attempts to send metrics, and updates internal state holding the
 // next retry interval if it fails for a retriable reason.
-func (a *Agent) sendMetrics(ctx context.Context, nodeInfo NodeInfo) {
+func (a *Agent) sendMetrics(ctx context.Context) {
 	metrics, err := a.collector.CollectMetrics(ctx)
 	if err != nil {
 		a.logger.Error("Failed to collect metrics", "error", err)
@@ -124,7 +150,6 @@ func (a *Agent) sendMetrics(ctx context.Context, nodeInfo NodeInfo) {
 	payload := MetricsPayload{
 		StackID:      a.cfg.StackID,
 		AgentVersion: a.cfg.AgentVersion,
-		Node:         nodeInfo,
 		Metrics:      []Metrics{metrics},
 	}
 
@@ -165,7 +190,12 @@ func (a *Agent) handleActions(ctx context.Context) {
 
 		a.logger.Info("Received action to process", "id", act.ID(), "type", act.Type())
 
-		labels, err := a.actionHandler.Handle(ctx, act)
+		var nodeCfg types.NodeConfig
+		a.mu.Lock()
+		nodeCfg = a.nodeCfg
+		a.mu.Unlock()
+
+		labels, err := a.actionHandler.Handle(ctx, nodeCfg, act)
 		if err != nil {
 			a.logger.Error("Error handling action", "err", err)
 			recordOutcome(act, labels, err)

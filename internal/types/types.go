@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"google.golang.org/grpc"
+	"google.golang.org/protobuf/proto"
 
 	agentv1 "github.com/stackforger/agent/internal/generated/grpc/agent/v1"
 )
@@ -18,8 +19,14 @@ type HTTPClient interface {
 
 // APIClient is a client for interacting with the Stackforger API.
 type APIClient interface {
-	PostMetrics(ctx context.Context, in *agentv1.PostMetricsRequest, opts ...grpc.CallOption) (*agentv1.PostMetricsResponse, error)
+	RegisterNode(ctx context.Context, in *agentv1.RegisterNodeRequest, opts ...grpc.CallOption) (*agentv1.RegisterNodeResponse, error)
 	RecordActionOutcome(ctx context.Context, in *agentv1.RecordActionOutcomeRequest, opts ...grpc.CallOption) (*agentv1.RecordActionOutcomeResponse, error)
+	PostMetrics(ctx context.Context, in *agentv1.PostMetricsRequest, opts ...grpc.CallOption) (*agentv1.PostMetricsResponse, error)
+}
+
+// NodeConfig holds dynamic node configuration retrieved from the API.
+type NodeConfig struct {
+	StackConfig proto.Message
 }
 
 // Action is an action which the agent is expected to run.
@@ -44,5 +51,5 @@ type ActionReceiver interface {
 
 // ActionHandler handles actions.
 type ActionHandler interface {
-	Handle(ctx context.Context, action Action) (map[string]any, error)
+	Handle(ctx context.Context, nodeCfg NodeConfig, action Action) (map[string]any, error)
 }

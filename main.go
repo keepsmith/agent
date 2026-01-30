@@ -39,6 +39,7 @@ func run(ctx context.Context) error {
 		tlsSkipVerify   = flag.Bool("insecure-tls-skip-verify", envBool("STACKFORGER_API_INSECURE_TLS_SKIP_VERIFY"), "Insecure: skip TLS verification")
 		stackID         = flag.String("stack-id", envOrDefault("STACKFORGER_STACK_ID", ""), "Stack ID")
 		interval        = flag.Duration("interval", envDurationOrDefault("STACKFORGER_INTERVAL", agent.DefaultSendInterval), "Metrics send interval")
+		stateBucketName = flag.String("state-bucket-name", os.Getenv("STACKFORGER_STATE_BUCKET_NAME"), "State bucket name")
 		cloudProvider   = flag.String("cloud-provider", envOrDefault("STACKFORGER_CLOUD_PROVIDER", "aws"), "Cloud provider")
 		cloudRegion     = flag.String("cloud-region", envOrDefault("STACKFORGER_CLOUD_REGION", ""), "Cloud region")
 		cloudInstanceID = flag.String("cloud-instance-id", envOrDefault("STACKFORGER_CLOUD_INSTANCE_ID", ""), "Cloud instance ID")
@@ -55,6 +56,10 @@ func run(ctx context.Context) error {
 		}
 		if *stackID == "" {
 			return fmt.Errorf("stack ID is required (--stack-id or STACKFORGER_STACK_ID)")
+		}
+		// TODO: AWS-specific
+		if *stateBucketName == "" {
+			return fmt.Errorf("state bucket name is required (--state-bucket-name or STACKFORGER_STATE_BUCKET_NAME)")
 		}
 		if *cloudInstanceID == "" {
 			return fmt.Errorf("cloud instance ID is required (--cloud-instance-id or STACKFORGER_CLOUD_INSTANCE_ID)")
@@ -89,10 +94,10 @@ func run(ctx context.Context) error {
 
 	apiClient := struct {
 		agentv1.MetricsServiceClient
-		agentv1.ActionsServiceClient
+		agentv1.NodeServiceClient
 	}{
 		MetricsServiceClient: agentv1.NewMetricsServiceClient(conn),
-		ActionsServiceClient: agentv1.NewActionsServiceClient(conn),
+		NodeServiceClient:    agentv1.NewNodeServiceClient(conn),
 	}
 
 	actionReceiver, err := buildActionReceiver(ctx, logger)
@@ -100,7 +105,7 @@ func run(ctx context.Context) error {
 		return fmt.Errorf("build action receiver: %w", err)
 	}
 
-	actionHandler, err := buildActionHandler(ctx, logger)
+	actionHandler, err := buildActionHandler(ctx, *stateBucketName, logger)
 	if err != nil {
 		return fmt.Errorf("build action handler: %w", err)
 	}

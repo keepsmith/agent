@@ -1,26 +1,25 @@
 package agent
 
-import "time"
+import (
+	"time"
+)
 
-// Config holds agent configuration.
+// Config holds static agent configuration.
 type Config struct {
-	StackID         string
-	SendInterval    time.Duration
-	AgentVersion    string
-	CloudProvider   string
-	CloudRegion     string
-	CloudInstanceID string
-	DryRun          bool
-}
-
-// AWSConfig holds configuration required for AWS agents.
-type AWSConfig struct {
-	ActionsQueueURL string
+	StackID                  string
+	SendInterval             time.Duration
+	UpdateNodeConfigInterval time.Duration
+	AgentVersion             string
+	CloudProvider            string
+	CloudRegion              string
+	CloudInstanceID          string
+	DryRun                   bool
 }
 
 // Exported constants.
 const (
-	DefaultSendInterval = 15 * time.Second
-	MinBackoff          = 500 * time.Millisecond
-	MaxBackoff          = 30 * time.Second
+	DefaultSendInterval             = 15 * time.Second
+	DefaultUpdateNodeConfigInterval = time.Hour
+	MinBackoff                      = 500 * time.Millisecond
+	MaxBackoff                      = 30 * time.Second
 )

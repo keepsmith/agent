@@ -40,8 +40,8 @@ func (_m *ActionHandler) EXPECT() *ActionHandler_Expecter {
 }
 
 // Handle provides a mock function for the type ActionHandler
-func (_mock *ActionHandler) Handle(ctx context.Context, action types.Action) (map[string]any, error) {
-	ret := _mock.Called(ctx, action)
+func (_mock *ActionHandler) Handle(ctx context.Context, nodeCfg types.NodeConfig, action types.Action) (map[string]any, error) {
+	ret := _mock.Called(ctx, nodeCfg, action)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Handle")
@@ -49,18 +49,18 @@ func (_mock *ActionHandler) Handle(ctx context.Context, action types.Action) (ma
 
 	var r0 map[string]any
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, types.Action) (map[string]any, error)); ok {
-		return returnFunc(ctx, action)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, types.NodeConfig, types.Action) (map[string]any, error)); ok {
+		return returnFunc(ctx, nodeCfg, action)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, types.Action) map[string]any); ok {
-		r0 = returnFunc(ctx, action)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, types.NodeConfig, types.Action) map[string]any); ok {
+		r0 = returnFunc(ctx, nodeCfg, action)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(map[string]any)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, types.Action) error); ok {
-		r1 = returnFunc(ctx, action)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, types.NodeConfig, types.Action) error); ok {
+		r1 = returnFunc(ctx, nodeCfg, action)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -74,35 +74,41 @@ type ActionHandler_Handle_Call struct {
 
 // Handle is a helper method to define mock.On call
 //   - ctx context.Context
+//   - nodeCfg types.NodeConfig
 //   - action types.Action
-func (_e *ActionHandler_Expecter) Handle(ctx interface{}, action interface{}) *ActionHandler_Handle_Call {
-	return &ActionHandler_Handle_Call{Call: _e.mock.On("Handle", ctx, action)}
+func (_e *ActionHandler_Expecter) Handle(ctx interface{}, nodeCfg interface{}, action interface{}) *ActionHandler_Handle_Call {
+	return &ActionHandler_Handle_Call{Call: _e.mock.On("Handle", ctx, nodeCfg, action)}
 }
 
-func (_c *ActionHandler_Handle_Call) Run(run func(ctx context.Context, action types.Action)) *ActionHandler_Handle_Call {
+func (_c *ActionHandler_Handle_Call) Run(run func(ctx context.Context, nodeCfg types.NodeConfig, action types.Action)) *ActionHandler_Handle_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 types.Action
+		var arg1 types.NodeConfig
 		if args[1] != nil {
-			arg1 = args[1].(types.Action)
+			arg1 = args[1].(types.NodeConfig)
+		}
+		var arg2 types.Action
+		if args[2] != nil {
+			arg2 = args[2].(types.Action)
 		}
 		run(
 			arg0,
 			arg1,
+			arg2,
 		)
 	})
 	return _c
 }
 
-func (_c *ActionHandler_Handle_Call) Return(labels map[string]any, err error) *ActionHandler_Handle_Call {
-	_c.Call.Return(labels, err)
+func (_c *ActionHandler_Handle_Call) Return(stringToV map[string]any, err error) *ActionHandler_Handle_Call {
+	_c.Call.Return(stringToV, err)
 	return _c
 }
 
-func (_c *ActionHandler_Handle_Call) RunAndReturn(run func(ctx context.Context, action types.Action) (map[string]any, error)) *ActionHandler_Handle_Call {
+func (_c *ActionHandler_Handle_Call) RunAndReturn(run func(ctx context.Context, nodeCfg types.NodeConfig, action types.Action) (map[string]any, error)) *ActionHandler_Handle_Call {
 	_c.Call.Return(run)
 	return _c
 }

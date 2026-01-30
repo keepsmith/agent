@@ -54,7 +54,6 @@ type Metrics struct {
 type MetricsPayload struct {
 	StackID      string
 	AgentVersion string
-	Node         NodeInfo
 	Metrics      []Metrics
 }
 

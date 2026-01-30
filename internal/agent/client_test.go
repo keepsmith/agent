@@ -15,6 +15,7 @@ import (
 
 	"github.com/stackforger/agent/internal/agent"
 	agentv1 "github.com/stackforger/agent/internal/generated/grpc/agent/v1"
+	openbaov1 "github.com/stackforger/agent/internal/generated/grpc/openbao/v1"
 	"github.com/stackforger/agent/internal/generated/mocks"
 )
 
@@ -32,13 +33,6 @@ func TestClientPostMetrics(t *testing.T) {
 			payload: agent.MetricsPayload{
 				StackID:      "47b4a6bb-0897-4fe9-9b4b-982ecb40ff1d",
 				AgentVersion: "1.0.0",
-				Node: agent.NodeInfo{
-					Hostname:        "hostname",
-					PrivateIPv4:     "1.2.3.4",
-					CloudProvider:   "aws",
-					CloudInstanceID: "i-1234567890",
-					CloudRegion:     "eu-west-1",
-				},
 				Metrics: []agent.Metrics{
 					{
 						Timestamp:        ts,
@@ -63,12 +57,9 @@ func TestClientPostMetrics(t *testing.T) {
 			wantReq: &agentv1.PostMetricsRequest{
 				StackId:      "47b4a6bb-0897-4fe9-9b4b-982ecb40ff1d",
 				AgentVersion: "1.0.0",
-				NodeInfo: &agentv1.NodeInfo{
-					Hostname:        "hostname",
-					PrivateIpv4:     "1.2.3.4",
+				NodeIdentity: &agentv1.NodeIdentity{
 					CloudProvider:   agentv1.CloudProvider_CLOUD_PROVIDER_AWS,
 					CloudInstanceId: "i-1234567890",
-					CloudRegion:     "eu-west-1",
 				},
 				Metrics: []*agentv1.Metrics{
 					{
@@ -141,7 +132,7 @@ func TestClientRecordActionOutcome(t *testing.T) {
 				ActionType: "backup",
 				Outcome:    agentv1.ActionOutcome_ACTION_OUTCOME_SUCCESS,
 				LabelsJson: `{"foo":"bar"}`,
-				Node: &agentv1.Node{
+				NodeIdentity: &agentv1.NodeIdentity{
 					CloudProvider:   agentv1.CloudProvider_CLOUD_PROVIDER_AWS,
 					CloudInstanceId: "i-1234567890",
 				},
@@ -177,6 +168,85 @@ func TestClientRecordActionOutcome(t *testing.T) {
 			client := agent.NewClient(apiClient, cfg)
 
 			err := client.RecordActionOutcome(t.Context(), tc.actionID, tc.actionType, tc.labels, tc.actionErr)
+			if tc.wantErr == "" {
+				require.NoError(t, err)
+			} else {
+				require.EqualError(t, err, tc.wantErr)
+			}
+		})
+	}
+}
+
+func TestClientRegisterNode(t *testing.T) {
+	stackID := "9ef35497-8282-4f8a-82ac-3eea30df99b1"
+
+	testCases := []struct {
+		name     string
+		nodeInfo agent.NodeInfo
+		wantReq  *agentv1.RegisterNodeRequest
+		wantErr  string
+	}{
+		{
+			name: "success",
+			nodeInfo: agent.NodeInfo{
+				Hostname:        "test-host",
+				PrivateIPv4:     "10.0.0.1",
+				CloudProvider:   "aws",
+				CloudInstanceID: "i-1234567890",
+				CloudRegion:     "eu-west-1",
+			},
+			wantReq: &agentv1.RegisterNodeRequest{
+				StackId: stackID,
+				Node: &agentv1.Node{
+					NodeIdentity: &agentv1.NodeIdentity{
+						CloudProvider:   agentv1.CloudProvider_CLOUD_PROVIDER_AWS,
+						CloudInstanceId: "i-1234567890",
+					},
+					Hostname:    "test-host",
+					PrivateIpv4: "10.0.0.1",
+					CloudRegion: "eu-west-1",
+				},
+			},
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := agent.Config{
+				StackID:         stackID,
+				CloudProvider:   "aws",
+				CloudInstanceID: "i-1234567890",
+				CloudRegion:     "eu-west-1",
+			}
+
+			apiClient := mocks.NewAPIClient(t)
+			apiClient.EXPECT().
+				RegisterNode(mock.Anything, mock.Anything).
+				Run(func(_ context.Context, req *agentv1.RegisterNodeRequest, _ ...grpc.CallOption) {
+					assert.Empty(
+						t,
+						cmp.Diff(
+							tc.wantReq,
+							req,
+							protocmp.Transform(),
+						),
+						"register node request does not match expectations",
+					)
+				}).
+				Return(&agentv1.RegisterNodeResponse{
+					NodeConfig: &agentv1.NodeConfig{
+						StackConfig: &agentv1.NodeConfig_Openbao{
+							Openbao: &openbaov1.Config{
+								SnapshotConfig: &openbaov1.SnapshotConfig{PeriodicIntervalSeconds: 3600},
+							},
+						},
+					},
+				}, nil)
+
+			client := agent.NewClient(apiClient, cfg)
+
+			resp, err := client.RegisterNode(t.Context(), tc.nodeInfo)
+			_ = resp
 			if tc.wantErr == "" {
 				require.NoError(t, err)
 			} else {

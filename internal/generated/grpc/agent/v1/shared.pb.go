@@ -68,11 +68,66 @@ func (CloudProvider) EnumDescriptor() ([]byte, []int) {
 	return file_agent_v1_shared_proto_rawDescGZIP(), []int{0}
 }
 
+type NodeIdentity struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	CloudProvider   CloudProvider          `protobuf:"varint,1,opt,name=cloud_provider,json=cloudProvider,proto3,enum=agent.v1.CloudProvider" json:"cloud_provider,omitempty"`
+	CloudInstanceId string                 `protobuf:"bytes,2,opt,name=cloud_instance_id,json=cloudInstanceId,proto3" json:"cloud_instance_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *NodeIdentity) Reset() {
+	*x = NodeIdentity{}
+	mi := &file_agent_v1_shared_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NodeIdentity) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NodeIdentity) ProtoMessage() {}
+
+func (x *NodeIdentity) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_v1_shared_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NodeIdentity.ProtoReflect.Descriptor instead.
+func (*NodeIdentity) Descriptor() ([]byte, []int) {
+	return file_agent_v1_shared_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *NodeIdentity) GetCloudProvider() CloudProvider {
+	if x != nil {
+		return x.CloudProvider
+	}
+	return CloudProvider_CLOUD_PROVIDER_UNSPECIFIED
+}
+
+func (x *NodeIdentity) GetCloudInstanceId() string {
+	if x != nil {
+		return x.CloudInstanceId
+	}
+	return ""
+}
+
 var File_agent_v1_shared_proto protoreflect.FileDescriptor
 
 const file_agent_v1_shared_proto_rawDesc = "" +
 	"\n" +
-	"\x15agent/v1/shared.proto\x12\bagent.v1*G\n" +
+	"\x15agent/v1/shared.proto\x12\bagent.v1\"z\n" +
+	"\fNodeIdentity\x12>\n" +
+	"\x0ecloud_provider\x18\x01 \x01(\x0e2\x17.agent.v1.CloudProviderR\rcloudProvider\x12*\n" +
+	"\x11cloud_instance_id\x18\x02 \x01(\tR\x0fcloudInstanceId*G\n" +
 	"\rCloudProvider\x12\x1e\n" +
 	"\x1aCLOUD_PROVIDER_UNSPECIFIED\x10\x00\x12\x16\n" +
 	"\x12CLOUD_PROVIDER_AWS\x10\x01B\xa3\x01\n" +
@@ -91,15 +146,18 @@ func file_agent_v1_shared_proto_rawDescGZIP() []byte {
 }
 
 var file_agent_v1_shared_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_agent_v1_shared_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
 var file_agent_v1_shared_proto_goTypes = []any{
-	(CloudProvider)(0), // 0: agent.v1.CloudProvider
+	(CloudProvider)(0),   // 0: agent.v1.CloudProvider
+	(*NodeIdentity)(nil), // 1: agent.v1.NodeIdentity
 }
 var file_agent_v1_shared_proto_depIdxs = []int32{
-	0, // [0:0] is the sub-list for method output_type
-	0, // [0:0] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	0, // 0: agent.v1.NodeIdentity.cloud_provider:type_name -> agent.v1.CloudProvider
+	1, // [1:1] is the sub-list for method output_type
+	1, // [1:1] is the sub-list for method input_type
+	1, // [1:1] is the sub-list for extension type_name
+	1, // [1:1] is the sub-list for extension extendee
+	0, // [0:1] is the sub-list for field type_name
 }
 
 func init() { file_agent_v1_shared_proto_init() }
@@ -113,13 +171,14 @@ func file_agent_v1_shared_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_agent_v1_shared_proto_rawDesc), len(file_agent_v1_shared_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   0,
+			NumMessages:   1,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
 		GoTypes:           file_agent_v1_shared_proto_goTypes,
 		DependencyIndexes: file_agent_v1_shared_proto_depIdxs,
 		EnumInfos:         file_agent_v1_shared_proto_enumTypes,
+		MessageInfos:      file_agent_v1_shared_proto_msgTypes,
 	}.Build()
 	File_agent_v1_shared_proto = out.File
 	file_agent_v1_shared_proto_goTypes = nil

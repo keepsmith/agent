@@ -14,11 +14,12 @@ import (
 
 	awssdk "github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/service/s3"
 
 	"github.com/stackforger/agent/internal/openbao"
 )
 
-func buildActionHandler(ctx context.Context, logger *slog.Logger) (*openbao.ActionHandler, error) {
+func buildActionHandler(ctx context.Context, stateBucketName string, logger *slog.Logger) (*openbao.ActionHandler, error) {
 	awsCfg, err := config.LoadDefaultConfig(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("load AWS config: %w", err)
@@ -48,7 +49,10 @@ func buildActionHandler(ctx context.Context, logger *slog.Logger) (*openbao.Acti
 
 	return openbao.NewActionHandler(
 		buildAuthenticator(awsCfg, baoAddr, client),
+		s3.NewFromConfig(awsCfg),
 		client,
+		stateBucketName,
+		*awsSnapshotsBucketName,
 		logger,
 	)
 }

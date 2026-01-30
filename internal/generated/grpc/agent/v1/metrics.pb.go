@@ -207,95 +207,19 @@ func (x *Metrics) GetTimestamp() *timestamppb.Timestamp {
 	return nil
 }
 
-type NodeInfo struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	Hostname        string                 `protobuf:"bytes,1,opt,name=hostname,proto3" json:"hostname,omitempty"`
-	PrivateIpv4     string                 `protobuf:"bytes,2,opt,name=private_ipv4,json=privateIpv4,proto3" json:"private_ipv4,omitempty"`
-	CloudProvider   CloudProvider          `protobuf:"varint,3,opt,name=cloud_provider,json=cloudProvider,proto3,enum=agent.v1.CloudProvider" json:"cloud_provider,omitempty"`
-	CloudInstanceId string                 `protobuf:"bytes,4,opt,name=cloud_instance_id,json=cloudInstanceId,proto3" json:"cloud_instance_id,omitempty"`
-	CloudRegion     string                 `protobuf:"bytes,5,opt,name=cloud_region,json=cloudRegion,proto3" json:"cloud_region,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
-}
-
-func (x *NodeInfo) Reset() {
-	*x = NodeInfo{}
-	mi := &file_agent_v1_metrics_proto_msgTypes[2]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *NodeInfo) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*NodeInfo) ProtoMessage() {}
-
-func (x *NodeInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_v1_metrics_proto_msgTypes[2]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use NodeInfo.ProtoReflect.Descriptor instead.
-func (*NodeInfo) Descriptor() ([]byte, []int) {
-	return file_agent_v1_metrics_proto_rawDescGZIP(), []int{2}
-}
-
-func (x *NodeInfo) GetHostname() string {
-	if x != nil {
-		return x.Hostname
-	}
-	return ""
-}
-
-func (x *NodeInfo) GetPrivateIpv4() string {
-	if x != nil {
-		return x.PrivateIpv4
-	}
-	return ""
-}
-
-func (x *NodeInfo) GetCloudProvider() CloudProvider {
-	if x != nil {
-		return x.CloudProvider
-	}
-	return CloudProvider_CLOUD_PROVIDER_UNSPECIFIED
-}
-
-func (x *NodeInfo) GetCloudInstanceId() string {
-	if x != nil {
-		return x.CloudInstanceId
-	}
-	return ""
-}
-
-func (x *NodeInfo) GetCloudRegion() string {
-	if x != nil {
-		return x.CloudRegion
-	}
-	return ""
-}
-
 type PostMetricsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	StackId       string                 `protobuf:"bytes,1,opt,name=stack_id,json=stackId,proto3" json:"stack_id,omitempty"`
 	AgentVersion  string                 `protobuf:"bytes,2,opt,name=agent_version,json=agentVersion,proto3" json:"agent_version,omitempty"`
-	NodeInfo      *NodeInfo              `protobuf:"bytes,3,opt,name=node_info,json=nodeInfo,proto3" json:"node_info,omitempty"`
-	Metrics       []*Metrics             `protobuf:"bytes,4,rep,name=metrics,proto3" json:"metrics,omitempty"`
+	NodeIdentity  *NodeIdentity          `protobuf:"bytes,3,opt,name=node_identity,json=nodeIdentity,proto3" json:"node_identity,omitempty"`
+	Metrics       []*Metrics             `protobuf:"bytes,5,rep,name=metrics,proto3" json:"metrics,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *PostMetricsRequest) Reset() {
 	*x = PostMetricsRequest{}
-	mi := &file_agent_v1_metrics_proto_msgTypes[3]
+	mi := &file_agent_v1_metrics_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -307,7 +231,7 @@ func (x *PostMetricsRequest) String() string {
 func (*PostMetricsRequest) ProtoMessage() {}
 
 func (x *PostMetricsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_v1_metrics_proto_msgTypes[3]
+	mi := &file_agent_v1_metrics_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -320,7 +244,7 @@ func (x *PostMetricsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PostMetricsRequest.ProtoReflect.Descriptor instead.
 func (*PostMetricsRequest) Descriptor() ([]byte, []int) {
-	return file_agent_v1_metrics_proto_rawDescGZIP(), []int{3}
+	return file_agent_v1_metrics_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *PostMetricsRequest) GetStackId() string {
@@ -337,9 +261,9 @@ func (x *PostMetricsRequest) GetAgentVersion() string {
 	return ""
 }
 
-func (x *PostMetricsRequest) GetNodeInfo() *NodeInfo {
+func (x *PostMetricsRequest) GetNodeIdentity() *NodeIdentity {
 	if x != nil {
-		return x.NodeInfo
+		return x.NodeIdentity
 	}
 	return nil
 }
@@ -359,7 +283,7 @@ type PostMetricsResponse struct {
 
 func (x *PostMetricsResponse) Reset() {
 	*x = PostMetricsResponse{}
-	mi := &file_agent_v1_metrics_proto_msgTypes[4]
+	mi := &file_agent_v1_metrics_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -371,7 +295,7 @@ func (x *PostMetricsResponse) String() string {
 func (*PostMetricsResponse) ProtoMessage() {}
 
 func (x *PostMetricsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_v1_metrics_proto_msgTypes[4]
+	mi := &file_agent_v1_metrics_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -384,7 +308,7 @@ func (x *PostMetricsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PostMetricsResponse.ProtoReflect.Descriptor instead.
 func (*PostMetricsResponse) Descriptor() ([]byte, []int) {
-	return file_agent_v1_metrics_proto_rawDescGZIP(), []int{4}
+	return file_agent_v1_metrics_proto_rawDescGZIP(), []int{3}
 }
 
 var File_agent_v1_metrics_proto protoreflect.FileDescriptor
@@ -411,18 +335,12 @@ const file_agent_v1_metrics_proto_rawDesc = "" +
 	"\x16network_bytes_received\x18\t \x01(\x04R\x14networkBytesReceived\x12.\n" +
 	"\x13custom_metrics_json\x18\n" +
 	" \x01(\tR\x11customMetricsJson\x128\n" +
-	"\ttimestamp\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\ttimestamp\"\xd8\x01\n" +
-	"\bNodeInfo\x12\x1a\n" +
-	"\bhostname\x18\x01 \x01(\tR\bhostname\x12!\n" +
-	"\fprivate_ipv4\x18\x02 \x01(\tR\vprivateIpv4\x12>\n" +
-	"\x0ecloud_provider\x18\x03 \x01(\x0e2\x17.agent.v1.CloudProviderR\rcloudProvider\x12*\n" +
-	"\x11cloud_instance_id\x18\x04 \x01(\tR\x0fcloudInstanceId\x12!\n" +
-	"\fcloud_region\x18\x05 \x01(\tR\vcloudRegion\"\xb2\x01\n" +
+	"\ttimestamp\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\ttimestamp\"\xbe\x01\n" +
 	"\x12PostMetricsRequest\x12\x19\n" +
 	"\bstack_id\x18\x01 \x01(\tR\astackId\x12#\n" +
-	"\ragent_version\x18\x02 \x01(\tR\fagentVersion\x12/\n" +
-	"\tnode_info\x18\x03 \x01(\v2\x12.agent.v1.NodeInfoR\bnodeInfo\x12+\n" +
-	"\ametrics\x18\x04 \x03(\v2\x11.agent.v1.MetricsR\ametrics\"\x15\n" +
+	"\ragent_version\x18\x02 \x01(\tR\fagentVersion\x12;\n" +
+	"\rnode_identity\x18\x03 \x01(\v2\x16.agent.v1.NodeIdentityR\fnodeIdentity\x12+\n" +
+	"\ametrics\x18\x05 \x03(\v2\x11.agent.v1.MetricsR\ametrics\"\x15\n" +
 	"\x13PostMetricsResponse2^\n" +
 	"\x0eMetricsService\x12L\n" +
 	"\vPostMetrics\x12\x1c.agent.v1.PostMetricsRequest\x1a\x1d.agent.v1.PostMetricsResponse\"\x00B\xa4\x01\n" +
@@ -440,29 +358,27 @@ func file_agent_v1_metrics_proto_rawDescGZIP() []byte {
 	return file_agent_v1_metrics_proto_rawDescData
 }
 
-var file_agent_v1_metrics_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_agent_v1_metrics_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_agent_v1_metrics_proto_goTypes = []any{
 	(*DiskUsage)(nil),             // 0: agent.v1.DiskUsage
 	(*Metrics)(nil),               // 1: agent.v1.Metrics
-	(*NodeInfo)(nil),              // 2: agent.v1.NodeInfo
-	(*PostMetricsRequest)(nil),    // 3: agent.v1.PostMetricsRequest
-	(*PostMetricsResponse)(nil),   // 4: agent.v1.PostMetricsResponse
-	(*timestamppb.Timestamp)(nil), // 5: google.protobuf.Timestamp
-	(CloudProvider)(0),            // 6: agent.v1.CloudProvider
+	(*PostMetricsRequest)(nil),    // 2: agent.v1.PostMetricsRequest
+	(*PostMetricsResponse)(nil),   // 3: agent.v1.PostMetricsResponse
+	(*timestamppb.Timestamp)(nil), // 4: google.protobuf.Timestamp
+	(*NodeIdentity)(nil),          // 5: agent.v1.NodeIdentity
 }
 var file_agent_v1_metrics_proto_depIdxs = []int32{
 	0, // 0: agent.v1.Metrics.disk_usages:type_name -> agent.v1.DiskUsage
-	5, // 1: agent.v1.Metrics.timestamp:type_name -> google.protobuf.Timestamp
-	6, // 2: agent.v1.NodeInfo.cloud_provider:type_name -> agent.v1.CloudProvider
-	2, // 3: agent.v1.PostMetricsRequest.node_info:type_name -> agent.v1.NodeInfo
-	1, // 4: agent.v1.PostMetricsRequest.metrics:type_name -> agent.v1.Metrics
-	3, // 5: agent.v1.MetricsService.PostMetrics:input_type -> agent.v1.PostMetricsRequest
-	4, // 6: agent.v1.MetricsService.PostMetrics:output_type -> agent.v1.PostMetricsResponse
-	6, // [6:7] is the sub-list for method output_type
-	5, // [5:6] is the sub-list for method input_type
-	5, // [5:5] is the sub-list for extension type_name
-	5, // [5:5] is the sub-list for extension extendee
-	0, // [0:5] is the sub-list for field type_name
+	4, // 1: agent.v1.Metrics.timestamp:type_name -> google.protobuf.Timestamp
+	5, // 2: agent.v1.PostMetricsRequest.node_identity:type_name -> agent.v1.NodeIdentity
+	1, // 3: agent.v1.PostMetricsRequest.metrics:type_name -> agent.v1.Metrics
+	2, // 4: agent.v1.MetricsService.PostMetrics:input_type -> agent.v1.PostMetricsRequest
+	3, // 5: agent.v1.MetricsService.PostMetrics:output_type -> agent.v1.PostMetricsResponse
+	5, // [5:6] is the sub-list for method output_type
+	4, // [4:5] is the sub-list for method input_type
+	4, // [4:4] is the sub-list for extension type_name
+	4, // [4:4] is the sub-list for extension extendee
+	0, // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_agent_v1_metrics_proto_init() }
@@ -477,7 +393,7 @@ func file_agent_v1_metrics_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_agent_v1_metrics_proto_rawDesc), len(file_agent_v1_metrics_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   5,
+			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
