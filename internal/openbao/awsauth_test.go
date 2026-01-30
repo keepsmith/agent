@@ -39,7 +39,7 @@ func TestSTSAuthenticator(t *testing.T) {
 				Role                 string `json:"role"`
 				IAMHTTPRequestMethod string `json:"iam_http_request_method"`
 			}
-			assert.NoError(t, json.NewDecoder(req.Body).Decode(&payload))
+			require.NoError(t, json.NewDecoder(req.Body).Decode(&payload))
 			assert.Equal(t, "my-role", payload.Role)
 			assert.Equal(t, "POST", payload.IAMHTTPRequestMethod)
 		}).
