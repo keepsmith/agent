@@ -1,5 +1,5 @@
 // Package types holds OpenBao-specific types.
-package types //nolint:revive
+package types
 
 import (
 	"context"
@@ -7,6 +7,8 @@ import (
 	"io"
 	"net/http"
 	"time"
+
+	openbaov1 "github.com/stackforger/agent/internal/generated/grpc/openbao/v1"
 )
 
 // OpenBaoCloudProvider provides cloud functionality for OpenBao deployments.
@@ -36,11 +38,23 @@ var ErrSnapshotNotFound = errors.New("snapshot not found")
 type SnapshotClient interface {
 	PutMetadata(ctx context.Context, md SnapshotMetadata) error
 	GetMetadata(ctx context.Context) (SnapshotMetadata, error)
-	PutSnapshot(ctx context.Context, snapshot io.Reader) (map[string]any, error)
+	PutSnapshot(ctx context.Context, snapshot io.Reader) (PutSnapshotResult, error)
+	GetSnapshot(ctx context.Context, uri string) ([]byte, error)
+}
+
+// PutSnapshotResult is the result of a PutSnapshot call.
+type PutSnapshotResult struct {
+	URI   string
+	Bytes int64
 }
 
 // OpenBaoHTTPClient is an HTTP client configured to communicate with the
 // OpenBao server.
 type OpenBaoHTTPClient interface {
 	Do(*http.Request) (*http.Response, error)
+}
+
+// GRPCClient is a gRPC client for the Stackforger API.
+type GRPCClient interface {
+	openbaov1.SnapshotsServiceClient
 }

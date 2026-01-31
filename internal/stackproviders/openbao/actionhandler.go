@@ -1,12 +1,16 @@
 package openbao
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
 	"time"
+
+	"github.com/google/uuid"
 
 	openbaov1 "github.com/stackforger/agent/internal/generated/grpc/openbao/v1"
 	openbaotypes "github.com/stackforger/agent/internal/stackproviders/openbao/types"
@@ -15,8 +19,10 @@ import (
 
 // ActionHandler is an OpenBao action handler.
 type ActionHandler struct {
+	stackID        uuid.UUID
 	authenticator  openbaotypes.Authenticator
 	snapshotClient openbaotypes.SnapshotClient
+	apiClient      *APIClient
 	httpClient     openbaotypes.OpenBaoHTTPClient
 	cfg            openbaotypes.Config
 	logger         *slog.Logger
@@ -24,36 +30,42 @@ type ActionHandler struct {
 
 // NewActionHandler returns a new OpenBao action handler.
 func NewActionHandler(
+	stackID uuid.UUID,
 	authenticator openbaotypes.Authenticator,
 	snapshotClient openbaotypes.SnapshotClient,
+	apiClient *APIClient,
 	httpClient openbaotypes.OpenBaoHTTPClient,
 	cfg openbaotypes.Config,
 	logger *slog.Logger,
 ) (*ActionHandler, error) {
 	return &ActionHandler{
+		stackID:        stackID,
 		authenticator:  authenticator,
 		snapshotClient: snapshotClient,
+		apiClient:      apiClient,
 		httpClient:     httpClient,
 		cfg:            cfg,
 		logger:         logger,
 	}, nil
 }
 
-const actionTypeSnapshotsCreateScheduled = "snapshots-create-scheduled"
+const snapshotPath = "/v1/sys/storage/raft/snapshot"
 
 // Handle handles an incoming action.
 func (h *ActionHandler) Handle(ctx context.Context, nodeCfg types.NodeConfig, act types.Action) (map[string]any, error) {
 	h.logger.Info("OpenBao action handler: handle action", "action", act.ID(), "type", act.Type())
 
 	switch act.Type() {
-	case actionTypeSnapshotsCreateScheduled:
-		return h.handleSnapshotsCreatedScheduled(ctx, nodeCfg)
+	case openbaotypes.ActionTypeSnapshotsCreatedScheduled:
+		return h.handleSnapshotsCreateScheduled(ctx, nodeCfg)
+	case openbaotypes.ActionTypeSnapshotsRestore:
+		return nil, h.handleSnapshotsRestore(ctx, act)
 	default:
 		return nil, fmt.Errorf("unknown action type: %s", act.Type())
 	}
 }
 
-func (h *ActionHandler) handleSnapshotsCreatedScheduled(ctx context.Context, nodeCfg types.NodeConfig) (map[string]any, error) {
+func (h *ActionHandler) handleSnapshotsCreateScheduled(ctx context.Context, nodeCfg types.NodeConfig) (map[string]any, error) {
 	var mdExists bool
 	md, err := h.snapshotClient.GetMetadata(ctx)
 	if err != nil {
@@ -87,7 +99,7 @@ func (h *ActionHandler) handleSnapshotsCreatedScheduled(ctx context.Context, nod
 		return nil, fmt.Errorf("authenticate: %w", err)
 	}
 
-	req, err := http.NewRequestWithContext(ctx, "GET", h.cfg.ServerAddr+"/v1/sys/storage/raft/snapshot", nil)
+	req, err := http.NewRequestWithContext(ctx, "GET", h.cfg.ServerAddr+snapshotPath, nil)
 	if err != nil {
 		return nil, fmt.Errorf("new request: %w", err)
 	}
@@ -103,7 +115,7 @@ func (h *ActionHandler) handleSnapshotsCreatedScheduled(ctx context.Context, nod
 		return nil, fmt.Errorf("unexpected status code, want %d got %d", http.StatusOK, resp.StatusCode)
 	}
 
-	labels, err := h.snapshotClient.PutSnapshot(ctx, resp.Body)
+	result, err := h.snapshotClient.PutSnapshot(ctx, resp.Body)
 	if err != nil {
 		return nil, fmt.Errorf("put snapshot: %w", err)
 	}
@@ -112,5 +124,62 @@ func (h *ActionHandler) handleSnapshotsCreatedScheduled(ctx context.Context, nod
 		return nil, fmt.Errorf("put metadata: %w", err)
 	}
 
-	return labels, nil
+	if err = h.apiClient.RegisterSnapshot(
+		ctx,
+		h.stackID,
+		result.URI,
+		result.Bytes,
+	); err != nil {
+		return nil, fmt.Errorf("register snapshot: %w", err)
+	}
+
+	return map[string]any{
+		"uri":            result.URI,
+		"snapshot_bytes": result.Bytes,
+	}, nil
+}
+
+func (h *ActionHandler) handleSnapshotsRestore(ctx context.Context, act types.Action) error {
+	var actBody openbaotypes.ActionSnapshotRestore
+	if err := json.Unmarshal([]byte(act.Body()), &actBody); err != nil {
+		return fmt.Errorf("unmarshal action: %w", err)
+	}
+	if actBody.URI == "" {
+		return fmt.Errorf("missing URI")
+	}
+
+	snapshot, err := h.snapshotClient.GetSnapshot(ctx, actBody.URI)
+	if err != nil {
+		return fmt.Errorf("get snapshot: %w", err)
+	}
+
+	token, err := h.authenticator(ctx, "cluster-operator", "stackforger-internal")
+	if err != nil {
+		return fmt.Errorf("authenticate: %w", err)
+	}
+
+	req, err := http.NewRequestWithContext(
+		ctx,
+		"POST",
+		h.cfg.ServerAddr+snapshotPath,
+		bytes.NewReader(snapshot),
+	)
+	if err != nil {
+		return fmt.Errorf("new request: %w", err)
+	}
+	req.Header.Add("X-Vault-Token", token)
+
+	resp, err := h.httpClient.Do(req)
+	if err != nil {
+		return fmt.Errorf("do request: %w", err)
+	}
+	defer resp.Body.Close() //nolint:errcheck
+
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("unexpected status code, want %d got %d", http.StatusOK, resp.StatusCode)
+	}
+
+	h.logger.Info("Restored snapshot successfully", "key", actBody.URI)
+
+	return nil
 }

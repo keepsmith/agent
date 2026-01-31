@@ -29,3 +29,6 @@ linters:
         linters:
           - revive
         text: "package-comments"
+      - linters:
+          - revive
+        text: "var-naming"

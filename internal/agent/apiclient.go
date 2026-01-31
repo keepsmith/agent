@@ -19,21 +19,21 @@ type CloudInfoProvider interface {
 	GetRegion() string
 }
 
-// Client is a wrapper around the gRPC API client.
-type Client struct {
-	apiClient         types.APIClient
+// APIClient is a wrapper around the gRPC API client.
+type APIClient struct {
+	grpcClient        types.GRPCClient
 	cloudInfoProvider CloudInfoProvider
 	cfg               Config
 }
 
-// NewClient returns a new Client.
-func NewClient(
-	apiClient types.APIClient,
+// NewAPIClient returns a new *APIClient.
+func NewAPIClient(
+	grpcClient types.GRPCClient,
 	cloudInfoProvider CloudInfoProvider,
 	cfg Config,
-) *Client {
-	return &Client{
-		apiClient:         apiClient,
+) *APIClient {
+	return &APIClient{
+		grpcClient:        grpcClient,
 		cloudInfoProvider: cloudInfoProvider,
 		cfg:               cfg,
 	}
@@ -43,13 +43,13 @@ func NewClient(
 var ErrRetriable = errors.New("retriable")
 
 // PostMetrics posts metrics using the API client.
-func (c *Client) PostMetrics(ctx context.Context, payload MetricsPayload) error {
+func (c *APIClient) PostMetrics(ctx context.Context, payload MetricsPayload) error {
 	req, err := c.buildRequest(payload)
 	if err != nil {
 		return fmt.Errorf("build payload: %w", err)
 	}
 
-	_, err = c.apiClient.PostMetrics(ctx, req)
+	_, err = c.grpcClient.PostMetrics(ctx, req)
 	if err != nil {
 		return fmt.Errorf("%w: post request: %w", ErrRetriable, err)
 	}
@@ -57,7 +57,7 @@ func (c *Client) PostMetrics(ctx context.Context, payload MetricsPayload) error 
 	return nil
 }
 
-func (c *Client) buildRequest(payload MetricsPayload) (*agentv1.PostMetricsRequest, error) {
+func (c *APIClient) buildRequest(payload MetricsPayload) (*agentv1.PostMetricsRequest, error) {
 	metrics, err := buildMetrics(payload.Metrics)
 	if err != nil {
 		return nil, fmt.Errorf("build metrics: %w", err)
@@ -115,10 +115,10 @@ func buildMetrics(inMetrics []Metrics) ([]*agentv1.Metrics, error) {
 }
 
 // RecordActionOutcome records an action outcome using the API client.
-func (c *Client) RecordActionOutcome(
+func (c *APIClient) RecordActionOutcome(
 	ctx context.Context,
 	actionID string,
-	actionType string,
+	actionType types.ActionType,
 	labels map[string]any,
 	err error,
 ) error {
@@ -134,7 +134,7 @@ func (c *Client) RecordActionOutcome(
 		return err
 	}
 
-	if _, err := c.apiClient.RecordActionOutcome(
+	if _, err := c.grpcClient.RecordActionOutcome(
 		ctx,
 		&agentv1.RecordActionOutcomeRequest{
 			NodeIdentity: &agentv1.NodeIdentity{
@@ -142,8 +142,8 @@ func (c *Client) RecordActionOutcome(
 				CloudInstanceId: c.cloudInfoProvider.GetInstanceID(),
 			},
 			ActionId:   actionID,
-			ActionType: actionType,
-			StackId:    c.cfg.StackID,
+			ActionType: string(actionType),
+			StackId:    c.cfg.StackID.String(),
 			Outcome:    outcome,
 			LabelsJson: string(labelsJSON),
 			Error:      errString,
@@ -165,11 +165,11 @@ func buildCloudProvider(cp string) agentv1.CloudProvider {
 }
 
 // RegisterNode fetches the node configuration using the provided API client.
-func (c *Client) RegisterNode(ctx context.Context, nodeInfo NodeInfo) (types.NodeConfig, error) {
-	resp, err := c.apiClient.RegisterNode(
+func (c *APIClient) RegisterNode(ctx context.Context, nodeInfo NodeInfo) (types.NodeConfig, error) {
+	resp, err := c.grpcClient.RegisterNode(
 		ctx,
 		&agentv1.RegisterNodeRequest{
-			StackId: c.cfg.StackID,
+			StackId: c.cfg.StackID.String(),
 			Node: &agentv1.Node{
 				NodeIdentity: &agentv1.NodeIdentity{
 					CloudProvider:   buildCloudProvider(c.cloudInfoProvider.Name()),

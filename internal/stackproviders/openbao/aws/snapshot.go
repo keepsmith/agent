@@ -10,6 +10,8 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net/url"
+	"strings"
 	"time"
 
 	awssdk "github.com/aws/aws-sdk-go-v2/aws"
@@ -46,12 +48,12 @@ func NewSnapshotClient(
 }
 
 // PutSnapshot puts a new snapshot into S3.
-func (s *SnapshotClient) PutSnapshot(ctx context.Context, snapshot io.Reader) (map[string]any, error) {
+func (s *SnapshotClient) PutSnapshot(ctx context.Context, snapshot io.Reader) (openbaotypes.PutSnapshotResult, error) {
 	key := fmt.Sprintf("snapshots/%s.snapshot", time.Now().Format("2006-01-02_15:04:05.000"))
 
 	snapshotBytes, err := io.ReadAll(snapshot)
 	if err != nil {
-		return nil, fmt.Errorf("read snapshot: %w", err)
+		return openbaotypes.PutSnapshotResult{}, fmt.Errorf("read snapshot: %w", err)
 	}
 	snapshotSHA := sha256.Sum256(snapshotBytes)
 
@@ -67,10 +69,44 @@ func (s *SnapshotClient) PutSnapshot(ctx context.Context, snapshot io.Reader) (m
 		},
 	)
 	if err != nil {
-		return nil, fmt.Errorf("put object: %w", err)
+		return openbaotypes.PutSnapshotResult{}, fmt.Errorf("put object: %w", err)
 	}
 
-	return map[string]any{"key": key, "snapshot_bytes": len(snapshotBytes)}, nil
+	return openbaotypes.PutSnapshotResult{
+		URI:   fmt.Sprintf("s3://%s/%s", s.snapshotsBucketName, key),
+		Bytes: int64(len(snapshotBytes)),
+	}, nil
+}
+
+// GetSnapshot retrieves a snapshot from S3.
+func (s *SnapshotClient) GetSnapshot(ctx context.Context, key string) ([]byte, error) {
+	parsedURI, err := url.Parse(key)
+	if err != nil {
+		return nil, fmt.Errorf("parse URI: %w", err)
+	}
+
+	getObjectOutput, err := s.s3Client.GetObject(ctx, &s3.GetObjectInput{
+		Bucket:       awssdk.String(parsedURI.Hostname()),
+		Key:          awssdk.String(strings.TrimPrefix(parsedURI.Path, "/")),
+		ChecksumMode: s3types.ChecksumModeEnabled,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("get object: %w", err)
+	}
+
+	snapshotBytes, err := io.ReadAll(getObjectOutput.Body)
+	if err != nil {
+		return nil, fmt.Errorf("read snapshot: %w", err)
+	}
+
+	snapshotSHA := sha256.Sum256(snapshotBytes)
+	checksum := base64.StdEncoding.EncodeToString(snapshotSHA[:])
+
+	if getObjectOutput.ChecksumSHA256 == nil || *getObjectOutput.ChecksumSHA256 != checksum {
+		return nil, fmt.Errorf("bad checksum")
+	}
+
+	return snapshotBytes, nil
 }
 
 // GetMetadata fetches snapshot metadata from S3.

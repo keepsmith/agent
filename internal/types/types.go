@@ -1,12 +1,11 @@
 // Package types holds shared types used across the module.
-package types //nolint:revive
+package types
 
 import (
 	"context"
 	"iter"
 	"net/http"
 
-	"google.golang.org/grpc"
 	"google.golang.org/protobuf/proto"
 
 	agentv1 "github.com/stackforger/agent/internal/generated/grpc/agent/v1"
@@ -21,11 +20,10 @@ type HTTPClient interface {
 // OpenBao server.
 type OpenBaoHTTPClient = HTTPClient
 
-// APIClient is a client for interacting with the Stackforger API.
-type APIClient interface {
-	RegisterNode(ctx context.Context, in *agentv1.RegisterNodeRequest, opts ...grpc.CallOption) (*agentv1.RegisterNodeResponse, error)
-	RecordActionOutcome(ctx context.Context, in *agentv1.RecordActionOutcomeRequest, opts ...grpc.CallOption) (*agentv1.RecordActionOutcomeResponse, error)
-	PostMetrics(ctx context.Context, in *agentv1.PostMetricsRequest, opts ...grpc.CallOption) (*agentv1.PostMetricsResponse, error)
+// GRPCClient is a client for interacting with the Stackforger gRPC API.
+type GRPCClient interface {
+	agentv1.NodeServiceClient
+	agentv1.MetricsServiceClient
 }
 
 // NodeConfig holds dynamic node configuration retrieved from the API.
@@ -33,10 +31,14 @@ type NodeConfig struct {
 	StackConfig proto.Message
 }
 
+// ActionType is the type of an action.
+type ActionType string
+
 // Action is an action which the agent is expected to run.
 type Action interface {
 	ID() string
-	Type() string
+	Type() ActionType
+	Body() string
 }
 
 // ReceivedAction is an action that has been received and is pending running.

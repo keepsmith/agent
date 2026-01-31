@@ -2,11 +2,13 @@ package agent
 
 import (
 	"time"
+
+	"github.com/google/uuid"
 )
 
 // Config holds static agent configuration.
 type Config struct {
-	StackID                  string
+	StackID                  uuid.UUID
 	SendInterval             time.Duration
 	UpdateNodeConfigInterval time.Duration
 	AgentVersion             string

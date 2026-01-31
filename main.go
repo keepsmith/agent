@@ -15,6 +15,8 @@ import (
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/credentials/insecure"
 
+	"github.com/google/uuid"
+
 	"github.com/stackforger/agent/internal/agent"
 	agentv1 "github.com/stackforger/agent/internal/generated/grpc/agent/v1"
 )
@@ -36,13 +38,18 @@ func run(ctx context.Context) error {
 	apiEndpoint := os.Getenv("STACKFORGER_API_ENDPOINT")
 	tlsNone := envBool("STACKFORGER_API_INSECURE_TLS_NONE")
 	tlsSkipVerify := envBool("STACKFORGER_API_INSECURE_TLS_SKIP_VERIFY")
-	stackID := os.Getenv("STACKFORGER_STACK_ID")
+	stackIDArg := os.Getenv("STACKFORGER_STACK_ID")
 	interval := envDurationOrDefault("STACKFORGER_INTERVAL", agent.DefaultSendInterval)
 	debug := envBool("STACKFORGER_DEBUG")
 	dryRun := envBool("STACKFORGER_DRY_RUN")
 
-	if stackID == "" {
+	if stackIDArg == "" {
 		return fmt.Errorf("missing STACKFORGER_STACK_ID")
+	}
+
+	stackID, err := uuid.Parse(stackIDArg)
+	if err != nil {
+		return fmt.Errorf("parse stack ID: %w", err)
 	}
 
 	if !dryRun {
@@ -71,18 +78,18 @@ func run(ctx context.Context) error {
 		dialOpts = append(dialOpts, grpc.WithTransportCredentials(credentials.NewTLS(&tls.Config{InsecureSkipVerify: tlsSkipVerify}))) //nolint:gosec // Allow tlsSkipVerify for development.
 	}
 
-	conn, err := grpc.NewClient(apiEndpoint, dialOpts...)
+	apiConn, err := grpc.NewClient(apiEndpoint, dialOpts...)
 	if err != nil {
 		return fmt.Errorf("new gRPC client: %w", err)
 	}
-	defer conn.Close() //nolint:errcheck
+	defer apiConn.Close() //nolint:errcheck
 
 	apiClient := struct {
 		agentv1.MetricsServiceClient
 		agentv1.NodeServiceClient
 	}{
-		MetricsServiceClient: agentv1.NewMetricsServiceClient(conn),
-		NodeServiceClient:    agentv1.NewNodeServiceClient(conn),
+		MetricsServiceClient: agentv1.NewMetricsServiceClient(apiConn),
+		NodeServiceClient:    agentv1.NewNodeServiceClient(apiConn),
 	}
 
 	provider, err := buildCloudProvider(ctx, logger)
@@ -90,7 +97,7 @@ func run(ctx context.Context) error {
 		return fmt.Errorf("build cloud provider: %w", err)
 	}
 
-	stackProvider, err := buildStackProvider(provider, logger)
+	stackProvider, err := buildStackProvider(stackID, provider, apiConn, logger)
 	if err != nil {
 		return fmt.Errorf("build stack provider: %w", err)
 	}

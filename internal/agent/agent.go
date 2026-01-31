@@ -21,7 +21,7 @@ type Agent struct {
 	actionReceiver types.ActionReceiver
 	actionHandler  types.ActionHandler
 	collector      MetricsCollector
-	client         *Client
+	client         *APIClient
 	cfg            Config
 	logger         *slog.Logger
 
@@ -43,7 +43,7 @@ func WithCollector(c MetricsCollector) Option {
 
 // New creates a new agent.
 func New(
-	apiClient types.APIClient,
+	grpcClient types.GRPCClient,
 	cloudProvider types.CloudProvider,
 	stackProvider types.StackProvider,
 	cfg Config,
@@ -54,7 +54,7 @@ func New(
 		actionReceiver: cloudProvider.GetActionReceiver(),
 		actionHandler:  stackProvider.GetActionHandler(),
 		collector:      NewCollector(cloudProvider),
-		client:         NewClient(apiClient, cloudProvider, cfg),
+		client:         NewAPIClient(grpcClient, cloudProvider, cfg),
 		cfg:            cfg,
 		logger:         logger,
 	}
@@ -148,7 +148,7 @@ func (a *Agent) sendMetrics(ctx context.Context) {
 	}
 
 	payload := MetricsPayload{
-		StackID:      a.cfg.StackID,
+		StackID:      a.cfg.StackID.String(),
 		AgentVersion: a.cfg.AgentVersion,
 		Metrics:      []Metrics{metrics},
 	}

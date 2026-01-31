@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
@@ -39,7 +40,7 @@ func TestAgent(t *testing.T) {
 		apiClient.
 			EXPECT().
 			RegisterNode(mock.Anything, &agentv1.RegisterNodeRequest{
-				StackId: "test-stack",
+				StackId: "7420da0d-5c58-440a-9f02-5d6e383eaea8",
 				Node: &agentv1.Node{
 					Hostname: "test-host",
 					NodeIdentity: &agentv1.NodeIdentity{
@@ -81,7 +82,7 @@ func TestAgent(t *testing.T) {
 		stackProvider.EXPECT().GetActionHandler().Return(actionHandler)
 
 		cfg := agent.Config{
-			StackID:      "test-stack",
+			StackID:      uuid.MustParse("7420da0d-5c58-440a-9f02-5d6e383eaea8"),
 			SendInterval: time.Hour,
 			AgentVersion: "test",
 		}
@@ -144,7 +145,7 @@ func TestAgent(t *testing.T) {
 		stackProvider.EXPECT().GetActionHandler().Return(actionHandler)
 
 		cfg := agent.Config{
-			StackID:      "test-stack",
+			StackID:      uuid.MustParse("66199ac9-5367-45ad-92c2-e676ad9af39a"),
 			SendInterval: 50 * time.Millisecond,
 			AgentVersion: "test",
 		}
@@ -203,7 +204,7 @@ func TestAgent(t *testing.T) {
 		stackProvider.EXPECT().GetActionHandler().Return(actionHandler)
 
 		cfg := agent.Config{
-			StackID:      "test-stack",
+			StackID:      uuid.MustParse("a24e4c21-987a-48b3-b385-87b2b8f953d7"),
 			SendInterval: time.Hour,
 			AgentVersion: "test",
 		}

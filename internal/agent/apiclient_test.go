@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/google/go-cmp/cmp"
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
@@ -17,6 +18,7 @@ import (
 	agentv1 "github.com/stackforger/agent/internal/generated/grpc/agent/v1"
 	openbaov1 "github.com/stackforger/agent/internal/generated/grpc/openbao/v1"
 	"github.com/stackforger/agent/internal/generated/mocks"
+	"github.com/stackforger/agent/internal/types"
 )
 
 func TestClientPostMetrics(t *testing.T) {
@@ -99,7 +101,7 @@ func TestClientPostMetrics(t *testing.T) {
 			cloudProvider.EXPECT().Name().Return("aws")
 			cloudProvider.EXPECT().GetInstanceID().Return("i-1234567890")
 
-			client := agent.NewClient(apiClient, cloudProvider, agent.Config{})
+			client := agent.NewAPIClient(apiClient, cloudProvider, agent.Config{})
 
 			err := client.PostMetrics(t.Context(), tc.payload)
 			if tc.wantErr == "" {
@@ -112,12 +114,12 @@ func TestClientPostMetrics(t *testing.T) {
 }
 
 func TestClientRecordActionOutcome(t *testing.T) {
-	stackID := "7cc5532a-0466-4d04-b965-ebe7ea42d366"
+	stackID := uuid.MustParse("7cc5532a-0466-4d04-b965-ebe7ea42d366")
 
 	testCases := []struct {
 		name       string
 		actionID   string
-		actionType string
+		actionType types.ActionType
 		labels     map[string]any
 		actionErr  error
 		wantReq    *agentv1.RecordActionOutcomeRequest
@@ -129,7 +131,7 @@ func TestClientRecordActionOutcome(t *testing.T) {
 			actionType: "backup",
 			labels:     map[string]any{"foo": "bar"},
 			wantReq: &agentv1.RecordActionOutcomeRequest{
-				StackId:    stackID,
+				StackId:    stackID.String(),
 				ActionId:   "123",
 				ActionType: "backup",
 				Outcome:    agentv1.ActionOutcome_ACTION_OUTCOME_SUCCESS,
@@ -165,7 +167,7 @@ func TestClientRecordActionOutcome(t *testing.T) {
 			cloudProvider.EXPECT().Name().Return("aws")
 			cloudProvider.EXPECT().GetInstanceID().Return("i-1234567890")
 
-			client := agent.NewClient(apiClient, cloudProvider, agent.Config{StackID: stackID})
+			client := agent.NewAPIClient(apiClient, cloudProvider, agent.Config{StackID: stackID})
 
 			err := client.RecordActionOutcome(t.Context(), tc.actionID, tc.actionType, tc.labels, tc.actionErr)
 			if tc.wantErr == "" {
@@ -178,7 +180,7 @@ func TestClientRecordActionOutcome(t *testing.T) {
 }
 
 func TestClientRegisterNode(t *testing.T) {
-	stackID := "9ef35497-8282-4f8a-82ac-3eea30df99b1"
+	stackID := uuid.MustParse("9ef35497-8282-4f8a-82ac-3eea30df99b1")
 
 	testCases := []struct {
 		name     string
@@ -196,7 +198,7 @@ func TestClientRegisterNode(t *testing.T) {
 				CloudRegion:     "eu-west-1",
 			},
 			wantReq: &agentv1.RegisterNodeRequest{
-				StackId: stackID,
+				StackId: stackID.String(),
 				Node: &agentv1.Node{
 					NodeIdentity: &agentv1.NodeIdentity{
 						CloudProvider:   agentv1.CloudProvider_CLOUD_PROVIDER_AWS,
@@ -241,7 +243,7 @@ func TestClientRegisterNode(t *testing.T) {
 			cloudProvider.EXPECT().GetInstanceID().Return("i-1234567890")
 			cloudProvider.EXPECT().GetRegion().Return("eu-west-1")
 
-			client := agent.NewClient(apiClient, cloudProvider, agent.Config{StackID: stackID})
+			client := agent.NewAPIClient(apiClient, cloudProvider, agent.Config{StackID: stackID})
 
 			resp, err := client.RegisterNode(t.Context(), tc.nodeInfo)
 			_ = resp

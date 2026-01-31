@@ -31,8 +31,15 @@ func (a action) ID() string {
 }
 
 // Type returns the type of this action, which is typically stack-specific.
-func (a action) Type() string {
-	return a.msg.Attributes[string(sqstypes.MessageSystemAttributeNameMessageGroupId)]
+func (a action) Type() types.ActionType {
+	return types.ActionType(a.msg.Attributes[string(sqstypes.MessageSystemAttributeNameMessageGroupId)])
+}
+
+func (a action) Body() string {
+	if a.msg.Body == nil {
+		return ""
+	}
+	return *a.msg.Body
 }
 
 // NewActionReceiver creates a new AWSActionReceiver.

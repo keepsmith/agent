@@ -6,7 +6,12 @@ import (
 	"log/slog"
 	"os"
 
+	"google.golang.org/grpc"
+
+	"github.com/google/uuid"
+
 	"github.com/stackforger/agent/internal/cloudproviders/aws"
+	openbaov1 "github.com/stackforger/agent/internal/generated/grpc/openbao/v1"
 	openbaoaws "github.com/stackforger/agent/internal/stackproviders/openbao/aws"
 	openbaotypes "github.com/stackforger/agent/internal/stackproviders/openbao/types"
 	"github.com/stackforger/agent/internal/types"
@@ -22,7 +27,12 @@ type Provider struct {
 }
 
 // NewProvider builds a new *Provider.
-func NewProvider(cloudProvider types.CloudProvider, logger *slog.Logger) (*Provider, error) {
+func NewProvider(
+	stackID uuid.UUID,
+	cloudProvider types.CloudProvider,
+	apiConn *grpc.ClientConn,
+	logger *slog.Logger,
+) (*Provider, error) {
 	serverAddr := os.Getenv("BAO_ADDR")
 	if serverAddr == "" {
 		return nil, fmt.Errorf("missing BAO_ADDR")
@@ -38,7 +48,7 @@ func NewProvider(cloudProvider types.CloudProvider, logger *slog.Logger) (*Provi
 		CACertPath: caCertPath,
 	}
 
-	httpClient := NewClient(caCertPath)
+	httpClient := NewOpenBaoHTTPClient(caCertPath)
 
 	var openBaoCloudProvider openbaotypes.OpenBaoCloudProvider
 	switch cp := cloudProvider.(type) {
@@ -53,8 +63,10 @@ func NewProvider(cloudProvider types.CloudProvider, logger *slog.Logger) (*Provi
 	}
 
 	actionHandler, err := NewActionHandler(
+		stackID,
 		openBaoCloudProvider.GetAuthenticator(httpClient, cfg),
 		openBaoCloudProvider.GetSnapshotClient(),
+		NewAPIClient(openbaov1.NewSnapshotsServiceClient(apiConn), logger),
 		httpClient,
 		cfg,
 		logger,
