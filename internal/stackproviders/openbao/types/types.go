@@ -11,8 +11,14 @@ import (
 
 // OpenBaoCloudProvider provides cloud functionality for OpenBao deployments.
 type OpenBaoCloudProvider interface {
-	GetAuthenticator(string, *http.Client) Authenticator
+	GetAuthenticator(OpenBaoHTTPClient, Config) Authenticator
 	GetSnapshotClient() SnapshotClient
+}
+
+// Config holds OpenBao configuration.
+type Config struct {
+	ServerAddr string
+	CACertPath string
 }
 
 // Authenticator authenticates using ambient cloud credentials.
@@ -31,4 +37,10 @@ type SnapshotClient interface {
 	PutMetadata(ctx context.Context, md SnapshotMetadata) error
 	GetMetadata(ctx context.Context) (SnapshotMetadata, error)
 	PutSnapshot(ctx context.Context, snapshot io.Reader) (map[string]any, error)
+}
+
+// OpenBaoHTTPClient is an HTTP client configured to communicate with the
+// OpenBao server.
+type OpenBaoHTTPClient interface {
+	Do(*http.Request) (*http.Response, error)
 }

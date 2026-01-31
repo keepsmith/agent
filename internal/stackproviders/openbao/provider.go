@@ -2,13 +2,9 @@ package openbao
 
 import (
 	"context"
-	"crypto/tls"
-	"crypto/x509"
 	"fmt"
 	"log/slog"
-	"net/http"
 	"os"
-	"time"
 
 	"github.com/stackforger/agent/internal/cloudproviders/aws"
 	openbaoaws "github.com/stackforger/agent/internal/stackproviders/openbao/aws"
@@ -27,8 +23,8 @@ type Provider struct {
 
 // NewProvider builds a new *Provider.
 func NewProvider(cloudProvider types.CloudProvider, logger *slog.Logger) (*Provider, error) {
-	baoAddr := os.Getenv("BAO_ADDR")
-	if baoAddr == "" {
+	serverAddr := os.Getenv("BAO_ADDR")
+	if serverAddr == "" {
 		return nil, fmt.Errorf("missing BAO_ADDR")
 	}
 
@@ -37,17 +33,12 @@ func NewProvider(cloudProvider types.CloudProvider, logger *slog.Logger) (*Provi
 		return nil, fmt.Errorf("missing BAO_CACERT")
 	}
 
-	tlsConfig := &tls.Config{InsecureSkipVerify: true}  //nolint:gosec // Certificate verification is enforced below.
-	if ca, err := os.ReadFile(caCertPath); err == nil { //nolint:gosec // Allow setting CA cert path via BAO_CACERT.
-		pool := x509.NewCertPool()
-		pool.AppendCertsFromPEM(ca)
-		tlsConfig.RootCAs = pool
+	cfg := openbaotypes.Config{
+		ServerAddr: serverAddr,
+		CACertPath: caCertPath,
 	}
 
-	client := &http.Client{
-		Transport: &http.Transport{TLSClientConfig: tlsConfig},
-		Timeout:   10 * time.Second,
-	}
+	httpClient := NewClient(caCertPath)
 
 	var openBaoCloudProvider openbaotypes.OpenBaoCloudProvider
 	switch cp := cloudProvider.(type) {
@@ -62,9 +53,10 @@ func NewProvider(cloudProvider types.CloudProvider, logger *slog.Logger) (*Provi
 	}
 
 	actionHandler, err := NewActionHandler(
-		openBaoCloudProvider.GetAuthenticator(baoAddr, client),
+		openBaoCloudProvider.GetAuthenticator(httpClient, cfg),
 		openBaoCloudProvider.GetSnapshotClient(),
-		client,
+		httpClient,
+		cfg,
 		logger,
 	)
 	if err != nil {

@@ -17,6 +17,10 @@ type HTTPClient interface {
 	Do(*http.Request) (*http.Response, error)
 }
 
+// OpenBaoHTTPClient is an HTTP client configured to communicate with the
+// OpenBao server.
+type OpenBaoHTTPClient = HTTPClient
+
 // APIClient is a client for interacting with the Stackforger API.
 type APIClient interface {
 	RegisterNode(ctx context.Context, in *agentv1.RegisterNodeRequest, opts ...grpc.CallOption) (*agentv1.RegisterNodeResponse, error)

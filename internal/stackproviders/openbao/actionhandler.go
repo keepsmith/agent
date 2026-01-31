@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
-	"os"
 	"time"
 
 	openbaov1 "github.com/stackforger/agent/internal/generated/grpc/openbao/v1"
@@ -18,7 +17,8 @@ import (
 type ActionHandler struct {
 	authenticator  openbaotypes.Authenticator
 	snapshotClient openbaotypes.SnapshotClient
-	httpClient     types.HTTPClient
+	httpClient     openbaotypes.OpenBaoHTTPClient
+	cfg            openbaotypes.Config
 	logger         *slog.Logger
 }
 
@@ -26,13 +26,15 @@ type ActionHandler struct {
 func NewActionHandler(
 	authenticator openbaotypes.Authenticator,
 	snapshotClient openbaotypes.SnapshotClient,
-	httpClient types.HTTPClient,
+	httpClient openbaotypes.OpenBaoHTTPClient,
+	cfg openbaotypes.Config,
 	logger *slog.Logger,
 ) (*ActionHandler, error) {
 	return &ActionHandler{
 		authenticator:  authenticator,
 		snapshotClient: snapshotClient,
 		httpClient:     httpClient,
+		cfg:            cfg,
 		logger:         logger,
 	}, nil
 }
@@ -85,7 +87,7 @@ func (h *ActionHandler) handleSnapshotsCreatedScheduled(ctx context.Context, nod
 		return nil, fmt.Errorf("authenticate: %w", err)
 	}
 
-	req, err := http.NewRequestWithContext(ctx, "GET", os.Getenv("BAO_ADDR")+"/v1/sys/storage/raft/snapshot", nil)
+	req, err := http.NewRequestWithContext(ctx, "GET", h.cfg.ServerAddr+"/v1/sys/storage/raft/snapshot", nil)
 	if err != nil {
 		return nil, fmt.Errorf("new request: %w", err)
 	}

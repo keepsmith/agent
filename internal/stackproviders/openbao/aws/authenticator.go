@@ -21,7 +21,7 @@ import (
 
 // NewSTSAuthenticator returns a function that can be used to authenticate with
 // an OpenBao instance via an IAM instance role.
-func NewSTSAuthenticator(retrieveCredentials aws.CredentialsRetriever, region string, baoAddr string, baoHTTPClient types.HTTPClient) openbaotypes.Authenticator {
+func NewSTSAuthenticator(retrieveCredentials aws.CredentialsRetriever, region string, baoAddr string, httpClient types.HTTPClient) openbaotypes.Authenticator {
 	return func(ctx context.Context, role string, mount string) (string, error) {
 		creds, err := retrieveCredentials(ctx)
 		if err != nil {
@@ -67,7 +67,7 @@ func NewSTSAuthenticator(retrieveCredentials aws.CredentialsRetriever, region st
 		}
 		req.Header.Set("Content-Type", "application/json")
 
-		resp, err := baoHTTPClient.Do(req)
+		resp, err := httpClient.Do(req)
 		if err != nil {
 			return "", fmt.Errorf("login request: %w", err)
 		}

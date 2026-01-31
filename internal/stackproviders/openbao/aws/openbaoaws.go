@@ -3,7 +3,6 @@ package aws
 import (
 	"fmt"
 	"log/slog"
-	"net/http"
 	"os"
 
 	"github.com/stackforger/agent/internal/cloudproviders/aws"
@@ -32,12 +31,12 @@ func NewAWSOpenBaoProvider(awsProvider *aws.Provider, logger *slog.Logger) (*Pro
 }
 
 // GetAuthenticator implements [openbaotypes.OpenBaoCloudProvider].
-func (p *Provider) GetAuthenticator(baoAddr string, baoClient *http.Client) openbaotypes.Authenticator {
+func (p *Provider) GetAuthenticator(httpClient openbaotypes.OpenBaoHTTPClient, cfg openbaotypes.Config) openbaotypes.Authenticator {
 	return NewSTSAuthenticator(
 		p.awsProvider.GetCredentialsRetriever(),
 		p.awsProvider.GetConfig().Region,
-		baoAddr,
-		baoClient,
+		cfg.ServerAddr,
+		httpClient,
 	)
 }
 
