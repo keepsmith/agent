@@ -36,8 +36,8 @@ func TestAgent(t *testing.T) {
 			Return(agent.Metrics{CPUPercent: 50.0}, nil).
 			Once()
 
-		apiClient := mocks.NewAPIClient(t)
-		apiClient.
+		grpcClient := mocks.NewGRPCClient(t)
+		grpcClient.
 			EXPECT().
 			RegisterNode(mock.Anything, &agentv1.RegisterNodeRequest{
 				StackId: "7420da0d-5c58-440a-9f02-5d6e383eaea8",
@@ -62,7 +62,7 @@ func TestAgent(t *testing.T) {
 					},
 				},
 			}, nil)
-		apiClient.
+		grpcClient.
 			EXPECT().
 			PostMetrics(mock.Anything, mock.Anything).
 			Once().
@@ -71,12 +71,14 @@ func TestAgent(t *testing.T) {
 		actionReceiver := mocks.NewActionReceiver(t)
 		actionReceiver.EXPECT().Actions(mock.Anything).Return(noopActionsIterator)
 		actionHandler := mocks.NewActionHandler(t)
+		actionEnqueuer := mocks.NewActionEnqueuer(t)
 
 		cloudProvider := mocks.NewCloudProvider(t)
 		cloudProvider.EXPECT().Name().Return("aws")
 		cloudProvider.EXPECT().GetInstanceID().Return("i-123")
 		cloudProvider.EXPECT().GetRegion().Return("eu-west-1")
 		cloudProvider.EXPECT().GetActionReceiver().Return(actionReceiver)
+		cloudProvider.EXPECT().GetActionEnqueuer().Return(actionEnqueuer)
 
 		stackProvider := mocks.NewStackProvider(t)
 		stackProvider.EXPECT().GetActionHandler().Return(actionHandler)
@@ -90,7 +92,7 @@ func TestAgent(t *testing.T) {
 		ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
 		defer cancel()
 
-		a := agent.New(apiClient, cloudProvider, stackProvider, cfg, logger, agent.WithCollector(collector))
+		a := agent.New(grpcClient, cloudProvider, stackProvider, cfg, logger, agent.WithCollector(collector))
 		require.Equal(t, context.DeadlineExceeded, a.Run(ctx))
 	})
 
@@ -99,8 +101,8 @@ func TestAgent(t *testing.T) {
 		defer cancel()
 
 		var requestCount int
-		apiClient := mocks.NewAPIClient(t)
-		apiClient.
+		grpcClient := mocks.NewGRPCClient(t)
+		grpcClient.
 			EXPECT().
 			RegisterNode(mock.Anything, mock.Anything).
 			Once().
@@ -113,7 +115,7 @@ func TestAgent(t *testing.T) {
 					},
 				},
 			}, nil)
-		apiClient.
+		grpcClient.
 			EXPECT().
 			PostMetrics(mock.Anything, mock.Anything).
 			RunAndReturn(func(context.Context, *agentv1.PostMetricsRequest, ...grpc.CallOption) (*agentv1.PostMetricsResponse, error) {
@@ -134,12 +136,14 @@ func TestAgent(t *testing.T) {
 		actionReceiver := mocks.NewActionReceiver(t)
 		actionReceiver.EXPECT().Actions(mock.Anything).Return(noopActionsIterator)
 		actionHandler := mocks.NewActionHandler(t)
+		actionEnqueuer := mocks.NewActionEnqueuer(t)
 
 		cloudProvider := mocks.NewCloudProvider(t)
 		cloudProvider.EXPECT().Name().Return("aws")
 		cloudProvider.EXPECT().GetInstanceID().Return("i-123")
 		cloudProvider.EXPECT().GetRegion().Return("eu-west-1")
 		cloudProvider.EXPECT().GetActionReceiver().Return(actionReceiver)
+		cloudProvider.EXPECT().GetActionEnqueuer().Return(actionEnqueuer)
 
 		stackProvider := mocks.NewStackProvider(t)
 		stackProvider.EXPECT().GetActionHandler().Return(actionHandler)
@@ -150,7 +154,7 @@ func TestAgent(t *testing.T) {
 			AgentVersion: "test",
 		}
 
-		a := agent.New(apiClient, cloudProvider, stackProvider, cfg, logger, agent.WithCollector(collector))
+		a := agent.New(grpcClient, cloudProvider, stackProvider, cfg, logger, agent.WithCollector(collector))
 		_ = a.Run(ctx)
 
 		assert.Equal(t, 3, requestCount)
@@ -172,8 +176,8 @@ func TestAgent(t *testing.T) {
 			Return(agent.Metrics{}, nil).
 			Once()
 
-		apiClient := mocks.NewAPIClient(t)
-		apiClient.
+		grpcClient := mocks.NewGRPCClient(t)
+		grpcClient.
 			EXPECT().
 			RegisterNode(mock.Anything, mock.Anything).
 			Once().
@@ -186,19 +190,21 @@ func TestAgent(t *testing.T) {
 					},
 				},
 			}, nil)
-		apiClient.EXPECT().
+		grpcClient.EXPECT().
 			PostMetrics(mock.Anything, mock.Anything).
 			Return(&agentv1.PostMetricsResponse{}, nil)
 
 		actionReceiver := mocks.NewActionReceiver(t)
 		actionReceiver.EXPECT().Actions(mock.Anything).Return(noopActionsIterator)
 		actionHandler := mocks.NewActionHandler(t)
+		actionEnqueuer := mocks.NewActionEnqueuer(t)
 
 		cloudProvider := mocks.NewCloudProvider(t)
 		cloudProvider.EXPECT().Name().Return("aws")
 		cloudProvider.EXPECT().GetInstanceID().Return("i-123")
 		cloudProvider.EXPECT().GetRegion().Return("eu-west-1")
 		cloudProvider.EXPECT().GetActionReceiver().Return(actionReceiver)
+		cloudProvider.EXPECT().GetActionEnqueuer().Return(actionEnqueuer)
 
 		stackProvider := mocks.NewStackProvider(t)
 		stackProvider.EXPECT().GetActionHandler().Return(actionHandler)
@@ -213,7 +219,7 @@ func TestAgent(t *testing.T) {
 
 		done := make(chan error, 1)
 		go func() {
-			a := agent.New(apiClient, cloudProvider, stackProvider, cfg, slog.New(slog.DiscardHandler), agent.WithCollector(collector))
+			a := agent.New(grpcClient, cloudProvider, stackProvider, cfg, slog.New(slog.DiscardHandler), agent.WithCollector(collector))
 			done <- a.Run(ctx)
 		}()
 

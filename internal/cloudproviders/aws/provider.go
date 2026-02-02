@@ -16,6 +16,7 @@ import (
 type Provider struct {
 	credentialsRetriever CredentialsRetriever
 	actionReceiver       types.ActionReceiver
+	actionEnqueuer       types.ActionEnqueuer
 	s3Client             S3Client
 	sqsClient            SQSClient
 	cfg                  Config
@@ -30,6 +31,7 @@ type S3Client interface {
 
 // SQSClient wraps the AWS v2 SDK SQS client.
 type SQSClient interface {
+	SendMessage(ctx context.Context, params *sqs.SendMessageInput, optFns ...func(*sqs.Options)) (*sqs.SendMessageOutput, error)
 	ReceiveMessage(ctx context.Context, params *sqs.ReceiveMessageInput, optFns ...func(*sqs.Options)) (*sqs.ReceiveMessageOutput, error)
 	DeleteMessage(ctx context.Context, params *sqs.DeleteMessageInput, optFns ...func(*sqs.Options)) (*sqs.DeleteMessageOutput, error)
 }
@@ -90,6 +92,7 @@ func NewProvider(
 			StateBucketName: stateBucketName,
 		},
 		actionReceiver:       NewActionReceiver(sqsClient, actionsQueueURL, logger),
+		actionEnqueuer:       NewActionEnqueuer(actionsQueueURL, sqsClient, logger),
 		credentialsRetriever: credentialsRetriever,
 		s3Client:             s3Client,
 		sqsClient:            sqsClient,
@@ -115,6 +118,11 @@ func (p *Provider) GetRegion() string {
 // GetActionReceiver implements [types.CloudProvider].
 func (p *Provider) GetActionReceiver() types.ActionReceiver {
 	return p.actionReceiver
+}
+
+// GetActionEnqueuer implements [types.CloudProvider].
+func (p *Provider) GetActionEnqueuer() types.ActionEnqueuer {
+	return p.actionEnqueuer
 }
 
 // GetConfig returns the AWS configuration.

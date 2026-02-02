@@ -89,8 +89,8 @@ func TestClientPostMetrics(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
-			apiClient := mocks.NewAPIClient(t)
-			apiClient.EXPECT().
+			grpcClient := mocks.NewGRPCClient(t)
+			grpcClient.EXPECT().
 				PostMetrics(mock.Anything, mock.Anything).
 				Run(func(_ context.Context, req *agentv1.PostMetricsRequest, _ ...grpc.CallOption) {
 					assert.Empty(t, cmp.Diff(tc.wantReq, req, protocmp.Transform()), "metrics request does not match expectations")
@@ -101,7 +101,7 @@ func TestClientPostMetrics(t *testing.T) {
 			cloudProvider.EXPECT().Name().Return("aws")
 			cloudProvider.EXPECT().GetInstanceID().Return("i-1234567890")
 
-			client := agent.NewAPIClient(apiClient, cloudProvider, agent.Config{})
+			client := agent.NewAPIClient(grpcClient, cloudProvider, agent.Config{})
 
 			err := client.PostMetrics(t.Context(), tc.payload)
 			if tc.wantErr == "" {
@@ -146,8 +146,8 @@ func TestClientRecordActionOutcome(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
-			apiClient := mocks.NewAPIClient(t)
-			apiClient.EXPECT().
+			grpcClient := mocks.NewGRPCClient(t)
+			grpcClient.EXPECT().
 				RecordActionOutcome(mock.Anything, mock.Anything).
 				Run(func(_ context.Context, req *agentv1.RecordActionOutcomeRequest, _ ...grpc.CallOption) {
 					assert.Empty(
@@ -167,7 +167,7 @@ func TestClientRecordActionOutcome(t *testing.T) {
 			cloudProvider.EXPECT().Name().Return("aws")
 			cloudProvider.EXPECT().GetInstanceID().Return("i-1234567890")
 
-			client := agent.NewAPIClient(apiClient, cloudProvider, agent.Config{StackID: stackID})
+			client := agent.NewAPIClient(grpcClient, cloudProvider, agent.Config{StackID: stackID})
 
 			err := client.RecordActionOutcome(t.Context(), tc.actionID, tc.actionType, tc.labels, tc.actionErr)
 			if tc.wantErr == "" {
@@ -214,8 +214,8 @@ func TestClientRegisterNode(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
-			apiClient := mocks.NewAPIClient(t)
-			apiClient.EXPECT().
+			grpcClient := mocks.NewGRPCClient(t)
+			grpcClient.EXPECT().
 				RegisterNode(mock.Anything, mock.Anything).
 				Run(func(_ context.Context, req *agentv1.RegisterNodeRequest, _ ...grpc.CallOption) {
 					assert.Empty(
@@ -243,7 +243,7 @@ func TestClientRegisterNode(t *testing.T) {
 			cloudProvider.EXPECT().GetInstanceID().Return("i-1234567890")
 			cloudProvider.EXPECT().GetRegion().Return("eu-west-1")
 
-			client := agent.NewAPIClient(apiClient, cloudProvider, agent.Config{StackID: stackID})
+			client := agent.NewAPIClient(grpcClient, cloudProvider, agent.Config{StackID: stackID})
 
 			resp, err := client.RegisterNode(t.Context(), tc.nodeInfo)
 			_ = resp

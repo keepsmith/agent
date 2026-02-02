@@ -59,7 +59,7 @@ func (h *ActionHandler) Handle(ctx context.Context, nodeCfg types.NodeConfig, ac
 	case openbaotypes.ActionTypeSnapshotsCreatedScheduled:
 		return h.handleSnapshotsCreateScheduled(ctx, nodeCfg)
 	case openbaotypes.ActionTypeSnapshotsRestore:
-		return nil, h.handleSnapshotsRestore(ctx, act)
+		return h.handleSnapshotsRestore(ctx, act)
 	default:
 		return nil, fmt.Errorf("unknown action type: %s", act.Type())
 	}
@@ -139,23 +139,23 @@ func (h *ActionHandler) handleSnapshotsCreateScheduled(ctx context.Context, node
 	}, nil
 }
 
-func (h *ActionHandler) handleSnapshotsRestore(ctx context.Context, act types.Action) error {
+func (h *ActionHandler) handleSnapshotsRestore(ctx context.Context, act types.Action) (map[string]any, error) {
 	var actBody openbaotypes.ActionSnapshotRestore
 	if err := json.Unmarshal([]byte(act.Body()), &actBody); err != nil {
-		return fmt.Errorf("unmarshal action: %w", err)
+		return nil, fmt.Errorf("unmarshal action: %w", err)
 	}
 	if actBody.URI == "" {
-		return fmt.Errorf("missing URI")
+		return nil, fmt.Errorf("missing URI")
 	}
 
 	snapshot, err := h.snapshotClient.GetSnapshot(ctx, actBody.URI)
 	if err != nil {
-		return fmt.Errorf("get snapshot: %w", err)
+		return nil, fmt.Errorf("get snapshot: %w", err)
 	}
 
 	token, err := h.authenticator(ctx, "cluster-operator", "stackforger-internal")
 	if err != nil {
-		return fmt.Errorf("authenticate: %w", err)
+		return nil, fmt.Errorf("authenticate: %w", err)
 	}
 
 	req, err := http.NewRequestWithContext(
@@ -165,21 +165,21 @@ func (h *ActionHandler) handleSnapshotsRestore(ctx context.Context, act types.Ac
 		bytes.NewReader(snapshot),
 	)
 	if err != nil {
-		return fmt.Errorf("new request: %w", err)
+		return nil, fmt.Errorf("new request: %w", err)
 	}
 	req.Header.Add("X-Vault-Token", token)
 
 	resp, err := h.httpClient.Do(req)
 	if err != nil {
-		return fmt.Errorf("do request: %w", err)
+		return nil, fmt.Errorf("do request: %w", err)
 	}
 	defer resp.Body.Close() //nolint:errcheck
 
-	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("unexpected status code, want %d got %d", http.StatusOK, resp.StatusCode)
+	if resp.StatusCode != http.StatusNoContent {
+		return nil, fmt.Errorf("unexpected status code, want %d got %d", http.StatusNoContent, resp.StatusCode)
 	}
 
 	h.logger.Info("Restored snapshot successfully", "key", actBody.URI)
 
-	return nil
+	return map[string]any{"uri": actBody.URI}, nil
 }

@@ -20,8 +20,9 @@ import (
 type Agent struct {
 	actionReceiver types.ActionReceiver
 	actionHandler  types.ActionHandler
+	actionEnqueuer types.ActionEnqueuer
 	collector      MetricsCollector
-	client         *APIClient
+	apiClient      *APIClient
 	cfg            Config
 	logger         *slog.Logger
 
@@ -53,8 +54,9 @@ func New(
 	a := &Agent{
 		actionReceiver: cloudProvider.GetActionReceiver(),
 		actionHandler:  stackProvider.GetActionHandler(),
+		actionEnqueuer: cloudProvider.GetActionEnqueuer(),
 		collector:      NewCollector(cloudProvider),
-		client:         NewAPIClient(grpcClient, cloudProvider, cfg),
+		apiClient:      NewAPIClient(grpcClient, cloudProvider, cfg),
 		cfg:            cfg,
 		logger:         logger,
 	}
@@ -74,7 +76,9 @@ func (a *Agent) Run(ctx context.Context) error {
 		return fmt.Errorf("get node config: %w", err)
 	}
 
-	// spawn actions handler
+	// Spawn actions handler.
+	//
+	// TODO: wait until the StackProvider says that it's ready to consume messages.
 	go a.handleActions(ctx)
 
 	// try to send metrics immediately
@@ -83,8 +87,11 @@ func (a *Agent) Run(ctx context.Context) error {
 	metricsTimer := time.NewTimer(a.nextBackoff())
 	defer metricsTimer.Stop()
 
-	registerNodeTimer := time.NewTimer(cmp.Or(a.cfg.UpdateNodeConfigInterval, DefaultUpdateNodeConfigInterval))
-	defer registerNodeTimer.Stop()
+	registerNodeTicker := time.NewTimer(cmp.Or(a.cfg.UpdateNodeConfigInterval, DefaultUpdateNodeConfigInterval))
+	defer registerNodeTicker.Stop()
+
+	claimActionTriggerTicker := time.NewTicker(cmp.Or(a.cfg.PollActionTriggersInterval, DefaultPollActionTriggersInterval))
+	defer registerNodeTicker.Stop()
 
 	for {
 		select {
@@ -94,26 +101,64 @@ func (a *Agent) Run(ctx context.Context) error {
 		case <-metricsTimer.C:
 			a.sendMetrics(ctx)
 			metricsTimer.Reset(a.nextBackoff())
-		case <-registerNodeTimer.C:
+		case <-registerNodeTicker.C:
 			if err := a.registerNode(ctx); err != nil {
 				a.logger.Error("Failed to register node", "err", err)
+			}
+		case <-claimActionTriggerTicker.C:
+			if err := a.claimActionTrigger(ctx); err != nil {
+				a.logger.Error("Failed to claim action trigger: %w", "err", err)
 			}
 		}
 	}
 }
 
 func (a *Agent) registerNode(ctx context.Context) error {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+
 	nodeInfo, err := a.collector.CollectNodeInfo(ctx)
 	if err != nil {
 		return fmt.Errorf("collect node info: %w", err)
 	}
 
-	nodeCfg, err := a.client.RegisterNode(ctx, nodeInfo)
+	nodeCfg, err := a.apiClient.RegisterNode(ctx, nodeInfo)
 	if err != nil {
 		return fmt.Errorf("get node config: %w", err)
 	}
 
+	a.mu.Lock()
 	a.nodeCfg = nodeCfg
+	a.mu.Unlock()
+
+	return nil
+}
+
+func (a *Agent) claimActionTrigger(ctx context.Context) error {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+
+	actionTrigger, ok, err := a.apiClient.ClaimActionTrigger(ctx)
+	if err != nil {
+		return fmt.Errorf("claim action trigger: %w", err)
+	}
+
+	if !ok {
+		return nil
+	}
+
+	if enqueueErr := a.actionEnqueuer.EnqueueAction(ctx, actionTrigger.Type, actionTrigger.Body); enqueueErr != nil {
+		if err = a.apiClient.UnclaimActionTrigger(ctx, actionTrigger.ID, enqueueErr); err != nil {
+			a.logger.Error("Failed to unclaim action trigger", "err", err)
+		}
+		return fmt.Errorf("enqueue action: %w", enqueueErr)
+	}
+
+	a.logger.Info("Enqueued action trigger", "type", actionTrigger.Type)
+
+	if err = a.apiClient.UnclaimActionTrigger(ctx, actionTrigger.ID, nil); err != nil {
+		return fmt.Errorf("unclaim action: %w", err)
+	}
 
 	return nil
 }
@@ -141,6 +186,9 @@ func (a *Agent) increaseBackoff() {
 // sendMetrics attempts to send metrics, and updates internal state holding the
 // next retry interval if it fails for a retriable reason.
 func (a *Agent) sendMetrics(ctx context.Context) {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+
 	metrics, err := a.collector.CollectMetrics(ctx)
 	if err != nil {
 		a.logger.Error("Failed to collect metrics", "error", err)
@@ -159,7 +207,7 @@ func (a *Agent) sendMetrics(ctx context.Context) {
 		return
 	}
 
-	if err := a.client.PostMetrics(ctx, payload); err != nil {
+	if err := a.apiClient.PostMetrics(ctx, payload); err != nil {
 		if errors.Is(err, ErrRetriable) {
 			a.increaseBackoff()
 			a.logger.Warn("Failed to send metrics, will retry", "error", err, "backoff", a.nextBackoff())
@@ -177,13 +225,16 @@ func (a *Agent) handleActions(ctx context.Context) {
 	defer a.logger.Info("Exiting actions handler")
 
 	recordOutcome := func(act types.Action, labels map[string]any, actionErr error) {
-		if err := a.client.RecordActionOutcome(ctx, act.ID(), act.Type(), labels, actionErr); err != nil {
+		if err := a.apiClient.RecordActionOutcome(ctx, act.ID(), act.Type(), labels, actionErr); err != nil {
 			a.logger.Error("Error recording action outcome", "err", err)
 		}
 	}
 
 	for act, err := range a.actionReceiver.Actions(ctx) {
 		if err != nil {
+			if errors.Is(err, context.Canceled) {
+				break
+			}
 			a.logger.Error("Error receiving action", "err", err)
 			continue
 		}

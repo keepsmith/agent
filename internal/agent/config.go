@@ -8,17 +8,19 @@ import (
 
 // Config holds static agent configuration.
 type Config struct {
-	StackID                  uuid.UUID
-	SendInterval             time.Duration
-	UpdateNodeConfigInterval time.Duration
-	AgentVersion             string
-	DryRun                   bool
+	StackID                    uuid.UUID
+	SendInterval               time.Duration
+	UpdateNodeConfigInterval   time.Duration
+	PollActionTriggersInterval time.Duration
+	AgentVersion               string
+	DryRun                     bool
 }
 
 // Exported constants.
 const (
-	DefaultSendInterval             = 15 * time.Second
-	DefaultUpdateNodeConfigInterval = time.Hour
-	MinBackoff                      = 500 * time.Millisecond
-	MaxBackoff                      = 30 * time.Second
+	DefaultSendInterval               = 15 * time.Second
+	DefaultUpdateNodeConfigInterval   = time.Hour
+	DefaultPollActionTriggersInterval = 30 * time.Second
+	MinBackoff                        = 500 * time.Millisecond
+	MaxBackoff                        = 30 * time.Second
 )

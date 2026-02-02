@@ -34,6 +34,13 @@ type NodeConfig struct {
 // ActionType is the type of an action.
 type ActionType string
 
+// ActionTrigger is the trigger for an intended action.
+type ActionTrigger struct {
+	ID   string // ID is the ID of the ActionTrigger, not the action itself.
+	Type ActionType
+	Body []byte
+}
+
 // Action is an action which the agent is expected to run.
 type Action interface {
 	ID() string
@@ -60,12 +67,18 @@ type ActionHandler interface {
 	Handle(ctx context.Context, nodeCfg NodeConfig, action Action) (map[string]any, error)
 }
 
+// ActionEnqueuer enqueues actions for later processing.
+type ActionEnqueuer interface {
+	EnqueueAction(ctx context.Context, actionType ActionType, body []byte) error
+}
+
 // CloudProvider is a cloud provider, such as AWS.
 type CloudProvider interface {
 	Name() string
 	GetInstanceID() string
 	GetRegion() string
 	GetActionReceiver() ActionReceiver
+	GetActionEnqueuer() ActionEnqueuer
 }
 
 // StackProvider is a stack provider for a particular stack, such as OpenBao.

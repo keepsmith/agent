@@ -20,6 +20,7 @@ packages:
       SQSClient:
   github.com/stackforger/agent/internal/types:
     interfaces:
+      ActionEnqueuer:
       ActionHandler:
       ActionReceiver:
       CloudProvider:

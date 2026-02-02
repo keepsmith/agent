@@ -114,6 +114,55 @@ func buildMetrics(inMetrics []Metrics) ([]*agentv1.Metrics, error) {
 	return metrics, nil
 }
 
+// ClaimActionTrigger attempts to claim an ActionTrigger using the gRPC client.
+// If the claim succeeds, the claim and true is returned. If there is nothing to
+// claim but no error, a zero value and false is returned.
+func (c *APIClient) ClaimActionTrigger(ctx context.Context) (types.ActionTrigger, bool, error) {
+	resp, err := c.grpcClient.ClaimActionTrigger(ctx, &agentv1.ClaimActionTriggerRequest{
+		NodeIdentity: &agentv1.NodeIdentity{
+			CloudProvider:   buildCloudProvider(c.cloudInfoProvider.Name()),
+			CloudInstanceId: c.cloudInfoProvider.GetInstanceID(),
+		},
+		StackId: c.cfg.StackID.String(),
+	})
+	if err != nil {
+		return types.ActionTrigger{}, false, fmt.Errorf("claim action trigger: %w", err)
+	}
+	if resp.GetActionTrigger() == nil {
+		return types.ActionTrigger{}, false, nil
+	}
+
+	return types.ActionTrigger{
+		ID:   resp.GetActionTrigger().GetId(),
+		Type: types.ActionType(resp.GetActionTrigger().GetActionType()),
+		Body: resp.GetActionTrigger().GetBody(),
+	}, true, nil
+}
+
+// UnclaimActionTrigger attempts to unclaim an action trigger using the gRPC
+// client.
+func (c *APIClient) UnclaimActionTrigger(ctx context.Context, actionTriggerID string, triggerErr error) error {
+	var errPtr *string
+	if triggerErr != nil {
+		e := triggerErr.Error()
+		errPtr = &e
+	}
+
+	_, err := c.grpcClient.UnclaimActionTrigger(ctx, &agentv1.UnclaimActionTriggerRequest{
+		NodeIdentity: &agentv1.NodeIdentity{
+			CloudProvider:   buildCloudProvider(c.cloudInfoProvider.Name()),
+			CloudInstanceId: c.cloudInfoProvider.GetInstanceID(),
+		},
+		ActionTriggerId: actionTriggerID,
+		Error:           errPtr,
+	})
+	if err != nil {
+		return fmt.Errorf("unclaim action trigger: %w", err)
+	}
+
+	return nil
+}
+
 // RecordActionOutcome records an action outcome using the API client.
 func (c *APIClient) RecordActionOutcome(
 	ctx context.Context,

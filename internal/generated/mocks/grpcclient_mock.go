@@ -40,6 +40,89 @@ func (_m *GRPCClient) EXPECT() *GRPCClient_Expecter {
 	return &GRPCClient_Expecter{mock: &_m.Mock}
 }
 
+// ClaimActionTrigger provides a mock function for the type GRPCClient
+func (_mock *GRPCClient) ClaimActionTrigger(ctx context.Context, in *agentv1.ClaimActionTriggerRequest, opts ...grpc.CallOption) (*agentv1.ClaimActionTriggerResponse, error) {
+	var tmpRet mock.Arguments
+	if len(opts) > 0 {
+		tmpRet = _mock.Called(ctx, in, opts)
+	} else {
+		tmpRet = _mock.Called(ctx, in)
+	}
+	ret := tmpRet
+
+	if len(ret) == 0 {
+		panic("no return value specified for ClaimActionTrigger")
+	}
+
+	var r0 *agentv1.ClaimActionTriggerResponse
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *agentv1.ClaimActionTriggerRequest, ...grpc.CallOption) (*agentv1.ClaimActionTriggerResponse, error)); ok {
+		return returnFunc(ctx, in, opts...)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *agentv1.ClaimActionTriggerRequest, ...grpc.CallOption) *agentv1.ClaimActionTriggerResponse); ok {
+		r0 = returnFunc(ctx, in, opts...)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*agentv1.ClaimActionTriggerResponse)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *agentv1.ClaimActionTriggerRequest, ...grpc.CallOption) error); ok {
+		r1 = returnFunc(ctx, in, opts...)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// GRPCClient_ClaimActionTrigger_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ClaimActionTrigger'
+type GRPCClient_ClaimActionTrigger_Call struct {
+	*mock.Call
+}
+
+// ClaimActionTrigger is a helper method to define mock.On call
+//   - ctx context.Context
+//   - in *agentv1.ClaimActionTriggerRequest
+//   - opts ...grpc.CallOption
+func (_e *GRPCClient_Expecter) ClaimActionTrigger(ctx interface{}, in interface{}, opts ...interface{}) *GRPCClient_ClaimActionTrigger_Call {
+	return &GRPCClient_ClaimActionTrigger_Call{Call: _e.mock.On("ClaimActionTrigger",
+		append([]interface{}{ctx, in}, opts...)...)}
+}
+
+func (_c *GRPCClient_ClaimActionTrigger_Call) Run(run func(ctx context.Context, in *agentv1.ClaimActionTriggerRequest, opts ...grpc.CallOption)) *GRPCClient_ClaimActionTrigger_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *agentv1.ClaimActionTriggerRequest
+		if args[1] != nil {
+			arg1 = args[1].(*agentv1.ClaimActionTriggerRequest)
+		}
+		var arg2 []grpc.CallOption
+		var variadicArgs []grpc.CallOption
+		if len(args) > 2 {
+			variadicArgs = args[2].([]grpc.CallOption)
+		}
+		arg2 = variadicArgs
+		run(
+			arg0,
+			arg1,
+			arg2...,
+		)
+	})
+	return _c
+}
+
+func (_c *GRPCClient_ClaimActionTrigger_Call) Return(claimActionTriggerResponse *agentv1.ClaimActionTriggerResponse, err error) *GRPCClient_ClaimActionTrigger_Call {
+	_c.Call.Return(claimActionTriggerResponse, err)
+	return _c
+}
+
+func (_c *GRPCClient_ClaimActionTrigger_Call) RunAndReturn(run func(ctx context.Context, in *agentv1.ClaimActionTriggerRequest, opts ...grpc.CallOption) (*agentv1.ClaimActionTriggerResponse, error)) *GRPCClient_ClaimActionTrigger_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // PostMetrics provides a mock function for the type GRPCClient
 func (_mock *GRPCClient) PostMetrics(ctx context.Context, in *agentv1.PostMetricsRequest, opts ...grpc.CallOption) (*agentv1.PostMetricsResponse, error) {
 	var tmpRet mock.Arguments
@@ -285,6 +368,89 @@ func (_c *GRPCClient_RegisterNode_Call) Return(registerNodeResponse *agentv1.Reg
 }
 
 func (_c *GRPCClient_RegisterNode_Call) RunAndReturn(run func(ctx context.Context, in *agentv1.RegisterNodeRequest, opts ...grpc.CallOption) (*agentv1.RegisterNodeResponse, error)) *GRPCClient_RegisterNode_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// UnclaimActionTrigger provides a mock function for the type GRPCClient
+func (_mock *GRPCClient) UnclaimActionTrigger(ctx context.Context, in *agentv1.UnclaimActionTriggerRequest, opts ...grpc.CallOption) (*agentv1.UnclaimActionTriggerResponse, error) {
+	var tmpRet mock.Arguments
+	if len(opts) > 0 {
+		tmpRet = _mock.Called(ctx, in, opts)
+	} else {
+		tmpRet = _mock.Called(ctx, in)
+	}
+	ret := tmpRet
+
+	if len(ret) == 0 {
+		panic("no return value specified for UnclaimActionTrigger")
+	}
+
+	var r0 *agentv1.UnclaimActionTriggerResponse
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *agentv1.UnclaimActionTriggerRequest, ...grpc.CallOption) (*agentv1.UnclaimActionTriggerResponse, error)); ok {
+		return returnFunc(ctx, in, opts...)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *agentv1.UnclaimActionTriggerRequest, ...grpc.CallOption) *agentv1.UnclaimActionTriggerResponse); ok {
+		r0 = returnFunc(ctx, in, opts...)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*agentv1.UnclaimActionTriggerResponse)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *agentv1.UnclaimActionTriggerRequest, ...grpc.CallOption) error); ok {
+		r1 = returnFunc(ctx, in, opts...)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// GRPCClient_UnclaimActionTrigger_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UnclaimActionTrigger'
+type GRPCClient_UnclaimActionTrigger_Call struct {
+	*mock.Call
+}
+
+// UnclaimActionTrigger is a helper method to define mock.On call
+//   - ctx context.Context
+//   - in *agentv1.UnclaimActionTriggerRequest
+//   - opts ...grpc.CallOption
+func (_e *GRPCClient_Expecter) UnclaimActionTrigger(ctx interface{}, in interface{}, opts ...interface{}) *GRPCClient_UnclaimActionTrigger_Call {
+	return &GRPCClient_UnclaimActionTrigger_Call{Call: _e.mock.On("UnclaimActionTrigger",
+		append([]interface{}{ctx, in}, opts...)...)}
+}
+
+func (_c *GRPCClient_UnclaimActionTrigger_Call) Run(run func(ctx context.Context, in *agentv1.UnclaimActionTriggerRequest, opts ...grpc.CallOption)) *GRPCClient_UnclaimActionTrigger_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *agentv1.UnclaimActionTriggerRequest
+		if args[1] != nil {
+			arg1 = args[1].(*agentv1.UnclaimActionTriggerRequest)
+		}
+		var arg2 []grpc.CallOption
+		var variadicArgs []grpc.CallOption
+		if len(args) > 2 {
+			variadicArgs = args[2].([]grpc.CallOption)
+		}
+		arg2 = variadicArgs
+		run(
+			arg0,
+			arg1,
+			arg2...,
+		)
+	})
+	return _c
+}
+
+func (_c *GRPCClient_UnclaimActionTrigger_Call) Return(unclaimActionTriggerResponse *agentv1.UnclaimActionTriggerResponse, err error) *GRPCClient_UnclaimActionTrigger_Call {
+	_c.Call.Return(unclaimActionTriggerResponse, err)
+	return _c
+}
+
+func (_c *GRPCClient_UnclaimActionTrigger_Call) RunAndReturn(run func(ctx context.Context, in *agentv1.UnclaimActionTriggerRequest, opts ...grpc.CallOption) (*agentv1.UnclaimActionTriggerResponse, error)) *GRPCClient_UnclaimActionTrigger_Call {
 	_c.Call.Return(run)
 	return _c
 }
