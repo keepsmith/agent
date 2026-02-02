@@ -26,18 +26,21 @@ type CloudProvider int32
 
 const (
 	CloudProvider_CLOUD_PROVIDER_UNSPECIFIED CloudProvider = 0
-	CloudProvider_CLOUD_PROVIDER_AWS         CloudProvider = 1
+	CloudProvider_CLOUD_PROVIDER_LOCAL       CloudProvider = 1
+	CloudProvider_CLOUD_PROVIDER_AWS         CloudProvider = 2
 )
 
 // Enum value maps for CloudProvider.
 var (
 	CloudProvider_name = map[int32]string{
 		0: "CLOUD_PROVIDER_UNSPECIFIED",
-		1: "CLOUD_PROVIDER_AWS",
+		1: "CLOUD_PROVIDER_LOCAL",
+		2: "CLOUD_PROVIDER_AWS",
 	}
 	CloudProvider_value = map[string]int32{
 		"CLOUD_PROVIDER_UNSPECIFIED": 0,
-		"CLOUD_PROVIDER_AWS":         1,
+		"CLOUD_PROVIDER_LOCAL":       1,
+		"CLOUD_PROVIDER_AWS":         2,
 	}
 )
 
@@ -127,10 +130,11 @@ const file_agent_v1_shared_proto_rawDesc = "" +
 	"\x15agent/v1/shared.proto\x12\bagent.v1\"z\n" +
 	"\fNodeIdentity\x12>\n" +
 	"\x0ecloud_provider\x18\x01 \x01(\x0e2\x17.agent.v1.CloudProviderR\rcloudProvider\x12*\n" +
-	"\x11cloud_instance_id\x18\x02 \x01(\tR\x0fcloudInstanceId*G\n" +
+	"\x11cloud_instance_id\x18\x02 \x01(\tR\x0fcloudInstanceId*a\n" +
 	"\rCloudProvider\x12\x1e\n" +
-	"\x1aCLOUD_PROVIDER_UNSPECIFIED\x10\x00\x12\x16\n" +
-	"\x12CLOUD_PROVIDER_AWS\x10\x01B\xa3\x01\n" +
+	"\x1aCLOUD_PROVIDER_UNSPECIFIED\x10\x00\x12\x18\n" +
+	"\x14CLOUD_PROVIDER_LOCAL\x10\x01\x12\x16\n" +
+	"\x12CLOUD_PROVIDER_AWS\x10\x02B\xa3\x01\n" +
 	"\fcom.agent.v1B\vSharedProtoP\x01ZEgithub.com/stackforger/agent/internal/generated/grpc/agent/v1;agentv1\xa2\x02\x03AXX\xaa\x02\bAgent.V1\xca\x02\bAgent\\V1\xe2\x02\x14Agent\\V1\\GPBMetadata\xea\x02\tAgent::V1b\x06proto3"
 
 var (

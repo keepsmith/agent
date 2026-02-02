@@ -2,8 +2,11 @@ package openbao
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"io"
 	"log/slog"
+	"net/http"
 	"os"
 
 	"google.golang.org/grpc"
@@ -11,8 +14,10 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/stackforger/agent/internal/cloudproviders/aws"
+	"github.com/stackforger/agent/internal/cloudproviders/local"
 	openbaov1 "github.com/stackforger/agent/internal/generated/grpc/openbao/v1"
 	openbaoaws "github.com/stackforger/agent/internal/stackproviders/openbao/aws"
+	openbaolocal "github.com/stackforger/agent/internal/stackproviders/openbao/local"
 	openbaotypes "github.com/stackforger/agent/internal/stackproviders/openbao/types"
 	"github.com/stackforger/agent/internal/types"
 )
@@ -22,6 +27,8 @@ type Authenticator func(ctx context.Context, role string, mount string) (string,
 
 // Provider is an OpenBao provider.
 type Provider struct {
+	cfg           openbaotypes.Config
+	httpClient    openbaotypes.OpenBaoHTTPClient
 	cloudProvider types.CloudProvider
 	actionHandler types.ActionHandler
 }
@@ -52,8 +59,14 @@ func NewProvider(
 
 	var openBaoCloudProvider openbaotypes.OpenBaoCloudProvider
 	switch cp := cloudProvider.(type) {
+	case *local.Provider:
+		lp, err := openbaolocal.NewProvider(cp, logger)
+		if err != nil {
+			return nil, fmt.Errorf("build local OpenBao provider: %w", err)
+		}
+		openBaoCloudProvider = lp
 	case *aws.Provider:
-		ocp, err := openbaoaws.NewAWSOpenBaoProvider(cp, logger)
+		ocp, err := openbaoaws.NewProvider(cp, logger)
 		if err != nil {
 			return nil, fmt.Errorf("build AWS OpenBao provider: %w", err)
 		}
@@ -76,12 +89,34 @@ func NewProvider(
 	}
 
 	return &Provider{
+		cfg:           cfg,
+		httpClient:    httpClient,
 		actionHandler: actionHandler,
 		cloudProvider: cloudProvider,
 	}, nil
 }
 
-// GetActionHandler returns an ActionHandler.
+// GetActionHandler implements [types.StackProvider].
 func (p *Provider) GetActionHandler() types.ActionHandler {
 	return p.actionHandler
+}
+
+// GetMetrics implements [types.StackProvider].
+func (p *Provider) GetMetrics(ctx context.Context) (map[string]any, error) {
+	req, err := http.NewRequestWithContext(ctx, "GET", p.cfg.ServerAddr+"/v1/sys/health", nil)
+	if err != nil {
+		return nil, fmt.Errorf("new request: %w", err)
+	}
+
+	resp, err := p.httpClient.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("fetch sys/health: %w", err)
+	}
+	defer resp.Body.Close() //nolint:errcheck
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, fmt.Errorf("read body: %w", err)
+	}
+
+	return map[string]any{"health": json.RawMessage(body)}, nil
 }

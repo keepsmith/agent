@@ -15,7 +15,7 @@ import (
 // Provider is an AWS cloud provider.
 type Provider struct {
 	credentialsRetriever CredentialsRetriever
-	actionReceiver       types.ActionReceiver
+	actionConsumer       types.ActionConsumer
 	actionEnqueuer       types.ActionEnqueuer
 	s3Client             S3Client
 	sqsClient            SQSClient
@@ -91,7 +91,7 @@ func NewProvider(
 			ActionsQueueURL: actionsQueueURL,
 			StateBucketName: stateBucketName,
 		},
-		actionReceiver:       NewActionReceiver(sqsClient, actionsQueueURL, logger),
+		actionConsumer:       NewActionConsumer(sqsClient, actionsQueueURL, logger),
 		actionEnqueuer:       NewActionEnqueuer(actionsQueueURL, sqsClient, logger),
 		credentialsRetriever: credentialsRetriever,
 		s3Client:             s3Client,
@@ -115,9 +115,9 @@ func (p *Provider) GetRegion() string {
 	return p.cfg.Region
 }
 
-// GetActionReceiver implements [types.CloudProvider].
-func (p *Provider) GetActionReceiver() types.ActionReceiver {
-	return p.actionReceiver
+// GetActionConsumer implements [types.CloudProvider].
+func (p *Provider) GetActionConsumer() types.ActionConsumer {
+	return p.actionConsumer
 }
 
 // GetActionEnqueuer implements [types.CloudProvider].

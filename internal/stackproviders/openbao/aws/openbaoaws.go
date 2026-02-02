@@ -16,8 +16,8 @@ type Provider struct {
 	logger              *slog.Logger
 }
 
-// NewAWSOpenBaoProvider returns a new *AWSOpenBaoProvider.
-func NewAWSOpenBaoProvider(awsProvider *aws.Provider, logger *slog.Logger) (*Provider, error) {
+// NewProvider returns a new *Provider.
+func NewProvider(awsProvider *aws.Provider, logger *slog.Logger) (*Provider, error) {
 	snapshotsBucketName := os.Getenv("STACKFORGER_AWS_SNAPSHOTS_BUCKET_NAME")
 	if snapshotsBucketName == "" {
 		return nil, fmt.Errorf("missing STACKFORGER_AWS_SNAPSHOTS_BUCKET_NAME")

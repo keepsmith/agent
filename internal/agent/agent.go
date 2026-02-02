@@ -18,7 +18,7 @@ import (
 
 // Agent is a node agent.
 type Agent struct {
-	actionReceiver types.ActionReceiver
+	actionConsumer types.ActionConsumer
 	actionHandler  types.ActionHandler
 	actionEnqueuer types.ActionEnqueuer
 	collector      MetricsCollector
@@ -52,10 +52,10 @@ func New(
 	opts ...Option,
 ) *Agent {
 	a := &Agent{
-		actionReceiver: cloudProvider.GetActionReceiver(),
+		actionConsumer: cloudProvider.GetActionConsumer(),
 		actionHandler:  stackProvider.GetActionHandler(),
 		actionEnqueuer: cloudProvider.GetActionEnqueuer(),
-		collector:      NewCollector(cloudProvider),
+		collector:      NewCollector(cloudProvider, stackProvider),
 		apiClient:      NewAPIClient(grpcClient, cloudProvider, cfg),
 		cfg:            cfg,
 		logger:         logger,
@@ -230,16 +230,16 @@ func (a *Agent) handleActions(ctx context.Context) {
 		}
 	}
 
-	for act, err := range a.actionReceiver.Actions(ctx) {
+	for act, err := range a.actionConsumer.Actions(ctx) {
 		if err != nil {
 			if errors.Is(err, context.Canceled) {
 				break
 			}
-			a.logger.Error("Error receiving action", "err", err)
+			a.logger.Error("Error consuming action", "err", err)
 			continue
 		}
 
-		a.logger.Info("Received action to process", "id", act.ID(), "type", act.Type())
+		a.logger.Info("Consumed action to process", "id", act.ID(), "type", act.Type())
 
 		var nodeCfg types.NodeConfig
 		a.mu.Lock()

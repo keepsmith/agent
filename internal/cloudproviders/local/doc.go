@@ -1,0 +1,3 @@
+// Package local provides a CloudProvider implementation that uses the local file system and other resources. Intended
+// for development and testing purposes.
+package local

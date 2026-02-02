@@ -68,8 +68,8 @@ func TestAgent(t *testing.T) {
 			Once().
 			Return(&agentv1.PostMetricsResponse{}, nil)
 
-		actionReceiver := mocks.NewActionReceiver(t)
-		actionReceiver.EXPECT().Actions(mock.Anything).Return(noopActionsIterator)
+		actionConsumer := mocks.NewActionConsumer(t)
+		actionConsumer.EXPECT().Actions(mock.Anything).Return(noopActionsIterator)
 		actionHandler := mocks.NewActionHandler(t)
 		actionEnqueuer := mocks.NewActionEnqueuer(t)
 
@@ -77,7 +77,7 @@ func TestAgent(t *testing.T) {
 		cloudProvider.EXPECT().Name().Return("aws")
 		cloudProvider.EXPECT().GetInstanceID().Return("i-123")
 		cloudProvider.EXPECT().GetRegion().Return("eu-west-1")
-		cloudProvider.EXPECT().GetActionReceiver().Return(actionReceiver)
+		cloudProvider.EXPECT().GetActionConsumer().Return(actionConsumer)
 		cloudProvider.EXPECT().GetActionEnqueuer().Return(actionEnqueuer)
 
 		stackProvider := mocks.NewStackProvider(t)
@@ -133,8 +133,8 @@ func TestAgent(t *testing.T) {
 		collector.EXPECT().CollectNodeInfo(mock.Anything).Return(agent.NodeInfo{Hostname: "test-host", CloudProvider: "aws"}, nil).Once()
 		collector.EXPECT().CollectMetrics(mock.Anything).Return(agent.Metrics{}, nil)
 
-		actionReceiver := mocks.NewActionReceiver(t)
-		actionReceiver.EXPECT().Actions(mock.Anything).Return(noopActionsIterator)
+		actionConsumer := mocks.NewActionConsumer(t)
+		actionConsumer.EXPECT().Actions(mock.Anything).Return(noopActionsIterator)
 		actionHandler := mocks.NewActionHandler(t)
 		actionEnqueuer := mocks.NewActionEnqueuer(t)
 
@@ -142,7 +142,7 @@ func TestAgent(t *testing.T) {
 		cloudProvider.EXPECT().Name().Return("aws")
 		cloudProvider.EXPECT().GetInstanceID().Return("i-123")
 		cloudProvider.EXPECT().GetRegion().Return("eu-west-1")
-		cloudProvider.EXPECT().GetActionReceiver().Return(actionReceiver)
+		cloudProvider.EXPECT().GetActionConsumer().Return(actionConsumer)
 		cloudProvider.EXPECT().GetActionEnqueuer().Return(actionEnqueuer)
 
 		stackProvider := mocks.NewStackProvider(t)
@@ -194,8 +194,8 @@ func TestAgent(t *testing.T) {
 			PostMetrics(mock.Anything, mock.Anything).
 			Return(&agentv1.PostMetricsResponse{}, nil)
 
-		actionReceiver := mocks.NewActionReceiver(t)
-		actionReceiver.EXPECT().Actions(mock.Anything).Return(noopActionsIterator)
+		actionConsumer := mocks.NewActionConsumer(t)
+		actionConsumer.EXPECT().Actions(mock.Anything).Return(noopActionsIterator)
 		actionHandler := mocks.NewActionHandler(t)
 		actionEnqueuer := mocks.NewActionEnqueuer(t)
 
@@ -203,7 +203,7 @@ func TestAgent(t *testing.T) {
 		cloudProvider.EXPECT().Name().Return("aws")
 		cloudProvider.EXPECT().GetInstanceID().Return("i-123")
 		cloudProvider.EXPECT().GetRegion().Return("eu-west-1")
-		cloudProvider.EXPECT().GetActionReceiver().Return(actionReceiver)
+		cloudProvider.EXPECT().GetActionConsumer().Return(actionConsumer)
 		cloudProvider.EXPECT().GetActionEnqueuer().Return(actionEnqueuer)
 
 		stackProvider := mocks.NewStackProvider(t)
@@ -236,4 +236,4 @@ func TestAgent(t *testing.T) {
 	})
 }
 
-func noopActionsIterator(func(types.ReceivedAction, error) bool) {}
+func noopActionsIterator(func(types.ConsumedAction, error) bool) {}

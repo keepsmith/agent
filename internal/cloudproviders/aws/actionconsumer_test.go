@@ -14,7 +14,7 @@ import (
 	"github.com/stackforger/agent/internal/generated/mocks"
 )
 
-func TestAWSActionReceiver(t *testing.T) {
+func TestAWSActionConsumer(t *testing.T) {
 	queueURL := "https://s3.example.com/queue"
 	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelDebug}))
 
@@ -34,9 +34,9 @@ func TestAWSActionReceiver(t *testing.T) {
 			}),
 		).Once().Return(&sqs.ReceiveMessageOutput{Messages: messages}, nil)
 
-	receiver := aws.NewActionReceiver(sqsClient, queueURL, logger)
+	consumer := aws.NewActionConsumer(sqsClient, queueURL, logger)
 
-	for range receiver.Actions(t.Context()) {
+	for range consumer.Actions(t.Context()) {
 		// Just wait for one message
 		// TODO: add handler assertions later
 		break

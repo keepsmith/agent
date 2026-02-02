@@ -206,11 +206,14 @@ func (c *APIClient) RecordActionOutcome(
 }
 
 func buildCloudProvider(cp string) agentv1.CloudProvider {
-	if cp == "aws" {
+	switch cp {
+	case "local":
+		return agentv1.CloudProvider_CLOUD_PROVIDER_LOCAL
+	case "aws":
 		return agentv1.CloudProvider_CLOUD_PROVIDER_AWS
+	default:
+		return agentv1.CloudProvider_CLOUD_PROVIDER_UNSPECIFIED
 	}
-
-	return agentv1.CloudProvider_CLOUD_PROVIDER_UNSPECIFIED
 }
 
 // RegisterNode fetches the node configuration using the provided API client.

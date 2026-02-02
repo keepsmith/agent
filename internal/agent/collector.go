@@ -2,12 +2,8 @@ package agent
 
 import (
 	"context"
-	"crypto/tls"
-	"encoding/json"
 	"fmt"
-	"io"
 	"net"
-	"net/http"
 	"os"
 	"time"
 
@@ -65,20 +61,19 @@ type MetricsCollector interface {
 // Collector collects metrics.
 type Collector struct {
 	cloudInfoProvider CloudInfoProvider
-	httpClient        *http.Client
+	metricsGetter     MetricsGetter
+}
+
+// MetricsGetter gets metrics, probably for some specific stack.
+type MetricsGetter interface {
+	GetMetrics(ctx context.Context) (map[string]any, error)
 }
 
 // NewCollector returns a new Collector.
-func NewCollector(cloudInfoProvider CloudInfoProvider) *Collector {
+func NewCollector(cloudInfoProvider CloudInfoProvider, metricsGetter MetricsGetter) *Collector {
 	return &Collector{
 		cloudInfoProvider: cloudInfoProvider,
-		httpClient: &http.Client{
-			Timeout: 5 * time.Second,
-			Transport: &http.Transport{
-				// TODO: verify TLS
-				TLSClientConfig: &tls.Config{InsecureSkipVerify: true}, //nolint:gosec // See TODO above
-			},
-		},
+		metricsGetter:     metricsGetter,
 	}
 }
 
@@ -99,7 +94,7 @@ func (c *Collector) CollectNodeInfo(context.Context) (NodeInfo, error) {
 }
 
 // CollectMetrics collects metrics.
-func (c *Collector) CollectMetrics(_ context.Context) (Metrics, error) {
+func (c *Collector) CollectMetrics(ctx context.Context) (Metrics, error) {
 	m := Metrics{
 		Timestamp: time.Now().UTC(),
 	}
@@ -143,22 +138,11 @@ func (c *Collector) CollectMetrics(_ context.Context) (Metrics, error) {
 		m.NetworkBytesRecv = netIO[0].BytesRecv
 	}
 
-	// OpenBao-specific:
-	req, err := http.NewRequest("GET", "https://localhost:8200/v1/sys/health", nil)
+	customMetrics, err := c.metricsGetter.GetMetrics(ctx)
 	if err != nil {
-		return Metrics{}, fmt.Errorf("new request: %w", err)
+		return Metrics{}, fmt.Errorf("get metrics: %w", err)
 	}
-
-	resp, err := c.httpClient.Do(req)
-	if err != nil {
-		return Metrics{}, fmt.Errorf("fetch sys/health: %w", err)
-	}
-	defer resp.Body.Close() //nolint:errcheck
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return Metrics{}, fmt.Errorf("read body: %w", err)
-	}
-	m.CustomMetrics = map[string]any{"health": json.RawMessage(body)}
+	m.CustomMetrics = customMetrics
 
 	return m, nil
 }

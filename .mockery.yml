@@ -22,7 +22,7 @@ packages:
     interfaces:
       ActionEnqueuer:
       ActionHandler:
-      ActionReceiver:
+      ActionConsumer:
       CloudProvider:
       StackProvider:
       GRPCClient:

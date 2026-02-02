@@ -5,6 +5,8 @@
 package mocks
 
 import (
+	"context"
+
 	mock "github.com/stretchr/testify/mock"
 
 	"github.com/stackforger/agent/internal/types"
@@ -79,6 +81,68 @@ func (_c *StackProvider_GetActionHandler_Call) Return(actionHandler types.Action
 }
 
 func (_c *StackProvider_GetActionHandler_Call) RunAndReturn(run func() types.ActionHandler) *StackProvider_GetActionHandler_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetMetrics provides a mock function for the type StackProvider
+func (_mock *StackProvider) GetMetrics(ctx context.Context) (map[string]any, error) {
+	ret := _mock.Called(ctx)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetMetrics")
+	}
+
+	var r0 map[string]any
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context) (map[string]any, error)); ok {
+		return returnFunc(ctx)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context) map[string]any); ok {
+		r0 = returnFunc(ctx)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(map[string]any)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
+		r1 = returnFunc(ctx)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// StackProvider_GetMetrics_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetMetrics'
+type StackProvider_GetMetrics_Call struct {
+	*mock.Call
+}
+
+// GetMetrics is a helper method to define mock.On call
+//   - ctx context.Context
+func (_e *StackProvider_Expecter) GetMetrics(ctx interface{}) *StackProvider_GetMetrics_Call {
+	return &StackProvider_GetMetrics_Call{Call: _e.mock.On("GetMetrics", ctx)}
+}
+
+func (_c *StackProvider_GetMetrics_Call) Run(run func(ctx context.Context)) *StackProvider_GetMetrics_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *StackProvider_GetMetrics_Call) Return(stringToV map[string]any, err error) *StackProvider_GetMetrics_Call {
+	_c.Call.Return(stringToV, err)
+	return _c
+}
+
+func (_c *StackProvider_GetMetrics_Call) RunAndReturn(run func(ctx context.Context) (map[string]any, error)) *StackProvider_GetMetrics_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -14,8 +14,8 @@ import (
 	"github.com/stackforger/agent/internal/types"
 )
 
-// ActionReceiver receives actions from an Amazon SQS queue.
-type ActionReceiver struct {
+// ActionConsumer receives actions from an Amazon SQS queue.
+type ActionConsumer struct {
 	sqsClient SQSClient
 	queueURL  string
 	logger    *slog.Logger
@@ -35,6 +35,7 @@ func (a action) Type() types.ActionType {
 	return types.ActionType(a.msg.Attributes[string(sqstypes.MessageSystemAttributeNameMessageGroupId)])
 }
 
+// Body returns the body of the message.
 func (a action) Body() string {
 	if a.msg.Body == nil {
 		return ""
@@ -42,13 +43,13 @@ func (a action) Body() string {
 	return *a.msg.Body
 }
 
-// NewActionReceiver creates a new AWSActionReceiver.
-func NewActionReceiver(
+// NewActionConsumer creates a new ActionConsumer.
+func NewActionConsumer(
 	sqsClient SQSClient,
 	queueURL string,
 	logger *slog.Logger,
-) *ActionReceiver {
-	return &ActionReceiver{
+) *ActionConsumer {
+	return &ActionConsumer{
 		sqsClient: sqsClient,
 		queueURL:  queueURL,
 		logger:    logger,
@@ -56,10 +57,10 @@ func NewActionReceiver(
 }
 
 // Actions returns an iterator which returns received actions, and any error experienced receiving them.
-func (r *ActionReceiver) Actions(ctx context.Context) iter.Seq2[types.ReceivedAction, error] {
+func (r *ActionConsumer) Actions(ctx context.Context) iter.Seq2[types.ConsumedAction, error] {
 	const backoff = time.Second
 
-	return func(yield func(types.ReceivedAction, error) bool) {
+	return func(yield func(types.ConsumedAction, error) bool) {
 		for {
 			output, err := r.sqsClient.ReceiveMessage(ctx, &sqs.ReceiveMessageInput{
 				QueueUrl:                    aws.String(r.queueURL),
@@ -68,7 +69,7 @@ func (r *ActionReceiver) Actions(ctx context.Context) iter.Seq2[types.ReceivedAc
 				MessageSystemAttributeNames: []sqstypes.MessageSystemAttributeName{sqstypes.MessageSystemAttributeNameMessageGroupId},
 			})
 			if err != nil {
-				if !yield(types.ReceivedAction{}, err) {
+				if !yield(types.ConsumedAction{}, err) {
 					return
 				}
 
@@ -80,7 +81,7 @@ func (r *ActionReceiver) Actions(ctx context.Context) iter.Seq2[types.ReceivedAc
 			for _, msg := range output.Messages {
 				act := action{msg: msg}
 
-				receivedAction := types.ReceivedAction{
+				receivedAction := types.ConsumedAction{
 					Action: act,
 					Done: func(ctx context.Context, done bool) {
 						r.handleDone(ctx, act, done)
@@ -99,7 +100,7 @@ func (r *ActionReceiver) Actions(ctx context.Context) iter.Seq2[types.ReceivedAc
 	}
 }
 
-func (r *ActionReceiver) handleDone(ctx context.Context, action action, done bool) {
+func (r *ActionConsumer) handleDone(ctx context.Context, action action, done bool) {
 	if done {
 		if _, err := r.sqsClient.DeleteMessage(ctx, &sqs.DeleteMessageInput{
 			QueueUrl:      aws.String(r.queueURL),

@@ -48,18 +48,18 @@ type Action interface {
 	Body() string
 }
 
-// ReceivedAction is an action that has been received and is pending running.
-type ReceivedAction struct {
+// ConsumedAction is an action that has been consumed and is pending running.
+type ConsumedAction struct {
 	Action
 
-	// Done provides an interface for the receiver to commit message processing,
+	// Done provides an interface for the consumer to commit message processing,
 	// and must be called after the consumer has processed the message.
 	Done func(ctx context.Context, done bool)
 }
 
-// ActionReceiver receives actions for handling.
-type ActionReceiver interface {
-	Actions(ctx context.Context) iter.Seq2[ReceivedAction, error]
+// ActionConsumer consumes actions for handling.
+type ActionConsumer interface {
+	Actions(ctx context.Context) iter.Seq2[ConsumedAction, error]
 }
 
 // ActionHandler handles actions.
@@ -77,11 +77,12 @@ type CloudProvider interface {
 	Name() string
 	GetInstanceID() string
 	GetRegion() string
-	GetActionReceiver() ActionReceiver
+	GetActionConsumer() ActionConsumer
 	GetActionEnqueuer() ActionEnqueuer
 }
 
 // StackProvider is a stack provider for a particular stack, such as OpenBao.
 type StackProvider interface {
+	GetMetrics(ctx context.Context) (map[string]any, error)
 	GetActionHandler() ActionHandler
 }

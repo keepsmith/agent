@@ -29,17 +29,17 @@ func NewActionEnqueuer(queueURL string, sqsClient SQSClient, logger *slog.Logger
 }
 
 // EnqueueAction enqueues an action in the SQS actions queue.
-func (p *ActionEnqueuer) EnqueueAction(ctx context.Context, actionType types.ActionType, body []byte) error {
-	sendMessageOutput, err := p.sqsClient.SendMessage(ctx, &sqs.SendMessageInput{
+func (e *ActionEnqueuer) EnqueueAction(ctx context.Context, actionType types.ActionType, body []byte) error {
+	sendMessageOutput, err := e.sqsClient.SendMessage(ctx, &sqs.SendMessageInput{
 		MessageBody:    aws.String(string(body)),
-		QueueUrl:       aws.String(p.queueURL),
+		QueueUrl:       aws.String(e.queueURL),
 		MessageGroupId: aws.String(string(actionType)),
 	})
 	if err != nil {
 		return fmt.Errorf("send message: %w", err)
 	}
 
-	p.logger.Info("Enqueued action in SQS", "message_id", *sendMessageOutput.MessageId)
+	e.logger.Info("Enqueued action in SQS", "message_id", *sendMessageOutput.MessageId)
 
 	return nil
 }

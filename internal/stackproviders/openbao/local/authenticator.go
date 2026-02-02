@@ -1,0 +1,16 @@
+package local
+
+import (
+	"context"
+
+	openbaotypes "github.com/stackforger/agent/internal/stackproviders/openbao/types"
+	"github.com/stackforger/agent/internal/types"
+)
+
+// NewInsecureAuthenticator returns a function that authenticates with a local OpenBao server using a hard-coded
+// root token.
+func NewInsecureAuthenticator(string, types.HTTPClient) openbaotypes.Authenticator {
+	return func(context.Context, string, string) (string, error) {
+		return "hunter2", nil
+	}
+}

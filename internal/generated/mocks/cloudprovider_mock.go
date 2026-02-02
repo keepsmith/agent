@@ -37,6 +37,52 @@ func (_m *CloudProvider) EXPECT() *CloudProvider_Expecter {
 	return &CloudProvider_Expecter{mock: &_m.Mock}
 }
 
+// GetActionConsumer provides a mock function for the type CloudProvider
+func (_mock *CloudProvider) GetActionConsumer() types.ActionConsumer {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetActionConsumer")
+	}
+
+	var r0 types.ActionConsumer
+	if returnFunc, ok := ret.Get(0).(func() types.ActionConsumer); ok {
+		r0 = returnFunc()
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(types.ActionConsumer)
+		}
+	}
+	return r0
+}
+
+// CloudProvider_GetActionConsumer_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetActionConsumer'
+type CloudProvider_GetActionConsumer_Call struct {
+	*mock.Call
+}
+
+// GetActionConsumer is a helper method to define mock.On call
+func (_e *CloudProvider_Expecter) GetActionConsumer() *CloudProvider_GetActionConsumer_Call {
+	return &CloudProvider_GetActionConsumer_Call{Call: _e.mock.On("GetActionConsumer")}
+}
+
+func (_c *CloudProvider_GetActionConsumer_Call) Run(run func()) *CloudProvider_GetActionConsumer_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *CloudProvider_GetActionConsumer_Call) Return(actionConsumer types.ActionConsumer) *CloudProvider_GetActionConsumer_Call {
+	_c.Call.Return(actionConsumer)
+	return _c
+}
+
+func (_c *CloudProvider_GetActionConsumer_Call) RunAndReturn(run func() types.ActionConsumer) *CloudProvider_GetActionConsumer_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // GetActionEnqueuer provides a mock function for the type CloudProvider
 func (_mock *CloudProvider) GetActionEnqueuer() types.ActionEnqueuer {
 	ret := _mock.Called()
@@ -79,52 +125,6 @@ func (_c *CloudProvider_GetActionEnqueuer_Call) Return(actionEnqueuer types.Acti
 }
 
 func (_c *CloudProvider_GetActionEnqueuer_Call) RunAndReturn(run func() types.ActionEnqueuer) *CloudProvider_GetActionEnqueuer_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// GetActionReceiver provides a mock function for the type CloudProvider
-func (_mock *CloudProvider) GetActionReceiver() types.ActionReceiver {
-	ret := _mock.Called()
-
-	if len(ret) == 0 {
-		panic("no return value specified for GetActionReceiver")
-	}
-
-	var r0 types.ActionReceiver
-	if returnFunc, ok := ret.Get(0).(func() types.ActionReceiver); ok {
-		r0 = returnFunc()
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(types.ActionReceiver)
-		}
-	}
-	return r0
-}
-
-// CloudProvider_GetActionReceiver_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetActionReceiver'
-type CloudProvider_GetActionReceiver_Call struct {
-	*mock.Call
-}
-
-// GetActionReceiver is a helper method to define mock.On call
-func (_e *CloudProvider_Expecter) GetActionReceiver() *CloudProvider_GetActionReceiver_Call {
-	return &CloudProvider_GetActionReceiver_Call{Call: _e.mock.On("GetActionReceiver")}
-}
-
-func (_c *CloudProvider_GetActionReceiver_Call) Run(run func()) *CloudProvider_GetActionReceiver_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		run()
-	})
-	return _c
-}
-
-func (_c *CloudProvider_GetActionReceiver_Call) Return(actionReceiver types.ActionReceiver) *CloudProvider_GetActionReceiver_Call {
-	_c.Call.Return(actionReceiver)
-	return _c
-}
-
-func (_c *CloudProvider_GetActionReceiver_Call) RunAndReturn(run func() types.ActionReceiver) *CloudProvider_GetActionReceiver_Call {
 	_c.Call.Return(run)
 	return _c
 }
