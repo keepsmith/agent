@@ -1,3 +1,5 @@
+//go:build aws
+
 package aws_test
 
 import (

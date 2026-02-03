@@ -1,3 +1,5 @@
+//go:build openbao
+
 package openbao
 
 import (

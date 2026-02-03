@@ -1,0 +1,26 @@
+//go:build aws && openbao
+
+package openbao
+
+import (
+	"fmt"
+	"log/slog"
+
+	"github.com/stackforger/agent/internal/cloudproviders/aws"
+	openbaoaws "github.com/stackforger/agent/internal/stackproviders/openbao/aws"
+	openbaotypes "github.com/stackforger/agent/internal/stackproviders/openbao/types"
+	"github.com/stackforger/agent/internal/types"
+)
+
+func buildOpenBaoCloudProvider(cp types.CloudProvider, logger *slog.Logger) (openbaotypes.OpenBaoCloudProvider, error) {
+	awsProvider, ok := cp.(*aws.Provider)
+	if !ok {
+		return nil, fmt.Errorf("build OpenBao cloud provider: expected *aws.Provider, got %T", cp)
+	}
+	ocp, err := openbaoaws.NewProvider(awsProvider, logger)
+	if err != nil {
+		return nil, fmt.Errorf("new provider: %w", err)
+	}
+
+	return ocp, nil
+}

@@ -1,3 +1,5 @@
+//go:build openbao
+
 package types
 
 import "github.com/stackforger/agent/internal/types"

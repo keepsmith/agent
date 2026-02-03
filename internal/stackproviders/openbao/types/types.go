@@ -1,3 +1,5 @@
+//go:build openbao
+
 // Package types holds OpenBao-specific types.
 package types
 

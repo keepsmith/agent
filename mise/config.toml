@@ -3,33 +3,31 @@ golangci-lint = '2.7.2'
 mockery = 'latest'
 buf = 'latest'
 
-[vars]
-build_tags = "aws,openbao"
-
 [env]
+_.source = ["{{config_root}}/mise/env.sh"]
 GOTOOLCHAIN = "go1.25.6"
 
 [tasks.build]
 description = "Build"
 dir = "{{config_root}}"
-run = "go build -tags {{vars.build_tags}} ./..."
+run = "go build -tags $BUILD_TAGS ./..."
 alias = "b"
 
 [tasks.test]
 description = "Run tests"
 dir = "{{config_root}}"
-run = "go test -tags {{vars.build_tags}} ./..."
+run = "go test -tags $BUILD_TAGS ./..."
 alias = "t"
 
 [tasks.test_ci]
 description = "Run tests in CI"
 dir = "{{config_root}}"
-run = "go test -tags {{vars.build_tags}} -count 1 -race ./..."
+run = "go test -tags $BUILD_TAGS -count 1 -race ./..."
 
 [tasks.lint]
 description = "Run Go linter"
 dir = "{{config_root}}"
-run = "golangci-lint run --build-tags {{vars.build_tags}}"
+run = "golangci-lint run --build-tags $BUILD_TAGS"
 alias = "l"
 
 [tasks.fmt]

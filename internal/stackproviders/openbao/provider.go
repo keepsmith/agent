@@ -1,3 +1,5 @@
+//go:build openbao
+
 package openbao
 
 import (
@@ -13,11 +15,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/stackforger/agent/internal/cloudproviders/aws"
-	"github.com/stackforger/agent/internal/cloudproviders/local"
 	openbaov1 "github.com/stackforger/agent/internal/generated/grpc/openbao/v1"
-	openbaoaws "github.com/stackforger/agent/internal/stackproviders/openbao/aws"
-	openbaolocal "github.com/stackforger/agent/internal/stackproviders/openbao/local"
 	openbaotypes "github.com/stackforger/agent/internal/stackproviders/openbao/types"
 	"github.com/stackforger/agent/internal/types"
 )
@@ -57,22 +55,9 @@ func NewProvider(
 
 	httpClient := NewOpenBaoHTTPClient(caCertPath)
 
-	var openBaoCloudProvider openbaotypes.OpenBaoCloudProvider
-	switch cp := cloudProvider.(type) {
-	case *local.Provider:
-		lp, err := openbaolocal.NewProvider(cp, logger)
-		if err != nil {
-			return nil, fmt.Errorf("build local OpenBao provider: %w", err)
-		}
-		openBaoCloudProvider = lp
-	case *aws.Provider:
-		ocp, err := openbaoaws.NewProvider(cp, logger)
-		if err != nil {
-			return nil, fmt.Errorf("build AWS OpenBao provider: %w", err)
-		}
-		openBaoCloudProvider = ocp
-	default:
-		return nil, fmt.Errorf("unsupported cloud provider: %s", cp.Name())
+	openBaoCloudProvider, err := buildOpenBaoCloudProvider(cloudProvider, logger)
+	if err != nil {
+		return nil, fmt.Errorf("build OpenBao cloud provider: %w", err)
 	}
 
 	actionHandler, err := NewActionHandler(

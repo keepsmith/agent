@@ -7,6 +7,14 @@ on:
 jobs:
   checks:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        build_tags:
+          - "local,openbao"
+          - "aws,openbao"
+    env:
+      BUILD_TAGS: ${{ matrix.build_tags }}
+    name: checks (${{ matrix.build_tags }})
     steps:
       - name: Checkout
         uses: actions/checkout@v4

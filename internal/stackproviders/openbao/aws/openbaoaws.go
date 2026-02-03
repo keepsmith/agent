@@ -1,3 +1,5 @@
+//go:build aws && openbao
+
 package aws
 
 import (
