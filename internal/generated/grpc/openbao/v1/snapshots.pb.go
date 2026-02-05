@@ -84,6 +84,7 @@ func (x *RegisterSnapshotRequest) GetBytes() int64 {
 
 type RegisterSnapshotResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
+	SnapshotId    string                 `protobuf:"bytes,1,opt,name=snapshot_id,json=snapshotId,proto3" json:"snapshot_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -116,6 +117,13 @@ func (x *RegisterSnapshotResponse) ProtoReflect() protoreflect.Message {
 // Deprecated: Use RegisterSnapshotResponse.ProtoReflect.Descriptor instead.
 func (*RegisterSnapshotResponse) Descriptor() ([]byte, []int) {
 	return file_openbao_v1_snapshots_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *RegisterSnapshotResponse) GetSnapshotId() string {
+	if x != nil {
+		return x.SnapshotId
+	}
+	return ""
 }
 
 type NotifyRestoreCompletedRequest struct {
@@ -215,8 +223,10 @@ const file_openbao_v1_snapshots_proto_rawDesc = "" +
 	"\x17RegisterSnapshotRequest\x12\x19\n" +
 	"\bstack_id\x18\x01 \x01(\tR\astackId\x12\x10\n" +
 	"\x03uri\x18\x02 \x01(\tR\x03uri\x12\x14\n" +
-	"\x05bytes\x18\x03 \x01(\x03R\x05bytes\"\x1a\n" +
-	"\x18RegisterSnapshotResponse\"e\n" +
+	"\x05bytes\x18\x03 \x01(\x03R\x05bytes\";\n" +
+	"\x18RegisterSnapshotResponse\x12\x1f\n" +
+	"\vsnapshot_id\x18\x01 \x01(\tR\n" +
+	"snapshotId\"e\n" +
 	"\x1dNotifyRestoreCompletedRequest\x12.\n" +
 	"\x13snapshot_restore_id\x18\x01 \x01(\tR\x11snapshotRestoreId\x12\x14\n" +
 	"\x05error\x18\x02 \x01(\tR\x05error\" \n" +
