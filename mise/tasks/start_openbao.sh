@@ -1,10 +1,15 @@
 #!/usr/bin/env bash
 #MISE description="Check if go.mod and go.sum are up-to-date"
+#MISE dir="{{config_root}}/support/openbao"
 
 set -euo pipefail
-docker run \
-  --rm \
+
+mkdir -p tmp/data
+
+docker build --no-cache -t openbao-dev .
+docker run --rm -p 8200:8200 \
+  -v "$(pwd)/tmp/data:/openbao/data" \
+  --user "$(id -u):$(id -g)" \
   --name openbao-dev \
-  --network host \
-  --env BAO_DEV_ROOT_TOKEN_ID=hunter2 \
-  openbao/openbao
+  --rm \
+  openbao-dev

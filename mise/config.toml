@@ -2,6 +2,7 @@
 golangci-lint = '2.7.2'
 mockery = 'latest'
 buf = 'latest'
+shellcheck = 'latest'
 
 [env]
 _.source = ["{{config_root}}/mise/env.sh"]

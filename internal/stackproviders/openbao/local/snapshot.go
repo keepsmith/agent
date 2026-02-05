@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	openbaotypes "github.com/stackforger/agent/internal/stackproviders/openbao/types"
@@ -53,14 +54,14 @@ func (s *SnapshotClient) PutSnapshot(_ context.Context, snapshot io.Reader) (ope
 	}
 
 	return openbaotypes.PutSnapshotResult{
-		URI:   fname,
+		URI:   "file://" + fname,
 		Bytes: n,
 	}, nil
 }
 
 // GetSnapshot implements [openbaotypes.SnapshotClient].
-func (s *SnapshotClient) GetSnapshot(_ context.Context, key string) ([]byte, error) {
-	return os.ReadFile(key) //nolint:gosec // Allow dynamic file reading
+func (s *SnapshotClient) GetSnapshot(_ context.Context, uri string) ([]byte, error) {
+	return os.ReadFile(strings.TrimPrefix(uri, "file://"))
 }
 
 // GetMetadata implements [openbaotypes.SnapshotClient].

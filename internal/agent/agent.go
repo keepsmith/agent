@@ -107,7 +107,7 @@ func (a *Agent) Run(ctx context.Context) error {
 			}
 		case <-claimActionTriggerTicker.C:
 			if err := a.claimActionTrigger(ctx); err != nil {
-				a.logger.Error("Failed to claim action trigger: %w", "err", err)
+				a.logger.Error("Failed to claim action trigger", "err", err)
 			}
 		}
 	}

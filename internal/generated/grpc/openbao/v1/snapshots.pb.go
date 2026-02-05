@@ -118,6 +118,94 @@ func (*RegisterSnapshotResponse) Descriptor() ([]byte, []int) {
 	return file_openbao_v1_snapshots_proto_rawDescGZIP(), []int{1}
 }
 
+type NotifyRestoreCompletedRequest struct {
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	SnapshotRestoreId string                 `protobuf:"bytes,1,opt,name=snapshot_restore_id,json=snapshotRestoreId,proto3" json:"snapshot_restore_id,omitempty"`
+	Error             string                 `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *NotifyRestoreCompletedRequest) Reset() {
+	*x = NotifyRestoreCompletedRequest{}
+	mi := &file_openbao_v1_snapshots_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NotifyRestoreCompletedRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NotifyRestoreCompletedRequest) ProtoMessage() {}
+
+func (x *NotifyRestoreCompletedRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_openbao_v1_snapshots_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NotifyRestoreCompletedRequest.ProtoReflect.Descriptor instead.
+func (*NotifyRestoreCompletedRequest) Descriptor() ([]byte, []int) {
+	return file_openbao_v1_snapshots_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *NotifyRestoreCompletedRequest) GetSnapshotRestoreId() string {
+	if x != nil {
+		return x.SnapshotRestoreId
+	}
+	return ""
+}
+
+func (x *NotifyRestoreCompletedRequest) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
+type NotifyRestoreCompletedResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NotifyRestoreCompletedResponse) Reset() {
+	*x = NotifyRestoreCompletedResponse{}
+	mi := &file_openbao_v1_snapshots_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NotifyRestoreCompletedResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NotifyRestoreCompletedResponse) ProtoMessage() {}
+
+func (x *NotifyRestoreCompletedResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_openbao_v1_snapshots_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NotifyRestoreCompletedResponse.ProtoReflect.Descriptor instead.
+func (*NotifyRestoreCompletedResponse) Descriptor() ([]byte, []int) {
+	return file_openbao_v1_snapshots_proto_rawDescGZIP(), []int{3}
+}
+
 var File_openbao_v1_snapshots_proto protoreflect.FileDescriptor
 
 const file_openbao_v1_snapshots_proto_rawDesc = "" +
@@ -128,9 +216,14 @@ const file_openbao_v1_snapshots_proto_rawDesc = "" +
 	"\bstack_id\x18\x01 \x01(\tR\astackId\x12\x10\n" +
 	"\x03uri\x18\x02 \x01(\tR\x03uri\x12\x14\n" +
 	"\x05bytes\x18\x03 \x01(\x03R\x05bytes\"\x1a\n" +
-	"\x18RegisterSnapshotResponse2s\n" +
+	"\x18RegisterSnapshotResponse\"e\n" +
+	"\x1dNotifyRestoreCompletedRequest\x12.\n" +
+	"\x13snapshot_restore_id\x18\x01 \x01(\tR\x11snapshotRestoreId\x12\x14\n" +
+	"\x05error\x18\x02 \x01(\tR\x05error\" \n" +
+	"\x1eNotifyRestoreCompletedResponse2\xe6\x01\n" +
 	"\x10SnapshotsService\x12_\n" +
-	"\x10RegisterSnapshot\x12#.openbao.v1.RegisterSnapshotRequest\x1a$.openbao.v1.RegisterSnapshotResponse\"\x00B\xb4\x01\n" +
+	"\x10RegisterSnapshot\x12#.openbao.v1.RegisterSnapshotRequest\x1a$.openbao.v1.RegisterSnapshotResponse\"\x00\x12q\n" +
+	"\x16NotifyRestoreCompleted\x12).openbao.v1.NotifyRestoreCompletedRequest\x1a*.openbao.v1.NotifyRestoreCompletedResponse\"\x00B\xb4\x01\n" +
 	"\x0ecom.openbao.v1B\x0eSnapshotsProtoP\x01ZIgithub.com/stackforger/agent/internal/generated/grpc/openbao/v1;openbaov1\xa2\x02\x03OXX\xaa\x02\n" +
 	"Openbao.V1\xca\x02\n" +
 	"Openbao\\V1\xe2\x02\x16Openbao\\V1\\GPBMetadata\xea\x02\vOpenbao::V1b\x06proto3"
@@ -147,16 +240,20 @@ func file_openbao_v1_snapshots_proto_rawDescGZIP() []byte {
 	return file_openbao_v1_snapshots_proto_rawDescData
 }
 
-var file_openbao_v1_snapshots_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_openbao_v1_snapshots_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_openbao_v1_snapshots_proto_goTypes = []any{
-	(*RegisterSnapshotRequest)(nil),  // 0: openbao.v1.RegisterSnapshotRequest
-	(*RegisterSnapshotResponse)(nil), // 1: openbao.v1.RegisterSnapshotResponse
+	(*RegisterSnapshotRequest)(nil),        // 0: openbao.v1.RegisterSnapshotRequest
+	(*RegisterSnapshotResponse)(nil),       // 1: openbao.v1.RegisterSnapshotResponse
+	(*NotifyRestoreCompletedRequest)(nil),  // 2: openbao.v1.NotifyRestoreCompletedRequest
+	(*NotifyRestoreCompletedResponse)(nil), // 3: openbao.v1.NotifyRestoreCompletedResponse
 }
 var file_openbao_v1_snapshots_proto_depIdxs = []int32{
 	0, // 0: openbao.v1.SnapshotsService.RegisterSnapshot:input_type -> openbao.v1.RegisterSnapshotRequest
-	1, // 1: openbao.v1.SnapshotsService.RegisterSnapshot:output_type -> openbao.v1.RegisterSnapshotResponse
-	1, // [1:2] is the sub-list for method output_type
-	0, // [0:1] is the sub-list for method input_type
+	2, // 1: openbao.v1.SnapshotsService.NotifyRestoreCompleted:input_type -> openbao.v1.NotifyRestoreCompletedRequest
+	1, // 2: openbao.v1.SnapshotsService.RegisterSnapshot:output_type -> openbao.v1.RegisterSnapshotResponse
+	3, // 3: openbao.v1.SnapshotsService.NotifyRestoreCompleted:output_type -> openbao.v1.NotifyRestoreCompletedResponse
+	2, // [2:4] is the sub-list for method output_type
+	0, // [0:2] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
 	0, // [0:0] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name
@@ -173,7 +270,7 @@ func file_openbao_v1_snapshots_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_openbao_v1_snapshots_proto_rawDesc), len(file_openbao_v1_snapshots_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

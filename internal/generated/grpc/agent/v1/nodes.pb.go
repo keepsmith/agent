@@ -368,7 +368,7 @@ type UnclaimActionTriggerRequest struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	NodeIdentity    *NodeIdentity          `protobuf:"bytes,1,opt,name=node_identity,json=nodeIdentity,proto3" json:"node_identity,omitempty"`
 	ActionTriggerId string                 `protobuf:"bytes,2,opt,name=action_trigger_id,json=actionTriggerId,proto3" json:"action_trigger_id,omitempty"`
-	Error           *string                `protobuf:"bytes,3,opt,name=error,proto3,oneof" json:"error,omitempty"`
+	Error           string                 `protobuf:"bytes,3,opt,name=error,proto3" json:"error,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -418,8 +418,8 @@ func (x *UnclaimActionTriggerRequest) GetActionTriggerId() string {
 }
 
 func (x *UnclaimActionTriggerRequest) GetError() string {
-	if x != nil && x.Error != nil {
-		return *x.Error
+	if x != nil {
+		return x.Error
 	}
 	return ""
 }
@@ -716,12 +716,11 @@ const file_agent_v1_nodes_proto_rawDesc = "" +
 	"\x04body\x18\x03 \x01(\fR\x04body\"t\n" +
 	"\x1aClaimActionTriggerResponse\x12C\n" +
 	"\x0eaction_trigger\x18\x01 \x01(\v2\x17.agent.v1.ActionTriggerH\x00R\ractionTrigger\x88\x01\x01B\x11\n" +
-	"\x0f_action_trigger\"\xab\x01\n" +
+	"\x0f_action_trigger\"\x9c\x01\n" +
 	"\x1bUnclaimActionTriggerRequest\x12;\n" +
 	"\rnode_identity\x18\x01 \x01(\v2\x16.agent.v1.NodeIdentityR\fnodeIdentity\x12*\n" +
-	"\x11action_trigger_id\x18\x02 \x01(\tR\x0factionTriggerId\x12\x19\n" +
-	"\x05error\x18\x03 \x01(\tH\x00R\x05error\x88\x01\x01B\b\n" +
-	"\x06_error\"\x1e\n" +
+	"\x11action_trigger_id\x18\x02 \x01(\tR\x0factionTriggerId\x12\x14\n" +
+	"\x05error\x18\x03 \x01(\tR\x05error\"\x1e\n" +
 	"\x1cUnclaimActionTriggerResponse\"\xd6\x02\n" +
 	"\x1aRecordActionOutcomeRequest\x12\x1b\n" +
 	"\taction_id\x18\x01 \x01(\tR\bactionId\x12\x1f\n" +
@@ -820,7 +819,6 @@ func file_agent_v1_nodes_proto_init() {
 		(*NodeConfig_Openbao)(nil),
 	}
 	file_agent_v1_nodes_proto_msgTypes[4].OneofWrappers = []any{}
-	file_agent_v1_nodes_proto_msgTypes[5].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

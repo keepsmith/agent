@@ -30,7 +30,7 @@ type Authenticator func(ctx context.Context, role string, mount string) (string,
 
 // SnapshotMetadata holds metadata about the current snapshot state.
 type SnapshotMetadata struct {
-	LastSnapshotCreatedAt time.Time `json:"last_snapshot_created_at"`
+	LastScheduledSnapshotCreatedAt time.Time `json:"last_scheduled_snapshot_created_at"`
 }
 
 // ErrSnapshotNotFound is returned if a snapshot is not found.

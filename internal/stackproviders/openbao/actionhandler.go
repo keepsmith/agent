@@ -19,6 +19,11 @@ import (
 	"github.com/stackforger/agent/internal/types"
 )
 
+const (
+	authenticatorRoleClusterOperator  = "cluster-operator"
+	authenticatorMountClusterOperator = "stackforger-internal"
+)
+
 // ActionHandler is an OpenBao action handler.
 type ActionHandler struct {
 	stackID        uuid.UUID
@@ -58,8 +63,8 @@ func (h *ActionHandler) Handle(ctx context.Context, nodeCfg types.NodeConfig, ac
 	h.logger.Info("OpenBao action handler: handle action", "action", act.ID(), "type", act.Type())
 
 	switch act.Type() {
-	case openbaotypes.ActionTypeSnapshotsCreatedScheduled:
-		return h.handleSnapshotsCreateScheduled(ctx, nodeCfg)
+	case openbaotypes.ActionTypeSnapshotsCreate:
+		return h.handleSnapshotsCreate(ctx, act, nodeCfg)
 	case openbaotypes.ActionTypeSnapshotsRestore:
 		return h.handleSnapshotsRestore(ctx, act)
 	default:
@@ -67,36 +72,21 @@ func (h *ActionHandler) Handle(ctx context.Context, nodeCfg types.NodeConfig, ac
 	}
 }
 
-func (h *ActionHandler) handleSnapshotsCreateScheduled(ctx context.Context, nodeCfg types.NodeConfig) (map[string]any, error) {
-	var mdExists bool
-	md, err := h.snapshotClient.GetMetadata(ctx)
-	if err != nil {
-		if !errors.Is(err, openbaotypes.ErrSnapshotNotFound) {
-			return nil, fmt.Errorf("get metadata: %w", err)
-		}
-	} else {
-		mdExists = true
+func (h *ActionHandler) handleSnapshotsCreate(ctx context.Context, act types.Action, nodeCfg types.NodeConfig) (map[string]any, error) {
+	var actBody openbaotypes.ActionSnapshotCreate
+	if err := json.Unmarshal([]byte(act.Body()), &actBody); err != nil {
+		return nil, fmt.Errorf("unmarshal action: %w", err)
 	}
 
-	stackCfg, ok := nodeCfg.StackConfig.(*openbaov1.Config)
-	if !ok || stackCfg == nil {
-		return nil, fmt.Errorf("unexpected stack config type, want *openbaov1.Config got %T", nodeCfg.StackConfig)
-	}
-
-	periodicInterval := time.Second * time.Duration(stackCfg.GetSnapshotConfig().GetPeriodicIntervalSeconds())
-	if periodicInterval == 0 {
-		h.logger.Warn("Periodic snapshot disabled in node config, no-op action")
-		return nil, nil
-	}
-
-	if mdExists {
-		threshold := periodicInterval - time.Minute
-		if time.Since(md.LastSnapshotCreatedAt) < threshold {
+	if actBody.Scheduled {
+		if recentSceheduledSnapshotExists, err := h.recentScheduledSnapshotExists(ctx, nodeCfg); err != nil {
+			return nil, fmt.Errorf("check snapshot exists: %w", err)
+		} else if recentSceheduledSnapshotExists {
 			return nil, fmt.Errorf("snapshot already created within threshold period")
 		}
 	}
 
-	token, err := h.authenticator(ctx, "cluster-operator", "stackforger-internal")
+	token, err := h.authenticator(ctx, authenticatorRoleClusterOperator, authenticatorMountClusterOperator)
 	if err != nil {
 		return nil, fmt.Errorf("authenticate: %w", err)
 	}
@@ -122,8 +112,10 @@ func (h *ActionHandler) handleSnapshotsCreateScheduled(ctx context.Context, node
 		return nil, fmt.Errorf("put snapshot: %w", err)
 	}
 
-	if err = h.snapshotClient.PutMetadata(ctx, openbaotypes.SnapshotMetadata{LastSnapshotCreatedAt: time.Now()}); err != nil {
-		return nil, fmt.Errorf("put metadata: %w", err)
+	if actBody.Scheduled {
+		if err = h.snapshotClient.PutMetadata(ctx, openbaotypes.SnapshotMetadata{LastScheduledSnapshotCreatedAt: time.Now()}); err != nil {
+			return nil, fmt.Errorf("put metadata: %w", err)
+		}
 	}
 
 	if err = h.apiClient.RegisterSnapshot(
@@ -138,24 +130,73 @@ func (h *ActionHandler) handleSnapshotsCreateScheduled(ctx context.Context, node
 	return map[string]any{
 		"uri":            result.URI,
 		"snapshot_bytes": result.Bytes,
+		"scheduled":      actBody.Scheduled,
 	}, nil
 }
 
-func (h *ActionHandler) handleSnapshotsRestore(ctx context.Context, act types.Action) (map[string]any, error) {
+func (h *ActionHandler) recentScheduledSnapshotExists(ctx context.Context, nodeCfg types.NodeConfig) (bool, error) {
+	var mdExists bool
+	md, err := h.snapshotClient.GetMetadata(ctx)
+	if err != nil {
+		if !errors.Is(err, openbaotypes.ErrSnapshotNotFound) {
+			return false, fmt.Errorf("get metadata: %w", err)
+		}
+	} else {
+		mdExists = true
+	}
+
+	stackCfg, ok := nodeCfg.StackConfig.(*openbaov1.Config)
+	if !ok || stackCfg == nil {
+		return false, fmt.Errorf("unexpected stack config type, want *openbaov1.Config got %T", nodeCfg.StackConfig)
+	}
+
+	periodicInterval := time.Second * time.Duration(stackCfg.GetSnapshotConfig().GetPeriodicIntervalSeconds())
+	if periodicInterval == 0 {
+		h.logger.Warn("Periodic snapshot disabled in node config, no-op action")
+		return false, nil
+	}
+
+	if mdExists {
+		threshold := periodicInterval - time.Minute
+		if time.Since(md.LastScheduledSnapshotCreatedAt) < threshold {
+			return true, nil
+		}
+	}
+
+	return false, nil
+}
+
+func (h *ActionHandler) handleSnapshotsRestore(ctx context.Context, act types.Action) (_ map[string]any, err error) {
 	var actBody openbaotypes.ActionSnapshotRestore
-	if err := json.Unmarshal([]byte(act.Body()), &actBody); err != nil {
+	if err = json.Unmarshal([]byte(act.Body()), &actBody); err != nil {
 		return nil, fmt.Errorf("unmarshal action: %w", err)
 	}
 	if actBody.URI == "" {
 		return nil, fmt.Errorf("missing URI")
 	}
 
+	restoreID, err := uuid.Parse(actBody.RestoreID)
+	if err != nil {
+		return nil, fmt.Errorf("parse restore ID: %w", err)
+	}
+
+	defer func() {
+		if notifyErr := h.apiClient.NotifyRestoreCompleted(ctx, restoreID, err); notifyErr != nil {
+			h.logger.Error(
+				"Error notifying API of completed restore",
+				"err", notifyErr,
+				"restore_err", err,
+				"snapshot_restore_id", restoreID.String(),
+			)
+		}
+	}()
+
 	snapshot, err := h.snapshotClient.GetSnapshot(ctx, actBody.URI)
 	if err != nil {
 		return nil, fmt.Errorf("get snapshot: %w", err)
 	}
 
-	token, err := h.authenticator(ctx, "cluster-operator", "stackforger-internal")
+	token, err := h.authenticator(ctx, authenticatorRoleClusterOperator, authenticatorMountClusterOperator)
 	if err != nil {
 		return nil, fmt.Errorf("authenticate: %w", err)
 	}
@@ -183,5 +224,5 @@ func (h *ActionHandler) handleSnapshotsRestore(ctx context.Context, act types.Ac
 
 	h.logger.Info("Restored snapshot successfully", "key", actBody.URI)
 
-	return map[string]any{"uri": actBody.URI}, nil
+	return map[string]any{"snapshot_id": actBody.SnapshotID, "uri": actBody.URI}, nil
 }

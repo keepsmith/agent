@@ -142,10 +142,9 @@ func (c *APIClient) ClaimActionTrigger(ctx context.Context) (types.ActionTrigger
 // UnclaimActionTrigger attempts to unclaim an action trigger using the gRPC
 // client.
 func (c *APIClient) UnclaimActionTrigger(ctx context.Context, actionTriggerID string, triggerErr error) error {
-	var errPtr *string
+	var triggerErrVal string
 	if triggerErr != nil {
-		e := triggerErr.Error()
-		errPtr = &e
+		triggerErrVal = triggerErr.Error()
 	}
 
 	_, err := c.grpcClient.UnclaimActionTrigger(ctx, &agentv1.UnclaimActionTriggerRequest{
@@ -154,7 +153,7 @@ func (c *APIClient) UnclaimActionTrigger(ctx context.Context, actionTriggerID st
 			CloudInstanceId: c.cloudInfoProvider.GetInstanceID(),
 		},
 		ActionTriggerId: actionTriggerID,
-		Error:           errPtr,
+		Error:           triggerErrVal,
 	})
 	if err != nil {
 		return fmt.Errorf("unclaim action trigger: %w", err)

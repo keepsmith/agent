@@ -6,12 +6,19 @@ import "github.com/stackforger/agent/internal/types"
 
 // OpenBao action types
 const (
-	ActionTypeSnapshotsCreatedScheduled types.ActionType = "snapshots-create-scheduled"
-	ActionTypeSnapshotsRestore          types.ActionType = "snapshots-restore"
+	ActionTypeSnapshotsCreate  types.ActionType = "snapshots-create"
+	ActionTypeSnapshotsRestore types.ActionType = "snapshots-restore"
 )
+
+// ActionSnapshotCreate is an action that creates an OpenBao snapshot.
+type ActionSnapshotCreate struct {
+	Scheduled bool `json:"scheduled"`
+}
 
 // ActionSnapshotRestore is an action that restores an OpenBao snapshot with the
 // provided key.
 type ActionSnapshotRestore struct {
-	URI string `json:"uri"`
+	SnapshotID string `json:"snapshot_id"`
+	RestoreID  string `json:"snapshot_restore_id"`
+	URI        string `json:"uri"`
 }

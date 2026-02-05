@@ -36,3 +36,20 @@ func (c *APIClient) RegisterSnapshot(ctx context.Context, stackID uuid.UUID, uri
 
 	return nil
 }
+
+// NotifyRestoreCompleted calls the API to register a completed restore.
+func (c *APIClient) NotifyRestoreCompleted(ctx context.Context, restoreID uuid.UUID, restoreErr error) error {
+	var restoreErrVal string
+	if restoreErr != nil {
+		restoreErrVal = restoreErr.Error()
+	}
+
+	if _, err := c.grpcClient.NotifyRestoreCompleted(ctx, &openbaov1.NotifyRestoreCompletedRequest{
+		SnapshotRestoreId: restoreID.String(),
+		Error:             restoreErrVal,
+	}); err != nil {
+		return fmt.Errorf("make request: %w", err)
+	}
+
+	return nil
+}
