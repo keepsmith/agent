@@ -36,7 +36,6 @@ func NewProvider(awsProvider *aws.Provider, logger *slog.Logger) (*Provider, err
 func (p *Provider) GetAuthenticator(httpClient openbaotypes.OpenBaoHTTPClient, cfg openbaotypes.Config) openbaotypes.Authenticator {
 	return NewSTSAuthenticator(
 		p.awsProvider.GetCredentialsRetriever(),
-		p.awsProvider.GetConfig().Region,
 		cfg.ServerAddr,
 		httpClient,
 	)

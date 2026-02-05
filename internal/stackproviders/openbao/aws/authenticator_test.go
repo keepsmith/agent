@@ -23,7 +23,6 @@ func TestSTSAuthenticator(t *testing.T) {
 	retrieveCredentials := func(context.Context) (awssdk.Credentials, error) {
 		return awssdk.Credentials{}, nil
 	}
-	region := "eu-west-1"
 	addr := "https://localhost:8200"
 
 	httpClient := mocks.NewHTTPClient(t)
@@ -50,7 +49,7 @@ func TestSTSAuthenticator(t *testing.T) {
 			Body:       io.NopCloser(strings.NewReader(`{"auth":{"client_token":"s3cr3t"}}`)),
 		}, nil)
 
-	authenticator := aws.NewSTSAuthenticator(retrieveCredentials, region, addr, httpClient)
+	authenticator := aws.NewSTSAuthenticator(retrieveCredentials, addr, httpClient)
 	token, err := authenticator(t.Context(), "my-role", "auth-mount")
 	require.NoError(t, err)
 	assert.Equal(t, "s3cr3t", token)

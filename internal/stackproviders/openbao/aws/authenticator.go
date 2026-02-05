@@ -23,14 +23,14 @@ import (
 
 // NewSTSAuthenticator returns a function that can be used to authenticate with
 // an OpenBao instance via an IAM instance role.
-func NewSTSAuthenticator(retrieveCredentials aws.CredentialsRetriever, region string, baoAddr string, httpClient types.HTTPClient) openbaotypes.Authenticator {
+func NewSTSAuthenticator(retrieveCredentials aws.CredentialsRetriever, baoAddr string, httpClient types.HTTPClient) openbaotypes.Authenticator {
 	return func(ctx context.Context, role string, mount string) (string, error) {
 		creds, err := retrieveCredentials(ctx)
 		if err != nil {
 			return "", fmt.Errorf("retrieve credentials: %w", err)
 		}
 
-		stsURL := fmt.Sprintf("https://sts.%s.amazonaws.com/", region)
+		stsURL := "https://sts.amazonaws.com/"
 		stsBody := []byte("Action=GetCallerIdentity&Version=2011-06-15")
 		stsReq, err := http.NewRequestWithContext(ctx, http.MethodPost, stsURL, bytes.NewReader(stsBody))
 		if err != nil {
@@ -40,7 +40,7 @@ func NewSTSAuthenticator(retrieveCredentials aws.CredentialsRetriever, region st
 
 		payloadHash := fmt.Sprintf("%x", sha256.Sum256(stsBody))
 		signer := v4.NewSigner()
-		if err = signer.SignHTTP(ctx, creds, stsReq, payloadHash, "sts", region, time.Now()); err != nil {
+		if err = signer.SignHTTP(ctx, creds, stsReq, payloadHash, "sts", "us-east-1", time.Now()); err != nil {
 			return "", fmt.Errorf("sign request: %w", err)
 		}
 
