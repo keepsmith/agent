@@ -85,4 +85,5 @@ type CloudProvider interface {
 type StackProvider interface {
 	GetMetrics(ctx context.Context) (map[string]any, error)
 	GetActionHandler() ActionHandler
+	IsReady(ctx context.Context) (bool, error)
 }

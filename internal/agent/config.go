@@ -12,6 +12,7 @@ type Config struct {
 	SendInterval               time.Duration
 	UpdateNodeConfigInterval   time.Duration
 	PollActionTriggersInterval time.Duration
+	CheckStackReadyInterval    time.Duration
 	AgentVersion               string
 	DryRun                     bool
 }
@@ -21,6 +22,7 @@ const (
 	DefaultSendInterval               = 15 * time.Second
 	DefaultUpdateNodeConfigInterval   = time.Hour
 	DefaultPollActionTriggersInterval = 30 * time.Second
+	DefaultCheckStackReadyInterval    = 3 * time.Second
 	MinBackoff                        = 500 * time.Millisecond
 	MaxBackoff                        = 30 * time.Second
 )

@@ -82,11 +82,13 @@ func TestAgent(t *testing.T) {
 
 		stackProvider := mocks.NewStackProvider(t)
 		stackProvider.EXPECT().GetActionHandler().Return(actionHandler)
+		stackProvider.EXPECT().IsReady(mock.Anything).Return(true, nil)
 
 		cfg := agent.Config{
-			StackID:      uuid.MustParse("7420da0d-5c58-440a-9f02-5d6e383eaea8"),
-			SendInterval: time.Hour,
-			AgentVersion: "test",
+			StackID:                 uuid.MustParse("7420da0d-5c58-440a-9f02-5d6e383eaea8"),
+			SendInterval:            time.Hour,
+			CheckStackReadyInterval: 10 * time.Millisecond,
+			AgentVersion:            "test",
 		}
 
 		ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
@@ -147,11 +149,13 @@ func TestAgent(t *testing.T) {
 
 		stackProvider := mocks.NewStackProvider(t)
 		stackProvider.EXPECT().GetActionHandler().Return(actionHandler)
+		stackProvider.EXPECT().IsReady(mock.Anything).Return(true, nil)
 
 		cfg := agent.Config{
-			StackID:      uuid.MustParse("66199ac9-5367-45ad-92c2-e676ad9af39a"),
-			SendInterval: 50 * time.Millisecond,
-			AgentVersion: "test",
+			StackID:                 uuid.MustParse("66199ac9-5367-45ad-92c2-e676ad9af39a"),
+			SendInterval:            50 * time.Millisecond,
+			CheckStackReadyInterval: 10 * time.Millisecond,
+			AgentVersion:            "test",
 		}
 
 		a := agent.New(grpcClient, cloudProvider, stackProvider, cfg, logger, agent.WithCollector(collector))
@@ -208,11 +212,13 @@ func TestAgent(t *testing.T) {
 
 		stackProvider := mocks.NewStackProvider(t)
 		stackProvider.EXPECT().GetActionHandler().Return(actionHandler)
+		stackProvider.EXPECT().IsReady(mock.Anything).Return(true, nil)
 
 		cfg := agent.Config{
-			StackID:      uuid.MustParse("a24e4c21-987a-48b3-b385-87b2b8f953d7"),
-			SendInterval: time.Hour,
-			AgentVersion: "test",
+			StackID:                 uuid.MustParse("a24e4c21-987a-48b3-b385-87b2b8f953d7"),
+			SendInterval:            time.Hour,
+			CheckStackReadyInterval: 10 * time.Millisecond,
+			AgentVersion:            "test",
 		}
 
 		ctx, cancel := context.WithCancel(t.Context())

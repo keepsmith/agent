@@ -18,6 +18,7 @@ import (
 
 // Agent is a node agent.
 type Agent struct {
+	stackProvider  types.StackProvider
 	actionConsumer types.ActionConsumer
 	actionHandler  types.ActionHandler
 	actionEnqueuer types.ActionEnqueuer
@@ -52,6 +53,7 @@ func New(
 	opts ...Option,
 ) *Agent {
 	a := &Agent{
+		stackProvider:  stackProvider,
 		actionConsumer: cloudProvider.GetActionConsumer(),
 		actionHandler:  stackProvider.GetActionHandler(),
 		actionEnqueuer: cloudProvider.GetActionEnqueuer(),
@@ -76,11 +78,6 @@ func (a *Agent) Run(ctx context.Context) error {
 		return fmt.Errorf("get node config: %w", err)
 	}
 
-	// Spawn actions handler.
-	//
-	// TODO: wait until the StackProvider says that it's ready to consume messages.
-	go a.handleActions(ctx)
-
 	// try to send metrics immediately
 	a.sendMetrics(ctx)
 
@@ -92,6 +89,9 @@ func (a *Agent) Run(ctx context.Context) error {
 
 	claimActionTriggerTicker := time.NewTicker(cmp.Or(a.cfg.PollActionTriggersInterval, DefaultPollActionTriggersInterval))
 	defer registerNodeTicker.Stop()
+
+	checkStackReadyTicker := time.NewTicker(cmp.Or(a.cfg.CheckStackReadyInterval, DefaultCheckStackReadyInterval))
+	defer checkStackReadyTicker.Stop()
 
 	for {
 		select {
@@ -108,6 +108,14 @@ func (a *Agent) Run(ctx context.Context) error {
 		case <-claimActionTriggerTicker.C:
 			if err := a.claimActionTrigger(ctx); err != nil {
 				a.logger.Error("Failed to claim action trigger", "err", err)
+			}
+		case <-checkStackReadyTicker.C:
+			if ready, err := a.stackProvider.IsReady(ctx); err != nil {
+				a.logger.Error("Failed to check stack ready", "err", err)
+			} else if ready {
+				a.logger.Info("Stack is ready. Starting actions consumer")
+				checkStackReadyTicker.Stop()
+				go a.handleActions(ctx)
 			}
 		}
 	}

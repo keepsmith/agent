@@ -86,8 +86,35 @@ func (p *Provider) GetActionHandler() types.ActionHandler {
 	return p.actionHandler
 }
 
+// IsReady implements [types.StackProvider].
+func (p *Provider) IsReady(ctx context.Context) (bool, error) {
+	healthBytes, err := p.getHealthEndpoint(ctx)
+	if err != nil {
+		return false, fmt.Errorf("get health endpoint: %w", err)
+	}
+
+	var healthResp struct {
+		Initialized bool `json:"initialized"`
+		Sealed      bool `json:"sealed"`
+	}
+	if err = json.Unmarshal(healthBytes, &healthResp); err != nil {
+		return false, fmt.Errorf("unmarshal health response: %w", err)
+	}
+
+	return healthResp.Initialized && !healthResp.Sealed, nil
+}
+
 // GetMetrics implements [types.StackProvider].
 func (p *Provider) GetMetrics(ctx context.Context) (map[string]any, error) {
+	healthBytes, err := p.getHealthEndpoint(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("get health endpoint: %w", err)
+	}
+
+	return map[string]any{"health": json.RawMessage(healthBytes)}, nil
+}
+
+func (p *Provider) getHealthEndpoint(ctx context.Context) ([]byte, error) {
 	req, err := http.NewRequestWithContext(ctx, "GET", p.cfg.ServerAddr+"/v1/sys/health", nil)
 	if err != nil {
 		return nil, fmt.Errorf("new request: %w", err)
@@ -103,5 +130,5 @@ func (p *Provider) GetMetrics(ctx context.Context) (map[string]any, error) {
 		return nil, fmt.Errorf("read body: %w", err)
 	}
 
-	return map[string]any{"health": json.RawMessage(body)}, nil
+	return body, nil
 }
