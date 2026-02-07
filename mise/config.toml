@@ -10,7 +10,7 @@ GOTOOLCHAIN = "go1.25.6"
 
 [tasks.build]
 description = "Build"
-dir = "{{config_root}}"
+dir = "{{config_root}}/cmd/agent"
 run = "go build -tags $BUILD_TAGS ./..."
 alias = "b"
 
@@ -37,9 +37,20 @@ dir = "{{config_root}}"
 run = "go tool goimports -w -local github.com/stackforger ."
 alias = "f"
 
+[tasks.generate_proto]
+description = "Generate proto"
+dir = "{{config_root}}"
+run = "buf generate"
+alias = "gp"
+
+[tasks.generate_mocks]
+description = "Generate mocks"
+dir = "{{config_root}}"
+run = "mockery"
+alias = "gm"
+
 [tasks.generate]
 description = "Generate code"
-dir = "{{config_root}}"
-run = "go generate ./..."
 alias = "g"
+depends = ["generate_proto", "generate_mocks"]
 depends_post = ["fmt"]

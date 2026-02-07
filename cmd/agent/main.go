@@ -32,8 +32,7 @@ func main() {
 	}
 }
 
-//go:generate buf generate
-//go:generate mockery
+//go:generate mise run generate
 func run(ctx context.Context) error {
 	apiEndpoint := os.Getenv("STACKFORGER_API_ENDPOINT")
 	tlsNone := envBool("STACKFORGER_API_INSECURE_TLS_NONE")
