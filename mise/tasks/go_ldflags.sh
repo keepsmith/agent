@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+#MISE quiet=true
+# Outputs Go ldflags for stamping build info into the binary.
+# Usage: go build -ldflags "$(mise/tasks/go_ldflags.sh)" ./cmd/...
+
+set -euo pipefail
+
+PKG="github.com/stackforger/agent/internal/buildinfo"
+GIT_SHA=$(git rev-parse --short HEAD)
+GIT_DIRTY=$(test -n "$(git status --porcelain)" && echo "true" || echo "false")
+
+echo "-X ${PKG}.GitSHA=${GIT_SHA} -X ${PKG}.Dirty=${GIT_DIRTY}"

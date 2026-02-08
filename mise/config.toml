@@ -8,12 +8,6 @@ shellcheck = 'latest'
 _.source = ["{{config_root}}/mise/env.sh"]
 GOTOOLCHAIN = "go1.25.6"
 
-[tasks.build]
-description = "Build"
-dir = "{{config_root}}/cmd/agent"
-run = "go build -tags $BUILD_TAGS ./..."
-alias = "b"
-
 [tasks.test]
 description = "Run tests"
 dir = "{{config_root}}"

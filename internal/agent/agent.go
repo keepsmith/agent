@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/stackforger/agent/internal/buildinfo"
 	"github.com/stackforger/agent/internal/types"
 )
 
@@ -70,7 +71,7 @@ func New(
 
 // Run runs the agent until the context terminates.
 func (a *Agent) Run(ctx context.Context) error {
-	a.logger.Info("Starting agent", "stack_id", a.cfg.StackID, "interval", a.cfg.SendInterval)
+	a.logger.Info("Starting agent", "stack_id", a.cfg.StackID, "interval", a.cfg.SendInterval, "version", buildinfo.String())
 
 	// Register the node with the collected node info.
 	// If this fails, it is intentionally a fatal error.

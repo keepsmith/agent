@@ -18,10 +18,9 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/stackforger/agent/internal/agent"
+	"github.com/stackforger/agent/internal/buildinfo"
 	agentv1 "github.com/stackforger/agent/internal/generated/grpc/agent/v1"
 )
-
-var version = "0.0.1-dev"
 
 func main() {
 	ctx := context.Background()
@@ -104,7 +103,7 @@ func run(ctx context.Context) error {
 	cfg := agent.Config{
 		StackID:      stackID,
 		SendInterval: interval,
-		AgentVersion: version,
+		AgentVersion: buildinfo.String(),
 		DryRun:       dryRun,
 	}
 
