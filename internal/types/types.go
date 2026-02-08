@@ -3,6 +3,7 @@ package types
 
 import (
 	"context"
+	"errors"
 	"iter"
 	"net/http"
 
@@ -87,3 +88,24 @@ type StackProvider interface {
 	GetActionHandler() ActionHandler
 	IsReady(ctx context.Context) (bool, error)
 }
+
+// Lease is a lease.
+type Lease struct {
+	ID  string // ID is a string which uniquely identifies the lock. It should not be relied upon for any particular purpose.
+	Key string
+}
+
+// Leaser allows a caller to obtain an exclusive lease on a given key.
+type Leaser interface {
+	Lease(ctx context.Context, key string, owner string) (Lease, error)
+	Release(ctx context.Context, lease Lease) error
+	ForceRelease(ctx context.Context, key string) error
+	IsHeld(ctx context.Context, key string) (string, bool, error)
+}
+
+// ErrLeaseUnavailable is returned when a lease is already held by another owner.
+var ErrLeaseUnavailable = errors.New("lease unavailable")
+
+// ErrLeaseRetriable is returned when a lease failed to be allocated due to a
+// conflict, but may be retried.
+var ErrLeaseRetriable = errors.New("lease retriable")

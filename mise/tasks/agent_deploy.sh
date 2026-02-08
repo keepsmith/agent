@@ -2,7 +2,7 @@
 #MISE description="Deploy the agent to public S3 bucket"
 #USAGE flag "-v --version <version>" default="latest" help="Agent version string"
 #USAGE flag "-b --bucket <bucket>" default="stackforger-downloads-development" help="AWS bucket to upload the agent to"
-#MISE alias="d"
+#MISE alias="da"
 
 set -euo pipefail
 

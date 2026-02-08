@@ -1,0 +1,805 @@
+//go:build aws && openbao
+
+package aws
+
+import (
+	"bytes"
+	"context"
+	_ "embed"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log/slog"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"time"
+
+	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/service/ec2"
+	"github.com/aws/aws-sdk-go-v2/service/secretsmanager"
+	secretsmanagertypes "github.com/aws/aws-sdk-go-v2/service/secretsmanager/types"
+	"github.com/carlmjohnson/requests"
+
+	"github.com/stackforger/agent/internal/types"
+)
+
+// EC2Client is an EC2 client.
+type EC2Client interface {
+	DescribeInstances(ctx context.Context, params *ec2.DescribeInstancesInput, optFns ...func(*ec2.Options)) (*ec2.DescribeInstancesOutput, error)
+}
+
+// SecretsManagerClient is a secrets manager client.
+type SecretsManagerClient interface {
+	DescribeSecret(ctx context.Context, params *secretsmanager.DescribeSecretInput, optFns ...func(*secretsmanager.Options)) (*secretsmanager.DescribeSecretOutput, error)
+	PutSecretValue(ctx context.Context, params *secretsmanager.PutSecretValueInput, optFns ...func(*secretsmanager.Options)) (*secretsmanager.PutSecretValueOutput, error)
+	CreateSecret(ctx context.Context, params *secretsmanager.CreateSecretInput, optFns ...func(*secretsmanager.Options)) (*secretsmanager.CreateSecretOutput, error)
+}
+
+const (
+	openBaoArch                      = "linux_amd64"
+	openBaoBaseURL                   = "https://github.com/openbao/openbao/releases/download"
+	openBaoClusterOperatorPolicyName = "stackforger-cluster-operator"
+	doneFile                         = "/var/lib/bootstrap.done"
+	workDir                          = "/tmp/work"
+	initLockKey                      = "cluster-initializing"
+)
+
+// RootToken is the OpenBao root token.
+type RootToken string
+
+var (
+	//go:embed templates/policy-cluster-operator.hcl
+	policyClusterOperator []byte
+
+	//go:embed templates/openssl.cnf
+	openSSLConfig string
+
+	//go:embed templates/openbao.hcl
+	openBaoConfig string
+
+	//go:embed templates/stackforger-agent.service
+	stackforgerAgentService string
+)
+
+// EC2Bootstrapper bootstraps an EC2 instance with a Stackforger OpenBao installation.
+type EC2Bootstrapper struct {
+	params               EC2BootstrapperParams
+	leaser               types.Leaser
+	ec2Client            EC2Client
+	secretsManagerClient SecretsManagerClient
+	logger               *slog.Logger
+}
+
+// EC2BootstrapperParams are the parameters required to bootstrap an EC2 instance.
+type EC2BootstrapperParams struct {
+	ActionsQueueURL          string `env:"ACTIONS_QUEUE_URL"`
+	AgentURL                 string `env:"AGENT_URL"`
+	APIEndpoint              string `env:"API_ENDPOINT"`
+	APIInsecureTLSNone       bool   `env:"API_INSECURE_TLS_NONE"`
+	APIInsecureTLSSkipVerify bool   `env:"API_INSECURE_TLS_SKIP_VERIFY"`
+	AWSRegion                string `env:"AWS_REGION"`
+	Home                     string `env:"HOME"`
+	KMSSealKeyARN            string `env:"KMS_SEAL_KEY_ARN"`
+	OpenBaoCACertPEM         string `env:"OPENBAO_CA_CERT_PEM"`
+	OpenBaoCAPrivateKeyPEM   string `env:"OPENBAO_CA_PRIVATE_KEY_PEM"`
+	OpenBaoDNSName           string `env:"OPENBAO_DNS_NAME"`
+	OpenBaoInstanceRoleARN   string `env:"OPENBAO_INSTANCE_ROLE_ARN"`
+	OpenBaoRecoveryShares    string `env:"OPENBAO_RECOVERY_SHARES"`
+	OpenBaoRecoveryThreshold string `env:"OPENBAO_RECOVERY_THRESHOLD"`
+	OpenBaoVersion           string `env:"OPENBAO_VERSION"`
+	StackID                  string `env:"STACK_ID"`
+	StackIDShort             string `env:"STACK_ID_SHORT"`
+	SnapshotsBucketName      string `env:"SNAPSHOTS_BUCKET_NAME"`
+	StateBucketName          string `env:"STATE_BUCKET_NAME"`
+
+	// TailscaleInstall installs a Tailscale agent for development purposes only.
+	//
+	// TODO: extract to separate dev build.
+	TailscaleInstall bool   `env:"TAILSCALE_INSTALL" optional:"true"`
+	TailscaleAuthKey string `env:"TAILSCALE_AUTH_KEY" optional:"true"`
+}
+
+// NewEC2Bootstrapper returns a new EC2Bootstrapper.
+func NewEC2Bootstrapper(
+	params EC2BootstrapperParams,
+	leaser types.Leaser,
+	ec2Client EC2Client,
+	secretsManagerClient SecretsManagerClient,
+	logger *slog.Logger,
+) *EC2Bootstrapper {
+	return &EC2Bootstrapper{
+		params:               params,
+		leaser:               leaser,
+		ec2Client:            ec2Client,
+		secretsManagerClient: secretsManagerClient,
+		logger:               logger,
+	}
+}
+
+// Bootstrap bootstraps an EC2 instance.
+func (b *EC2Bootstrapper) Bootstrap(ctx context.Context) (err error) {
+	var done bool
+	if done, err = isDone(); err != nil {
+		return err
+	} else if done {
+		return errors.New("bootstrap file exists")
+	}
+
+	if err = os.MkdirAll(workDir, 0740); err != nil {
+		return fmt.Errorf("make work dir: %w", err)
+	}
+
+	defer func() {
+		os.RemoveAll(workDir) //nolint:errcheck
+
+		if err == nil {
+			if writeErr := os.WriteFile(doneFile, []byte("1"), 0600); writeErr != nil {
+				b.logger.Error("Unable to write bootstrap done file", "err", writeErr)
+			}
+		}
+	}()
+
+	if err = b.installOpenBao(ctx); err != nil {
+		return fmt.Errorf("install OpenBao: %w", err)
+	}
+
+	if b.params.TailscaleInstall {
+		if err = b.installTailscale(ctx); err != nil {
+			return fmt.Errorf("install Tailscale: %w", err)
+		}
+	}
+
+	instanceID, privateIPv4, err := b.fetchEC2Metadata(ctx)
+	if err != nil {
+		return fmt.Errorf("fetch EC2 metadata: %w", err)
+	}
+
+	if err := b.generateOpenBaoCerts(ctx, privateIPv4); err != nil {
+		return fmt.Errorf("generate certs: %w", err)
+	}
+
+	if err := b.startOpenBao(ctx, instanceID, privateIPv4); err != nil {
+		return fmt.Errorf("start OpenBao: %w", err)
+	}
+
+	if err := b.installAgent(ctx, instanceID); err != nil {
+		return fmt.Errorf("install agent: %w", err)
+	}
+
+	if err := b.initCluster(ctx, instanceID); err != nil {
+		return fmt.Errorf("init cluster: %w", err)
+	}
+
+	return nil
+}
+
+func (b *EC2Bootstrapper) installOpenBao(ctx context.Context) error {
+	debFilename := fmt.Sprintf("bao_%s_%s.deb", b.params.OpenBaoVersion, openBaoArch)
+	debURL := fmt.Sprintf("%s/v%s/%s", openBaoBaseURL, b.params.OpenBaoVersion, debFilename)
+
+	cmd := b.buildCmd(ctx,
+		"curl",
+		"--retry", "5",
+		"--retry-delay", "5",
+		"--retry-all-errors",
+		"--fail",
+		"--silent",
+		"--show-error",
+		"--location",
+		"--remote-name",
+		debURL,
+	)
+	if err := b.runCmd(cmd); err != nil {
+		return fmt.Errorf("fetch deb: %w", err)
+	}
+
+	cmd = b.buildCmd(ctx, "dpkg", "-i", debFilename)
+	if err := b.runCmd(cmd); err != nil {
+		return fmt.Errorf("install deb: %w", err)
+	}
+
+	// Stop the service, this may also be possible with policy.rc-d.
+	cmd = b.buildCmd(ctx, "systemctl", "stop", "openbao")
+	if err := b.runCmd(cmd); err != nil {
+		return fmt.Errorf("install deb: %w", err)
+	}
+
+	return nil
+}
+
+func (b *EC2Bootstrapper) installTailscale(ctx context.Context) error {
+	cmd := b.buildCmd(ctx,
+		"sh",
+		"-c",
+		`curl --retry 5 --retry-delay 5 --retry-all-errors --fail --silent --show-error --location "https://tailscale.com/install.sh" | sh`,
+	)
+	if err := b.runCmd(cmd); err != nil {
+		return fmt.Errorf("install: %w", err)
+	}
+
+	cmd = b.buildCmd(ctx,
+		"tailscale",
+		"up",
+		"--auth-key",
+		b.params.TailscaleAuthKey,
+	)
+	if err := b.runCmd(cmd); err != nil {
+		return fmt.Errorf("tailscale up: %w", err)
+	}
+
+	return nil
+}
+
+func (b *EC2Bootstrapper) fetchEC2Metadata(ctx context.Context) (string, string, error) {
+	var metadataToken string
+
+	if err := requests.
+		URL("http://169.254.169.254/latest/api/token").
+		Header("X-aws-ec2-metadata-token-ttl-seconds", "600").
+		Method("PUT").
+		ToString(&metadataToken).
+		Fetch(ctx); err != nil {
+		return "", "", fmt.Errorf("get token: %w", err)
+	}
+
+	var instanceID string
+	if err := requests.
+		URL("http://169.254.169.254/latest/meta-data/instance-id").
+		Header("X-aws-ec2-metadata-token", metadataToken).
+		ToString(&instanceID).
+		Fetch(ctx); err != nil {
+		return "", "", fmt.Errorf("get instance ID: %w", err)
+	} else if instanceID == "" {
+		return "", "", errors.New("empty instance ID")
+	}
+
+	var privateIPv4 string
+	if err := requests.
+		URL("http://169.254.169.254/latest/meta-data/local-ipv4").
+		Header("X-aws-ec2-metadata-token", metadataToken).
+		ToString(&privateIPv4).
+		Fetch(ctx); err != nil {
+		return "", "", fmt.Errorf("get instance ID: %w", err)
+	} else if privateIPv4 == "" {
+		return "", "", errors.New("empty private IPv4")
+	}
+
+	return instanceID, privateIPv4, nil
+}
+
+func (b *EC2Bootstrapper) generateOpenBaoCerts(ctx context.Context, privateIPv4 string) error {
+	if err := os.WriteFile(filepath.Join(workDir, "ca.crt"), []byte(b.params.OpenBaoCACertPEM), 0600); err != nil {
+		return fmt.Errorf("write ca.crt: %w", err)
+	}
+	if err := os.WriteFile(filepath.Join(workDir, "ca.key"), []byte(b.params.OpenBaoCAPrivateKeyPEM), 0600); err != nil {
+		return fmt.Errorf("write ca.crt: %w", err)
+	}
+
+	cmd := b.buildCmd(ctx,
+		"openssl",
+		"genrsa",
+		"-out",
+		"server.key",
+		"4096",
+	)
+	if err := b.runCmd(cmd); err != nil {
+		return fmt.Errorf("generate server.key: %w", err)
+	}
+
+	if err := os.WriteFile(filepath.Join(workDir, "openssl.cnf"), []byte(fmt.Sprintf(openSSLConfig, privateIPv4)), 0600); err != nil {
+		return fmt.Errorf("write openssl.cnf: %w", err)
+	}
+
+	cmd = b.buildCmd(ctx,
+		"openssl",
+		"req",
+		"-new",
+		"-key", "server.key",
+		"-out", "server.csr",
+		"-config", "openssl.cnf",
+	)
+	if err := b.runCmd(cmd); err != nil {
+		return fmt.Errorf("generate server.csr: %w", err)
+	}
+
+	cmd = b.buildCmd(ctx,
+		"openssl",
+		"x509",
+		"-req",
+		"-in", "server.csr",
+		"-CA", "ca.crt",
+		"-CAkey", "ca.key",
+		"-CAcreateserial",
+		"-out", "server.crt",
+		"-days", "825",
+		"-sha256",
+		"-extensions", "v3_req",
+		"-extfile", "openssl.cnf",
+	)
+	if err := b.runCmd(cmd); err != nil {
+		return fmt.Errorf("generate server.crt: %w", err)
+	}
+
+	cmd = b.buildCmd(ctx,
+		"sh",
+		"-c",
+		"cat server.crt ca.crt > bundle.crt",
+	)
+	if err := b.runCmd(cmd); err != nil {
+		return fmt.Errorf("cat bundle.crt: %w", err)
+	}
+
+	installs := []struct {
+		src      string
+		destFile string
+		mode     string
+	}{
+		{
+			src:      "ca.crt",
+			destFile: "ca.crt",
+			mode:     "0644",
+		},
+		{
+			src:      "server.key",
+			destFile: "tls.key",
+			mode:     "0600",
+		},
+		{
+			src:      "bundle.crt",
+			destFile: "tls.crt",
+			mode:     "0644",
+		},
+	}
+	for _, install := range installs {
+		cmd = b.buildCmd(ctx,
+			"install",
+			"-o", "openbao",
+			"-g", "openbao",
+			"-m", install.mode,
+			install.src,
+			filepath.Join("/opt/openbao/tls", install.destFile),
+		)
+		if err := b.runCmd(cmd); err != nil {
+			return fmt.Errorf("install %s: %w", install.src, err)
+		}
+	}
+
+	// Delete CA key for safety, will be removed on cleanup of temp dir anyway.
+	if err := os.RemoveAll(filepath.Join(workDir, "ca.key")); err != nil {
+		return fmt.Errorf("remove CA key: %w", err)
+	}
+
+	return nil
+}
+
+func (b *EC2Bootstrapper) startOpenBao(ctx context.Context, instanceID string, privateIPv4 string) error {
+	if err := os.MkdirAll("/opt/openbao/plugins", 0740); err != nil {
+		return fmt.Errorf("make plugins dir: %w", err)
+	}
+	cmd := b.buildCmd(ctx,
+		"chown",
+		"openbao:openbao",
+		"/opt/openbao/plugins",
+	)
+	if err := b.runCmd(cmd); err != nil {
+		return fmt.Errorf("chown plugins dir: %w", err)
+	}
+
+	vars := map[string]string{
+		"AWS_REGION":       b.params.AWSRegion,
+		"EC2_INSTANCE_ID":  instanceID,
+		"EC2_PRIVATE_IP":   privateIPv4,
+		"KMS_SEAL_KEY_ARN": b.params.KMSSealKeyARN,
+		"OPENBAO_DNS_NAME": b.params.OpenBaoDNSName,
+	}
+	cfgFile := os.Expand(openBaoConfig, func(key string) string {
+		return vars[key]
+	})
+	if err := os.WriteFile(filepath.Join(workDir, "openbao.hcl"), []byte(cfgFile), 0600); err != nil {
+		return fmt.Errorf("write OpenBao config: %w", err)
+	}
+
+	cmd = b.buildCmd(ctx,
+		"install",
+		"-o", "openbao",
+		"-g", "openbao",
+		"-m", "0644",
+		"openbao.hcl",
+		"/etc/openbao/openbao.hcl",
+	)
+	if err := b.runCmd(cmd); err != nil {
+		return fmt.Errorf("install OpenBao config: %w", err)
+	}
+
+	cmd = b.buildCmd(ctx, "systemctl", "enable", "--now", "openbao")
+	if err := b.runCmd(cmd); err != nil {
+		return fmt.Errorf("systemctl start: %w", err)
+	}
+
+	return nil
+}
+
+func (b *EC2Bootstrapper) installAgent(ctx context.Context, instanceID string) error {
+	cmd := b.buildCmd(ctx,
+		"curl",
+		"--retry", "5",
+		"--retry-delay", "5",
+		"--retry-all-errors",
+		"--fail",
+		"--silent",
+		"--show-error",
+		"--location",
+		"--output", "stackforger-agent",
+		b.params.AgentURL,
+	)
+	if err := b.runCmd(cmd); err != nil {
+		return fmt.Errorf("download agent: %w", err)
+	}
+
+	cmd = b.buildCmd(ctx,
+		"install",
+		"-m", "0744",
+		"stackforger-agent",
+		"/usr/local/bin/stackforger-agent",
+	)
+	if err := b.runCmd(cmd); err != nil {
+		return fmt.Errorf("install agent binary: %w", err)
+	}
+
+	vars := map[string]string{
+		"API_ENDPOINT":                 b.params.APIEndpoint,
+		"API_INSECURE_TLS_NONE":        strconv.FormatBool(b.params.APIInsecureTLSNone),
+		"API_INSECURE_TLS_SKIP_VERIFY": strconv.FormatBool(b.params.APIInsecureTLSSkipVerify),
+		"AWS_REGION":                   b.params.AWSRegion,
+		"EC2_INSTANCE_ID":              instanceID,
+		"ACTIONS_QUEUE_URL":            b.params.ActionsQueueURL,
+		"STACKFORGER_CLOUD_REGION":     b.params.AWSRegion,
+		"STACK_ID":                     b.params.StackID,
+		"SNAPSHOTS_BUCKET_NAME":        b.params.SnapshotsBucketName,
+		"STATE_BUCKET_NAME":            b.params.StateBucketName,
+	}
+	cfgFile := os.Expand(stackforgerAgentService, func(key string) string {
+		return vars[key]
+	})
+	if err := os.WriteFile(filepath.Join(workDir, "stackforger-agent.service"), []byte(cfgFile), 0600); err != nil {
+		return fmt.Errorf("write OpenBao config: %w", err)
+	}
+	cmd = b.buildCmd(ctx,
+		"install",
+		"-m", "0644",
+		"stackforger-agent.service",
+		"/etc/systemd/system/",
+	)
+	if err := b.runCmd(cmd); err != nil {
+		return fmt.Errorf("install agent service: %w", err)
+	}
+
+	cmd = b.buildCmd(ctx, "systemctl", "daemon-reload")
+	if err := b.runCmd(cmd); err != nil {
+		return fmt.Errorf("daemon reload: %w", err)
+	}
+
+	cmd = b.buildCmd(ctx, "systemctl", "enable", "--now", "stackforger-agent.service")
+	if err := b.runCmd(cmd); err != nil {
+		return fmt.Errorf("enable agent: %w", err)
+	}
+
+	return nil
+}
+
+type initOpenBaoResponse struct {
+	RootToken    RootToken `json:"root_token"`
+	RecoveryKeys []string  `json:"recovery_keys_b64"`
+}
+
+func (b *EC2Bootstrapper) initCluster(ctx context.Context, instanceID string) error {
+	if err := b.waitForClusterReady(ctx, []int{0, 2}); err != nil {
+		return fmt.Errorf("wait for cluster: %w", err)
+	}
+
+	if initialized, err := b.isClusterInitialized(ctx); err != nil {
+		return fmt.Errorf("check cluster status: %w", err)
+	} else if initialized {
+		b.logger.Info("Cluster is initialized. This node will join via retry_join")
+		return nil
+	}
+
+	owner, isHeld, err := b.leaser.IsHeld(ctx, initLockKey)
+	if err != nil {
+		return fmt.Errorf("is held: %w", err)
+	}
+
+	// Check for a stale owner
+	if isHeld {
+		output, err := b.ec2Client.DescribeInstances(ctx, &ec2.DescribeInstancesInput{InstanceIds: []string{owner}})
+		if err != nil {
+			return fmt.Errorf("describe instances: %w", err)
+		}
+
+		if isInstanceTerminated(output) {
+			b.logger.Warn("Stale lock detected, removing", "owner", owner)
+			if err := b.removeLock(ctx); err != nil {
+				return fmt.Errorf("remove lock: %w", err)
+			}
+			isHeld = false
+		} else {
+			b.logger.Info("Existing lock detected", "owner", owner)
+		}
+	}
+
+	if isHeld {
+		b.logger.Info("Another instance holds the init lock. This instance will join via retry_join")
+		return nil
+	}
+
+	var attempts int
+	var lease types.Lease
+	for {
+		lease, err = b.leaser.Lease(ctx, initLockKey, instanceID)
+		if err != nil {
+			if errors.Is(err, types.ErrLeaseRetriable) && attempts < 3 {
+				attempts++
+				time.Sleep(2 * time.Second)
+				continue
+			}
+			return fmt.Errorf("lease init key: %w", err)
+		}
+
+		break
+	}
+
+	b.logger.Info("Init lock acquired. Initializing cluster...")
+
+	var stdout bytes.Buffer
+	cmd := b.buildBaoCmd(ctx,
+		"operator",
+		"init",
+		"-recovery-shares", fmt.Sprint(b.params.OpenBaoRecoveryShares),
+		"-recovery-threshold", fmt.Sprint(b.params.OpenBaoRecoveryThreshold),
+		"-format", "json",
+	)
+	cmd.Stdout = &stdout
+	if err = cmd.Run(); err != nil {
+		if releaseErr := b.leaser.Release(ctx, lease); releaseErr != nil {
+			b.logger.Error("Error releasing init lock", "err", releaseErr)
+		}
+
+		return fmt.Errorf("init OpenBao: %w", err)
+	}
+
+	var resp initOpenBaoResponse
+	if err := json.Unmarshal(stdout.Bytes(), &resp); err != nil {
+		return fmt.Errorf("unmarshal secrets: %w", err)
+	} else if resp.RootToken == "" || len(resp.RecoveryKeys) == 0 {
+		return errors.New("missing secrets in response")
+	}
+
+	if err := b.storeCredentials(ctx, resp); err != nil {
+		return fmt.Errorf("store credentials: %w", err)
+	}
+
+	// Cluster must be unsealed before configuring authentication.
+	if err := b.waitForClusterReady(ctx, []int{0}); err != nil {
+		return fmt.Errorf("wait for cluster: %w", err)
+	}
+
+	// The root token is used to configure IAM access for Stackforger cluster
+	// operator role, and then discarded.
+	if err := b.configureIAM(ctx, resp.RootToken); err != nil {
+		return fmt.Errorf("configure IAM: %w", err)
+	}
+
+	b.logger.Info("Cluster initialization complete")
+
+	return nil
+}
+
+func (b *EC2Bootstrapper) storeCredentials(ctx context.Context, initResp initOpenBaoResponse) error {
+	secretBytes, err := json.Marshal(initResp)
+	if err != nil {
+		return fmt.Errorf("marshal secret: %w", err)
+	}
+
+	secretName := fmt.Sprintf("openbao-root-credentials-%s", b.params.StackIDShort)
+	b.logger.Info("Storing root credentials in AWS secrets manager", "secret_name", secretName)
+
+	describeSecretOutput, err := b.secretsManagerClient.DescribeSecret(ctx, &secretsmanager.DescribeSecretInput{SecretId: aws.String(secretName)})
+	if err != nil {
+		var notFound *secretsmanagertypes.ResourceNotFoundException
+		if errors.As(err, &notFound) {
+			_, err = b.secretsManagerClient.CreateSecret(ctx, &secretsmanager.CreateSecretInput{
+				Name:         aws.String(secretName),
+				SecretString: aws.String(string(secretBytes)),
+			})
+			if err != nil {
+				return fmt.Errorf("create secret: %w", err)
+			}
+
+			return nil
+		}
+
+		return fmt.Errorf("describe secret: %w", err)
+	}
+
+	_, err = b.secretsManagerClient.PutSecretValue(ctx, &secretsmanager.PutSecretValueInput{
+		SecretId:     describeSecretOutput.ARN,
+		SecretString: aws.String(string(secretBytes)),
+	})
+	if err != nil {
+		return fmt.Errorf("put secret value: %w", err)
+	}
+
+	return nil
+}
+
+func (b *EC2Bootstrapper) configureIAM(ctx context.Context, rootToken RootToken) error {
+	b.logger.Info("Configuring IAM authentication")
+
+	cmd := b.buildBaoCmd(ctx,
+		"auth",
+		"enable",
+		"-path", "stackforger-internal",
+		"aws",
+	)
+	cmd.Env = append(cmd.Env, "BAO_TOKEN="+string(rootToken))
+	if err := b.runCmd(cmd); err != nil {
+		return fmt.Errorf("enable AWS auth: %w", err)
+	}
+
+	cmd = b.buildBaoCmd(ctx,
+		"policy",
+		"write",
+		openBaoClusterOperatorPolicyName,
+		"-",
+	)
+	cmd.Env = append(cmd.Env, "BAO_TOKEN="+string(rootToken))
+	cmd.Stdin = bytes.NewReader(policyClusterOperator)
+	if err := b.runCmd(cmd); err != nil {
+		return fmt.Errorf("write cluster operator policy: %w", err)
+	}
+
+	cmd = b.buildBaoCmd(ctx,
+		"write",
+		"auth/stackforger-internal/role/cluster-operator",
+		"auth_type=iam",
+		"bound_iam_principal_arn="+b.params.OpenBaoInstanceRoleARN,
+		"policies="+openBaoClusterOperatorPolicyName,
+		"token_ttl=5m",
+		"token_max_ttl=15m",
+	)
+	cmd.Env = append(cmd.Env, "BAO_TOKEN="+string(rootToken))
+	if err := b.runCmd(cmd); err != nil {
+		return fmt.Errorf("bind IAM role: %w", err)
+	}
+
+	cmd = b.buildBaoCmd(ctx,
+		"operator",
+		"raft",
+		"autopilot",
+		"set-config",
+		"-cleanup-dead-servers=true",
+		"-min-quorum=3",
+		"-dead-server-last-contact-threshold=60m",
+	)
+	cmd.Env = append(cmd.Env, "BAO_TOKEN="+string(rootToken))
+	if err := b.runCmd(cmd); err != nil {
+		return fmt.Errorf("configure raft autopilot: %w", err)
+	}
+
+	return nil
+}
+
+func (b *EC2Bootstrapper) removeLock(ctx context.Context) error {
+	if err := b.leaser.ForceRelease(ctx, initLockKey); err != nil {
+		return fmt.Errorf("force release %s: %w", initLockKey, err)
+	}
+
+	return nil
+}
+
+func isInstanceTerminated(output *ec2.DescribeInstancesOutput) bool {
+	if len(output.Reservations) == 0 {
+		return true
+	}
+
+	if len(output.Reservations[0].Instances) == 0 {
+		return true
+	}
+
+	if output.Reservations[0].Instances[0].State == nil {
+		return true
+	}
+
+	if output.Reservations[0].Instances[0].State.Name == "terminated" {
+		return true
+	}
+
+	return false
+}
+
+func (b *EC2Bootstrapper) waitForClusterReady(ctx context.Context, acceptableExitCodes []int) error {
+	const maxAttempts = 30
+	for range maxAttempts {
+		cmd := b.buildBaoCmd(ctx, "status", "-format", "json")
+		var exitCode int
+		err := cmd.Run()
+		if cmd.ProcessState == nil {
+			return fmt.Errorf("get OpenBao status: %w", err)
+		}
+		exitCode = cmd.ProcessState.ExitCode()
+		if slices.Contains(acceptableExitCodes, exitCode) {
+			return nil
+		}
+
+		b.logger.Debug("Cluster not ready, will retry", "exit_code", exitCode, "acceptable_exit_codes", acceptableExitCodes)
+		time.Sleep(5 * time.Second)
+	}
+
+	return errors.New("could not connect to OpenBao")
+}
+
+func (b *EC2Bootstrapper) isClusterInitialized(ctx context.Context) (bool, error) {
+	var stdout bytes.Buffer
+	cmd := b.buildBaoCmd(ctx, "status", "-format", "json")
+	cmd.Stdout = &stdout
+	err := cmd.Run()
+	var exitCode int
+	if cmd.ProcessState == nil {
+		return false, fmt.Errorf("get bao status: %w", err)
+	}
+	exitCode = cmd.ProcessState.ExitCode()
+	if exitCode != 0 && exitCode != 2 {
+		return false, fmt.Errorf("get bao status: unexpected exit code %d", exitCode)
+	}
+
+	var status struct {
+		Initialized bool `json:"initialized"`
+	}
+	if err := json.Unmarshal(stdout.Bytes(), &status); err != nil {
+		return false, fmt.Errorf("unmarshal bao status: %w", err)
+	}
+
+	return status.Initialized, nil
+}
+
+func (b *EC2Bootstrapper) buildCmd(ctx context.Context, name string, args ...string) *exec.Cmd {
+	cmd := exec.CommandContext(ctx, name, args...)
+	cmd.Dir = workDir
+	cmd.Env = os.Environ()
+	return cmd
+}
+
+func (b *EC2Bootstrapper) runCmd(cmd *exec.Cmd) error {
+	if output, err := cmd.CombinedOutput(); err != nil {
+		var exitCode *int
+		if cmd.ProcessState != nil {
+			exitCodeVal := cmd.ProcessState.ExitCode()
+			exitCode = &exitCodeVal
+		}
+		b.logger.Error("Command failed", "name", cmd.Path, "args", cmd.Args, "exit_code", exitCode, "output", string(output))
+		return fmt.Errorf("run command: %w", err)
+	}
+
+	return nil
+}
+
+func (b *EC2Bootstrapper) buildBaoCmd(ctx context.Context, args ...string) *exec.Cmd {
+	cmd := b.buildCmd(ctx, "bao", args...)
+	cmd.Env = append(cmd.Env, "BAO_ADDR=https://127.0.0.1:8200")
+	cmd.Env = append(cmd.Env, "BAO_CACERT=/opt/openbao/tls/ca.crt")
+	return cmd
+}
+
+func isDone() (bool, error) {
+	if _, err := os.Stat(doneFile); err != nil {
+		if os.IsNotExist(err) {
+			return false, nil
+		}
+		return false, fmt.Errorf("stat file: %w", err)
+	}
+
+	return true, nil
+}

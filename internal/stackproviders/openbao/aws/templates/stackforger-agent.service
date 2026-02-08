@@ -1,0 +1,26 @@
+[Unit]
+Description=Stackforger Agent
+After=network.target
+
+[Service]
+Type=simple
+Environment="AWS_REGION=${AWS_REGION}"
+Environment="STACKFORGER_STACK_ID=${STACK_ID}"
+Environment="STACKFORGER_API_ENDPOINT=${API_ENDPOINT}"
+Environment="STACKFORGER_API_INSECURE_TLS_NONE=${API_INSECURE_TLS_NONE}"
+Environment="STACKFORGER_API_INSECURE_TLS_SKIP_VERIFY=${API_INSECURE_TLS_SKIP_VERIFY}"
+Environment="STACKFORGER_CLOUD_PROVIDER=aws"
+Environment="STACKFORGER_CLOUD_REGION=${AWS_REGION}"
+Environment="STACKFORGER_AWS_ACTIONS_QUEUE_URL=${ACTIONS_QUEUE_URL}"
+Environment="STACKFORGER_AWS_EC2_INSTANCE_ID=${EC2_INSTANCE_ID}"
+Environment="STACKFORGER_AWS_SNAPSHOTS_BUCKET_NAME=${SNAPSHOTS_BUCKET_NAME}"
+Environment="STACKFORGER_AWS_STATE_BUCKET_NAME=${STATE_BUCKET_NAME}"
+Environment="BAO_ADDR=https://127.0.0.1:8200"
+Environment="BAO_CACERT=/opt/openbao/tls/ca.crt"
+
+ExecStart=/usr/local/bin/stackforger-agent
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
