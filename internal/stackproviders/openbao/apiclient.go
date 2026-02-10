@@ -25,11 +25,10 @@ func NewAPIClient(grpcClient openbaotypes.GRPCClient, logger *slog.Logger) *APIC
 }
 
 // RegisterSnapshot calls the API to register a newly-created snapshot.
-func (c *APIClient) RegisterSnapshot(ctx context.Context, stackID uuid.UUID, uri string, bytes int64) error {
+func (c *APIClient) RegisterSnapshot(ctx context.Context, uri string, bytes int64) error {
 	if _, err := c.grpcClient.RegisterSnapshot(ctx, &openbaov1.RegisterSnapshotRequest{
-		StackId: stackID.String(),
-		Uri:     uri,
-		Bytes:   bytes,
+		Uri:   uri,
+		Bytes: bytes,
 	}); err != nil {
 		return fmt.Errorf("make request: %w", err)
 	}

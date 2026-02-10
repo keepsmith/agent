@@ -211,7 +211,6 @@ func (*NodeConfig_Openbao) isNodeConfig_StackConfig() {}
 type ClaimActionTriggerRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	NodeIdentity  *NodeIdentity          `protobuf:"bytes,1,opt,name=node_identity,json=nodeIdentity,proto3" json:"node_identity,omitempty"`
-	StackId       string                 `protobuf:"bytes,2,opt,name=stack_id,json=stackId,proto3" json:"stack_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -251,13 +250,6 @@ func (x *ClaimActionTriggerRequest) GetNodeIdentity() *NodeIdentity {
 		return x.NodeIdentity
 	}
 	return nil
-}
-
-func (x *ClaimActionTriggerRequest) GetStackId() string {
-	if x != nil {
-		return x.StackId
-	}
-	return ""
 }
 
 type ActionTrigger struct {
@@ -464,12 +456,11 @@ type RecordActionOutcomeRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ActionId      string                 `protobuf:"bytes,1,opt,name=action_id,json=actionId,proto3" json:"action_id,omitempty"`
 	ActionType    string                 `protobuf:"bytes,2,opt,name=action_type,json=actionType,proto3" json:"action_type,omitempty"` // stack-specific
-	StackId       string                 `protobuf:"bytes,3,opt,name=stack_id,json=stackId,proto3" json:"stack_id,omitempty"`
-	Outcome       ActionOutcome          `protobuf:"varint,4,opt,name=outcome,proto3,enum=agent.v1.ActionOutcome" json:"outcome,omitempty"`
-	LabelsJson    string                 `protobuf:"bytes,5,opt,name=labels_json,json=labelsJson,proto3" json:"labels_json,omitempty"`
-	Error         string                 `protobuf:"bytes,6,opt,name=error,proto3" json:"error,omitempty"`
-	NodeIdentity  *NodeIdentity          `protobuf:"bytes,7,opt,name=node_identity,json=nodeIdentity,proto3" json:"node_identity,omitempty"`
-	Timestamp     *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=timestamp,proto3" json:"timestamp,omitempty"`
+	Outcome       ActionOutcome          `protobuf:"varint,3,opt,name=outcome,proto3,enum=agent.v1.ActionOutcome" json:"outcome,omitempty"`
+	LabelsJson    string                 `protobuf:"bytes,4,opt,name=labels_json,json=labelsJson,proto3" json:"labels_json,omitempty"`
+	Error         string                 `protobuf:"bytes,5,opt,name=error,proto3" json:"error,omitempty"`
+	NodeIdentity  *NodeIdentity          `protobuf:"bytes,6,opt,name=node_identity,json=nodeIdentity,proto3" json:"node_identity,omitempty"`
+	Timestamp     *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=timestamp,proto3" json:"timestamp,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -514,13 +505,6 @@ func (x *RecordActionOutcomeRequest) GetActionId() string {
 func (x *RecordActionOutcomeRequest) GetActionType() string {
 	if x != nil {
 		return x.ActionType
-	}
-	return ""
-}
-
-func (x *RecordActionOutcomeRequest) GetStackId() string {
-	if x != nil {
-		return x.StackId
 	}
 	return ""
 }
@@ -598,8 +582,7 @@ func (*RecordActionOutcomeResponse) Descriptor() ([]byte, []int) {
 
 type RegisterNodeRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	StackId       string                 `protobuf:"bytes,1,opt,name=stack_id,json=stackId,proto3" json:"stack_id,omitempty"`
-	Node          *Node                  `protobuf:"bytes,2,opt,name=node,proto3" json:"node,omitempty"`
+	Node          *Node                  `protobuf:"bytes,1,opt,name=node,proto3" json:"node,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -632,13 +615,6 @@ func (x *RegisterNodeRequest) ProtoReflect() protoreflect.Message {
 // Deprecated: Use RegisterNodeRequest.ProtoReflect.Descriptor instead.
 func (*RegisterNodeRequest) Descriptor() ([]byte, []int) {
 	return file_agent_v1_nodes_proto_rawDescGZIP(), []int{9}
-}
-
-func (x *RegisterNodeRequest) GetStackId() string {
-	if x != nil {
-		return x.StackId
-	}
-	return ""
 }
 
 func (x *RegisterNodeRequest) GetNode() *Node {
@@ -705,10 +681,9 @@ const file_agent_v1_nodes_proto_rawDesc = "" +
 	"\n" +
 	"NodeConfig\x12.\n" +
 	"\aopenbao\x18\x01 \x01(\v2\x12.openbao.v1.ConfigH\x00R\aopenbaoB\x0e\n" +
-	"\fstack_config\"s\n" +
+	"\fstack_config\"X\n" +
 	"\x19ClaimActionTriggerRequest\x12;\n" +
-	"\rnode_identity\x18\x01 \x01(\v2\x16.agent.v1.NodeIdentityR\fnodeIdentity\x12\x19\n" +
-	"\bstack_id\x18\x02 \x01(\tR\astackId\"T\n" +
+	"\rnode_identity\x18\x01 \x01(\v2\x16.agent.v1.NodeIdentityR\fnodeIdentity\"T\n" +
 	"\rActionTrigger\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1f\n" +
 	"\vaction_type\x18\x02 \x01(\tR\n" +
@@ -721,22 +696,20 @@ const file_agent_v1_nodes_proto_rawDesc = "" +
 	"\rnode_identity\x18\x01 \x01(\v2\x16.agent.v1.NodeIdentityR\fnodeIdentity\x12*\n" +
 	"\x11action_trigger_id\x18\x02 \x01(\tR\x0factionTriggerId\x12\x14\n" +
 	"\x05error\x18\x03 \x01(\tR\x05error\"\x1e\n" +
-	"\x1cUnclaimActionTriggerResponse\"\xd6\x02\n" +
+	"\x1cUnclaimActionTriggerResponse\"\xbb\x02\n" +
 	"\x1aRecordActionOutcomeRequest\x12\x1b\n" +
 	"\taction_id\x18\x01 \x01(\tR\bactionId\x12\x1f\n" +
 	"\vaction_type\x18\x02 \x01(\tR\n" +
-	"actionType\x12\x19\n" +
-	"\bstack_id\x18\x03 \x01(\tR\astackId\x121\n" +
-	"\aoutcome\x18\x04 \x01(\x0e2\x17.agent.v1.ActionOutcomeR\aoutcome\x12\x1f\n" +
-	"\vlabels_json\x18\x05 \x01(\tR\n" +
+	"actionType\x121\n" +
+	"\aoutcome\x18\x03 \x01(\x0e2\x17.agent.v1.ActionOutcomeR\aoutcome\x12\x1f\n" +
+	"\vlabels_json\x18\x04 \x01(\tR\n" +
 	"labelsJson\x12\x14\n" +
-	"\x05error\x18\x06 \x01(\tR\x05error\x12;\n" +
-	"\rnode_identity\x18\a \x01(\v2\x16.agent.v1.NodeIdentityR\fnodeIdentity\x128\n" +
-	"\ttimestamp\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\ttimestamp\"\x1d\n" +
-	"\x1bRecordActionOutcomeResponse\"T\n" +
-	"\x13RegisterNodeRequest\x12\x19\n" +
-	"\bstack_id\x18\x01 \x01(\tR\astackId\x12\"\n" +
-	"\x04node\x18\x02 \x01(\v2\x0e.agent.v1.NodeR\x04node\"M\n" +
+	"\x05error\x18\x05 \x01(\tR\x05error\x12;\n" +
+	"\rnode_identity\x18\x06 \x01(\v2\x16.agent.v1.NodeIdentityR\fnodeIdentity\x128\n" +
+	"\ttimestamp\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\ttimestamp\"\x1d\n" +
+	"\x1bRecordActionOutcomeResponse\"9\n" +
+	"\x13RegisterNodeRequest\x12\"\n" +
+	"\x04node\x18\x01 \x01(\v2\x0e.agent.v1.NodeR\x04node\"M\n" +
 	"\x14RegisterNodeResponse\x125\n" +
 	"\vnode_config\x18\x01 \x01(\v2\x14.agent.v1.NodeConfigR\n" +
 	"nodeConfig*f\n" +

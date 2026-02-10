@@ -120,7 +120,6 @@ func (h *ActionHandler) handleSnapshotsCreate(ctx context.Context, act types.Act
 
 	if err = h.apiClient.RegisterSnapshot(
 		ctx,
-		h.stackID,
 		result.URI,
 		result.Bytes,
 	); err != nil {

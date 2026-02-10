@@ -24,9 +24,8 @@ const (
 
 type RegisterSnapshotRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	StackId       string                 `protobuf:"bytes,1,opt,name=stack_id,json=stackId,proto3" json:"stack_id,omitempty"`
-	Uri           string                 `protobuf:"bytes,2,opt,name=uri,proto3" json:"uri,omitempty"`
-	Bytes         int64                  `protobuf:"varint,3,opt,name=bytes,proto3" json:"bytes,omitempty"`
+	Uri           string                 `protobuf:"bytes,1,opt,name=uri,proto3" json:"uri,omitempty"`
+	Bytes         int64                  `protobuf:"varint,2,opt,name=bytes,proto3" json:"bytes,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -59,13 +58,6 @@ func (x *RegisterSnapshotRequest) ProtoReflect() protoreflect.Message {
 // Deprecated: Use RegisterSnapshotRequest.ProtoReflect.Descriptor instead.
 func (*RegisterSnapshotRequest) Descriptor() ([]byte, []int) {
 	return file_openbao_v1_snapshots_proto_rawDescGZIP(), []int{0}
-}
-
-func (x *RegisterSnapshotRequest) GetStackId() string {
-	if x != nil {
-		return x.StackId
-	}
-	return ""
 }
 
 func (x *RegisterSnapshotRequest) GetUri() string {
@@ -219,11 +211,10 @@ var File_openbao_v1_snapshots_proto protoreflect.FileDescriptor
 const file_openbao_v1_snapshots_proto_rawDesc = "" +
 	"\n" +
 	"\x1aopenbao/v1/snapshots.proto\x12\n" +
-	"openbao.v1\"\\\n" +
-	"\x17RegisterSnapshotRequest\x12\x19\n" +
-	"\bstack_id\x18\x01 \x01(\tR\astackId\x12\x10\n" +
-	"\x03uri\x18\x02 \x01(\tR\x03uri\x12\x14\n" +
-	"\x05bytes\x18\x03 \x01(\x03R\x05bytes\";\n" +
+	"openbao.v1\"A\n" +
+	"\x17RegisterSnapshotRequest\x12\x10\n" +
+	"\x03uri\x18\x01 \x01(\tR\x03uri\x12\x14\n" +
+	"\x05bytes\x18\x02 \x01(\x03R\x05bytes\";\n" +
 	"\x18RegisterSnapshotResponse\x12\x1f\n" +
 	"\vsnapshot_id\x18\x01 \x01(\tR\n" +
 	"snapshotId\"e\n" +

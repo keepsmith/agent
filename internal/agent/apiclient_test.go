@@ -57,7 +57,6 @@ func TestClientPostMetrics(t *testing.T) {
 				},
 			},
 			wantReq: &agentv1.PostMetricsRequest{
-				StackId:      "47b4a6bb-0897-4fe9-9b4b-982ecb40ff1d",
 				AgentVersion: "1.0.0",
 				NodeIdentity: &agentv1.NodeIdentity{
 					CloudProvider:   agentv1.CloudProvider_CLOUD_PROVIDER_AWS,
@@ -131,7 +130,6 @@ func TestClientRecordActionOutcome(t *testing.T) {
 			actionType: "backup",
 			labels:     map[string]any{"foo": "bar"},
 			wantReq: &agentv1.RecordActionOutcomeRequest{
-				StackId:    stackID.String(),
 				ActionId:   "123",
 				ActionType: "backup",
 				Outcome:    agentv1.ActionOutcome_ACTION_OUTCOME_SUCCESS,
@@ -198,7 +196,6 @@ func TestClientRegisterNode(t *testing.T) {
 				CloudRegion:     "eu-west-1",
 			},
 			wantReq: &agentv1.RegisterNodeRequest{
-				StackId: stackID.String(),
 				Node: &agentv1.Node{
 					NodeIdentity: &agentv1.NodeIdentity{
 						CloudProvider:   agentv1.CloudProvider_CLOUD_PROVIDER_AWS,

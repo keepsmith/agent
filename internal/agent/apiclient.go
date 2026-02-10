@@ -64,7 +64,6 @@ func (c *APIClient) buildRequest(payload MetricsPayload) (*agentv1.PostMetricsRe
 	}
 
 	return &agentv1.PostMetricsRequest{
-		StackId:      payload.StackID,
 		AgentVersion: payload.AgentVersion,
 		NodeIdentity: &agentv1.NodeIdentity{
 			CloudProvider:   buildCloudProvider(c.cloudInfoProvider.Name()),
@@ -123,7 +122,6 @@ func (c *APIClient) ClaimActionTrigger(ctx context.Context) (types.ActionTrigger
 			CloudProvider:   buildCloudProvider(c.cloudInfoProvider.Name()),
 			CloudInstanceId: c.cloudInfoProvider.GetInstanceID(),
 		},
-		StackId: c.cfg.StackID.String(),
 	})
 	if err != nil {
 		return types.ActionTrigger{}, false, fmt.Errorf("claim action trigger: %w", err)
@@ -191,7 +189,6 @@ func (c *APIClient) RecordActionOutcome(
 			},
 			ActionId:   actionID,
 			ActionType: string(actionType),
-			StackId:    c.cfg.StackID.String(),
 			Outcome:    outcome,
 			LabelsJson: string(labelsJSON),
 			Error:      errString,
@@ -220,7 +217,6 @@ func (c *APIClient) RegisterNode(ctx context.Context, nodeInfo NodeInfo) (types.
 	resp, err := c.grpcClient.RegisterNode(
 		ctx,
 		&agentv1.RegisterNodeRequest{
-			StackId: c.cfg.StackID.String(),
 			Node: &agentv1.Node{
 				NodeIdentity: &agentv1.NodeIdentity{
 					CloudProvider:   buildCloudProvider(c.cloudInfoProvider.Name()),

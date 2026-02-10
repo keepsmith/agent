@@ -209,10 +209,9 @@ func (x *Metrics) GetTimestamp() *timestamppb.Timestamp {
 
 type PostMetricsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	StackId       string                 `protobuf:"bytes,1,opt,name=stack_id,json=stackId,proto3" json:"stack_id,omitempty"`
-	AgentVersion  string                 `protobuf:"bytes,2,opt,name=agent_version,json=agentVersion,proto3" json:"agent_version,omitempty"`
-	NodeIdentity  *NodeIdentity          `protobuf:"bytes,3,opt,name=node_identity,json=nodeIdentity,proto3" json:"node_identity,omitempty"`
-	Metrics       []*Metrics             `protobuf:"bytes,5,rep,name=metrics,proto3" json:"metrics,omitempty"`
+	AgentVersion  string                 `protobuf:"bytes,1,opt,name=agent_version,json=agentVersion,proto3" json:"agent_version,omitempty"`
+	NodeIdentity  *NodeIdentity          `protobuf:"bytes,2,opt,name=node_identity,json=nodeIdentity,proto3" json:"node_identity,omitempty"`
+	Metrics       []*Metrics             `protobuf:"bytes,3,rep,name=metrics,proto3" json:"metrics,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -245,13 +244,6 @@ func (x *PostMetricsRequest) ProtoReflect() protoreflect.Message {
 // Deprecated: Use PostMetricsRequest.ProtoReflect.Descriptor instead.
 func (*PostMetricsRequest) Descriptor() ([]byte, []int) {
 	return file_agent_v1_metrics_proto_rawDescGZIP(), []int{2}
-}
-
-func (x *PostMetricsRequest) GetStackId() string {
-	if x != nil {
-		return x.StackId
-	}
-	return ""
 }
 
 func (x *PostMetricsRequest) GetAgentVersion() string {
@@ -335,12 +327,11 @@ const file_agent_v1_metrics_proto_rawDesc = "" +
 	"\x16network_bytes_received\x18\t \x01(\x04R\x14networkBytesReceived\x12.\n" +
 	"\x13custom_metrics_json\x18\n" +
 	" \x01(\tR\x11customMetricsJson\x128\n" +
-	"\ttimestamp\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\ttimestamp\"\xbe\x01\n" +
-	"\x12PostMetricsRequest\x12\x19\n" +
-	"\bstack_id\x18\x01 \x01(\tR\astackId\x12#\n" +
-	"\ragent_version\x18\x02 \x01(\tR\fagentVersion\x12;\n" +
-	"\rnode_identity\x18\x03 \x01(\v2\x16.agent.v1.NodeIdentityR\fnodeIdentity\x12+\n" +
-	"\ametrics\x18\x05 \x03(\v2\x11.agent.v1.MetricsR\ametrics\"\x15\n" +
+	"\ttimestamp\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\ttimestamp\"\xa3\x01\n" +
+	"\x12PostMetricsRequest\x12#\n" +
+	"\ragent_version\x18\x01 \x01(\tR\fagentVersion\x12;\n" +
+	"\rnode_identity\x18\x02 \x01(\v2\x16.agent.v1.NodeIdentityR\fnodeIdentity\x12+\n" +
+	"\ametrics\x18\x03 \x03(\v2\x11.agent.v1.MetricsR\ametrics\"\x15\n" +
 	"\x13PostMetricsResponse2^\n" +
 	"\x0eMetricsService\x12L\n" +
 	"\vPostMetrics\x12\x1c.agent.v1.PostMetricsRequest\x1a\x1d.agent.v1.PostMetricsResponse\"\x00B\xa4\x01\n" +

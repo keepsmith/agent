@@ -40,7 +40,6 @@ func TestAgent(t *testing.T) {
 		grpcClient.
 			EXPECT().
 			RegisterNode(mock.Anything, &agentv1.RegisterNodeRequest{
-				StackId: "7420da0d-5c58-440a-9f02-5d6e383eaea8",
 				Node: &agentv1.Node{
 					Hostname: "test-host",
 					NodeIdentity: &agentv1.NodeIdentity{
