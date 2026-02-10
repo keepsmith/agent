@@ -4,6 +4,7 @@ package main
 import (
 	"context"
 	"crypto/tls"
+	"crypto/x509"
 	"fmt"
 	"log/slog"
 	"os"
@@ -34,8 +35,10 @@ func main() {
 //go:generate mise run generate
 func run(ctx context.Context) error {
 	apiEndpoint := os.Getenv("STACKFORGER_API_ENDPOINT")
+	apiCACertPEM := os.Getenv("STACKFORGER_API_CA_CERT_PEM")
+	apiMTLSClientCertPEM := os.Getenv("STACKFORGER_API_MTLS_CLIENT_CERT_PEM")
+	apiMTLSClientKeyPEM := os.Getenv("STACKFORGER_API_MTLS_CLIENT_KEY_PEM")
 	tlsNone := envBool("STACKFORGER_API_INSECURE_TLS_NONE")
-	tlsSkipVerify := envBool("STACKFORGER_API_INSECURE_TLS_SKIP_VERIFY")
 	stackIDArg := os.Getenv("STACKFORGER_STACK_ID")
 	interval := envDurationOrDefault("STACKFORGER_INTERVAL", agent.DefaultSendInterval)
 	debug := envBool("STACKFORGER_DEBUG")
@@ -56,6 +59,10 @@ func run(ctx context.Context) error {
 		}
 	}
 
+	if !tlsNone && (apiMTLSClientCertPEM == "" || apiMTLSClientKeyPEM == "") {
+		return fmt.Errorf("TLS enabled but missing mTLS client cert and/or key")
+	}
+
 	ctx, stop := signal.NotifyContext(ctx, syscall.SIGINT, syscall.SIGTERM, os.Interrupt)
 	defer stop()
 
@@ -70,10 +77,32 @@ func run(ctx context.Context) error {
 		logger.Warn("Configuring gRPC client with TLS disabled. Only for development environments.")
 		dialOpts = append(dialOpts, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	} else {
-		if tlsSkipVerify {
-			logger.Warn("Configuring gRPC client with TLS certificate verification disabled. Only for development environments.")
+		cert, err := tls.X509KeyPair([]byte(apiMTLSClientCertPEM), []byte(apiMTLSClientKeyPEM))
+		if err != nil {
+			return fmt.Errorf("load client cert: %w", err)
 		}
-		dialOpts = append(dialOpts, grpc.WithTransportCredentials(credentials.NewTLS(&tls.Config{InsecureSkipVerify: tlsSkipVerify}))) //nolint:gosec // Allow tlsSkipVerify for development.
+
+		// In development mode only, a custom CA certificate is required to verify the API server.
+		var caPool *x509.CertPool
+		if apiCACertPEM != "" {
+			caPool = x509.NewCertPool()
+			if !caPool.AppendCertsFromPEM([]byte(apiCACertPEM)) {
+				return fmt.Errorf("failed to parse API CA cert")
+			}
+		}
+
+		dialOpts = append(dialOpts,
+			grpc.WithTransportCredentials(
+				credentials.NewTLS(
+					&tls.Config{
+						Certificates: []tls.Certificate{cert},
+						RootCAs:      caPool,
+						NextProtos:   []string{"h2"},
+						MinVersion:   tls.VersionTLS13,
+					},
+				),
+			),
+		)
 	}
 
 	apiConn, err := grpc.NewClient(apiEndpoint, dialOpts...)

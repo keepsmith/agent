@@ -62,7 +62,10 @@ var (
 	openBaoConfig string
 
 	//go:embed templates/stackforger-agent.service
-	stackforgerAgentService string
+	stackforgerAgentService []byte
+
+	//go:embed templates/agent.env
+	stackforgerAgentEnvFile string
 )
 
 // EC2Bootstrapper bootstraps an EC2 instance with a Stackforger OpenBao installation.
@@ -78,9 +81,11 @@ type EC2Bootstrapper struct {
 type EC2BootstrapperParams struct {
 	ActionsQueueURL          string `env:"ACTIONS_QUEUE_URL"`
 	AgentURL                 string `env:"AGENT_URL"`
+	APICACertPEM             string `env:"API_CA_CERT_PEM" optional:"true"`
 	APIEndpoint              string `env:"API_ENDPOINT"`
 	APIInsecureTLSNone       bool   `env:"API_INSECURE_TLS_NONE"`
-	APIInsecureTLSSkipVerify bool   `env:"API_INSECURE_TLS_SKIP_VERIFY"`
+	APIMTLSClientCertPEM     string `env:"API_MTLS_CLIENT_CERT_PEM"`
+	APIMTLSClientKeyPEM      string `env:"API_MTLS_CLIENT_KEY_PEM"`
 	AWSRegion                string `env:"AWS_REGION"`
 	Home                     string `env:"HOME"`
 	KMSSealKeyARN            string `env:"KMS_SEAL_KEY_ARN"`
@@ -452,22 +457,7 @@ func (b *EC2Bootstrapper) installAgent(ctx context.Context, instanceID string) e
 		return fmt.Errorf("install agent binary: %w", err)
 	}
 
-	vars := map[string]string{
-		"API_ENDPOINT":                 b.params.APIEndpoint,
-		"API_INSECURE_TLS_NONE":        strconv.FormatBool(b.params.APIInsecureTLSNone),
-		"API_INSECURE_TLS_SKIP_VERIFY": strconv.FormatBool(b.params.APIInsecureTLSSkipVerify),
-		"AWS_REGION":                   b.params.AWSRegion,
-		"EC2_INSTANCE_ID":              instanceID,
-		"ACTIONS_QUEUE_URL":            b.params.ActionsQueueURL,
-		"STACKFORGER_CLOUD_REGION":     b.params.AWSRegion,
-		"STACK_ID":                     b.params.StackID,
-		"SNAPSHOTS_BUCKET_NAME":        b.params.SnapshotsBucketName,
-		"STATE_BUCKET_NAME":            b.params.StateBucketName,
-	}
-	cfgFile := os.Expand(stackforgerAgentService, func(key string) string {
-		return vars[key]
-	})
-	if err := os.WriteFile(filepath.Join(workDir, "stackforger-agent.service"), []byte(cfgFile), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(workDir, "stackforger-agent.service"), stackforgerAgentService, 0600); err != nil {
 		return fmt.Errorf("write OpenBao config: %w", err)
 	}
 	cmd = b.buildCmd(ctx,
@@ -478,6 +468,38 @@ func (b *EC2Bootstrapper) installAgent(ctx context.Context, instanceID string) e
 	)
 	if err := b.runCmd(cmd); err != nil {
 		return fmt.Errorf("install agent service: %w", err)
+	}
+
+	vars := map[string]string{
+		"actions_queue_url":        b.params.ActionsQueueURL,
+		"api_ca_cert_pem":          b.params.APICACertPEM,
+		"api_endpoint":             b.params.APIEndpoint,
+		"api_insecure_tls_none":    strconv.FormatBool(b.params.APIInsecureTLSNone),
+		"api_mtls_client_cert_pem": b.params.APIMTLSClientCertPEM,
+		"api_mtls_client_key_pem":  b.params.APIMTLSClientKeyPEM,
+		"aws_region":               b.params.AWSRegion,
+		"ec2_instance_id":          instanceID,
+		"snapshots_bucket_name":    b.params.SnapshotsBucketName,
+		"stackforger_cloud_region": b.params.AWSRegion,
+		"stack_id":                 b.params.StackID,
+		"state_bucket_name":        b.params.StateBucketName,
+	}
+	envFile := os.Expand(stackforgerAgentEnvFile, func(key string) string {
+		return vars[key]
+	})
+
+	if err := os.WriteFile(filepath.Join(workDir, "agent.env"), []byte(envFile), 0600); err != nil {
+		return fmt.Errorf("write OpenBao env file: %w", err)
+	}
+	cmd = b.buildCmd(ctx,
+		"install",
+		"-D",
+		"-m", "0600",
+		"agent.env",
+		"/etc/stackforger/agent.env",
+	)
+	if err := b.runCmd(cmd); err != nil {
+		return fmt.Errorf("install agent env file: %w", err)
 	}
 
 	cmd = b.buildCmd(ctx, "systemctl", "daemon-reload")
