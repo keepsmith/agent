@@ -1,3 +1,5 @@
+//go:build local
+
 package local
 
 import (
@@ -17,12 +19,12 @@ type Provider struct {
 
 // NewProvider creates a new Provider.
 func NewProvider(logger *slog.Logger) (*Provider, error) {
-	var actionQueue actionQueue
+	var aq actionQueue
 
 	return &Provider{
 		instanceID:     "i-local",
-		actionEnqueuer: NewActionEnqueuer(&actionQueue, logger),
-		actionConsumer: NewActionConsumer(&actionQueue, logger),
+		actionEnqueuer: NewActionEnqueuer(&aq, logger),
+		actionConsumer: NewActionConsumer(&aq, logger),
 		logger:         logger,
 	}, nil
 }

@@ -1,4 +1,4 @@
-//go:build local
+//go:build openbao && local
 
 package openbao
 
