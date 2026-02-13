@@ -1,12 +1,12 @@
 [tools]
-golangci-lint = '2.7.2'
+golangci-lint = '2.9.0'
 mockery = 'latest'
 buf = 'latest'
 shellcheck = 'latest'
 
 [env]
 _.source = ["{{config_root}}/mise/env.sh"]
-GOTOOLCHAIN = "go1.25.6"
+GOTOOLCHAIN = "go1.26.0"
 
 [tasks.test]
 description = "Run tests"
