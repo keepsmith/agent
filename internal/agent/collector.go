@@ -14,13 +14,17 @@ import (
 	gopsnet "github.com/shirou/gopsutil/v4/net"
 )
 
+// CloudInfoProvider returns information about a cloud provider.
+type CloudInfoProvider interface {
+	Name() string
+	GetInstanceID() string
+	GetRegion() string
+}
+
 // NodeInfo holds information about the node.
 type NodeInfo struct {
-	Hostname        string
-	PrivateIPv4     string
-	CloudProvider   string
-	CloudInstanceID string
-	CloudRegion     string
+	Hostname    string
+	PrivateIPv4 string
 }
 
 // DiskUsage holds disk usage data.
@@ -85,11 +89,8 @@ func (c *Collector) CollectNodeInfo(context.Context) (NodeInfo, error) {
 	}
 
 	return NodeInfo{
-		Hostname:        hostname,
-		PrivateIPv4:     c.getPrivateIP(),
-		CloudProvider:   c.cloudInfoProvider.Name(),
-		CloudInstanceID: c.cloudInfoProvider.GetInstanceID(),
-		CloudRegion:     c.cloudInfoProvider.GetRegion(),
+		Hostname:    hostname,
+		PrivateIPv4: c.getPrivateIP(),
 	}, nil
 }
 

@@ -14,17 +14,19 @@ import (
 	"time"
 
 	"github.com/stackforger/agent/internal/buildinfo"
+	agentv1 "github.com/stackforger/agent/internal/generated/grpc/agent/v1"
 	"github.com/stackforger/agent/internal/types"
 )
 
 // Agent is a node agent.
 type Agent struct {
+	cloudProvider  types.CloudProvider
 	stackProvider  types.StackProvider
 	actionConsumer types.ActionConsumer
 	actionHandler  types.ActionHandler
 	actionEnqueuer types.ActionEnqueuer
 	collector      MetricsCollector
-	apiClient      *APIClient
+	apiClient      types.APIClient
 	cfg            Config
 	logger         *slog.Logger
 
@@ -46,7 +48,7 @@ func WithCollector(c MetricsCollector) Option {
 
 // New creates a new agent.
 func New(
-	grpcClient types.GRPCClient,
+	apiClient types.APIClient,
 	cloudProvider types.CloudProvider,
 	stackProvider types.StackProvider,
 	cfg Config,
@@ -54,12 +56,13 @@ func New(
 	opts ...Option,
 ) *Agent {
 	a := &Agent{
+		cloudProvider:  cloudProvider,
 		stackProvider:  stackProvider,
 		actionConsumer: cloudProvider.GetActionConsumer(),
 		actionHandler:  stackProvider.GetActionHandler(),
 		actionEnqueuer: cloudProvider.GetActionEnqueuer(),
 		collector:      NewCollector(cloudProvider, stackProvider),
-		apiClient:      NewAPIClient(grpcClient, cloudProvider, cfg),
+		apiClient:      apiClient,
 		cfg:            cfg,
 		logger:         logger,
 	}
@@ -68,6 +71,9 @@ func New(
 	}
 	return a
 }
+
+// ErrRetriable is an error that can (and should) be retried.
+var ErrRetriable = errors.New("retriable")
 
 // Run runs the agent until the context terminates.
 func (a *Agent) Run(ctx context.Context) error {
@@ -131,9 +137,17 @@ func (a *Agent) registerNode(ctx context.Context) error {
 		return fmt.Errorf("collect node info: %w", err)
 	}
 
-	nodeCfg, err := a.apiClient.RegisterNode(ctx, nodeInfo)
+	resp, err := a.apiClient.RegisterNode(ctx, buildRegisterNodeRequest(a.cloudProvider, nodeInfo))
 	if err != nil {
 		return fmt.Errorf("get node config: %w", err)
+	}
+
+	var nodeCfg types.NodeConfig
+	switch stackCfg := resp.GetNodeConfig().GetStackConfig().(type) {
+	case *agentv1.NodeConfig_Openbao:
+		nodeCfg = types.NodeConfig{StackConfig: stackCfg.Openbao}
+	default:
+		return fmt.Errorf("unknown stack config type")
 	}
 
 	a.mu.Lock()
@@ -147,25 +161,27 @@ func (a *Agent) claimActionTrigger(ctx context.Context) error {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
-	actionTrigger, ok, err := a.apiClient.ClaimActionTrigger(ctx)
+	resp, err := a.apiClient.ClaimActionTrigger(ctx, buildClaimActionTriggerRequest(a.cloudProvider))
 	if err != nil {
 		return fmt.Errorf("claim action trigger: %w", err)
 	}
-
-	if !ok {
+	if resp.GetActionTrigger() == nil {
 		return nil
 	}
 
-	if enqueueErr := a.actionEnqueuer.EnqueueAction(ctx, actionTrigger.Type, actionTrigger.Body); enqueueErr != nil {
-		if err = a.apiClient.UnclaimActionTrigger(ctx, actionTrigger.ID, enqueueErr); err != nil {
+	actionTrigger := resp.GetActionTrigger()
+	actionType := types.ActionType(actionTrigger.GetActionType())
+
+	if enqueueErr := a.actionEnqueuer.EnqueueAction(ctx, actionType, actionTrigger.GetBody()); enqueueErr != nil {
+		if _, err = a.apiClient.UnclaimActionTrigger(ctx, buildUnclaimActionTriggerRequest(a.cloudProvider, actionTrigger.GetId(), enqueueErr)); err != nil {
 			a.logger.Error("Failed to unclaim action trigger", "err", err)
 		}
 		return fmt.Errorf("enqueue action: %w", enqueueErr)
 	}
 
-	a.logger.Info("Enqueued action trigger", "type", actionTrigger.Type)
+	a.logger.Info("Enqueued action trigger", "type", actionTrigger.GetActionType())
 
-	if err = a.apiClient.UnclaimActionTrigger(ctx, actionTrigger.ID, nil); err != nil {
+	if _, err = a.apiClient.UnclaimActionTrigger(ctx, buildUnclaimActionTriggerRequest(a.cloudProvider, actionTrigger.GetId(), nil)); err != nil {
 		return fmt.Errorf("unclaim action: %w", err)
 	}
 
@@ -216,7 +232,7 @@ func (a *Agent) sendMetrics(ctx context.Context) {
 		return
 	}
 
-	if err := a.apiClient.PostMetrics(ctx, payload); err != nil {
+	if err := a.sendPostMetricsRequest(ctx, payload); err != nil {
 		if errors.Is(err, ErrRetriable) {
 			a.increaseBackoff()
 			a.logger.Warn("Failed to send metrics, will retry", "error", err, "backoff", a.nextBackoff())
@@ -230,11 +246,29 @@ func (a *Agent) sendMetrics(ctx context.Context) {
 	a.logger.Debug("Metrics sent successfully", "cpu_percent", metrics.CPUPercent, "memory_used", metrics.MemoryUsedBytes)
 }
 
+func (a *Agent) sendPostMetricsRequest(ctx context.Context, payload MetricsPayload) error {
+	req, err := buildPostMetricsRequest(a.cloudProvider, payload)
+	if err != nil {
+		return fmt.Errorf("build request: %w", err)
+	}
+
+	if _, err := a.apiClient.PostMetrics(ctx, req); err != nil {
+		return fmt.Errorf("post metrics: %w", err)
+	}
+
+	return nil
+}
+
 func (a *Agent) handleActions(ctx context.Context) {
 	defer a.logger.Info("Exiting actions handler")
 
 	recordOutcome := func(act types.Action, labels map[string]any, actionErr error) {
-		if err := a.apiClient.RecordActionOutcome(ctx, act.ID(), act.Type(), labels, actionErr); err != nil {
+		req, err := buildRecordActionOutcomeRequest(a.cloudProvider, act.ID(), act.Type(), labels, actionErr)
+		if err != nil {
+			a.logger.Error("Error marshalling record action outcome request", "err", err)
+			return
+		}
+		if _, err := a.apiClient.RecordActionOutcome(ctx, req); err != nil {
 			a.logger.Error("Error recording action outcome", "err", err)
 		}
 	}

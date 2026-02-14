@@ -5,9 +5,8 @@
 package mocks
 
 import (
-	mock "github.com/stretchr/testify/mock"
-
 	"github.com/stackforger/agent/internal/types"
+	mock "github.com/stretchr/testify/mock"
 )
 
 // NewCloudProvider creates a new instance of CloudProvider. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.

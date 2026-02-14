@@ -30,14 +30,14 @@ func TestAgent(t *testing.T) {
 		collector := mocks.NewMetricsCollector(t)
 		collector.EXPECT().
 			CollectNodeInfo(mock.Anything).
-			Return(agent.NodeInfo{Hostname: "test-host", CloudProvider: "aws", CloudInstanceID: "i-123"}, nil)
+			Return(agent.NodeInfo{Hostname: "test-host"}, nil)
 		collector.EXPECT().
 			CollectMetrics(mock.Anything).
 			Return(agent.Metrics{CPUPercent: 50.0}, nil).
 			Once()
 
-		grpcClient := mocks.NewGRPCClient(t)
-		grpcClient.
+		apiClient := mocks.NewAPIClient(t)
+		apiClient.
 			EXPECT().
 			RegisterNode(mock.Anything, &agentv1.RegisterNodeRequest{
 				Node: &agentv1.Node{
@@ -61,7 +61,7 @@ func TestAgent(t *testing.T) {
 					},
 				},
 			}, nil)
-		grpcClient.
+		apiClient.
 			EXPECT().
 			PostMetrics(mock.Anything, mock.Anything).
 			Once().
@@ -93,7 +93,7 @@ func TestAgent(t *testing.T) {
 		ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
 		defer cancel()
 
-		a := agent.New(grpcClient, cloudProvider, stackProvider, cfg, logger, agent.WithCollector(collector))
+		a := agent.New(apiClient, cloudProvider, stackProvider, cfg, logger, agent.WithCollector(collector))
 		require.Equal(t, context.DeadlineExceeded, a.Run(ctx))
 	})
 
@@ -102,8 +102,8 @@ func TestAgent(t *testing.T) {
 		defer cancel()
 
 		var requestCount int
-		grpcClient := mocks.NewGRPCClient(t)
-		grpcClient.
+		apiClient := mocks.NewAPIClient(t)
+		apiClient.
 			EXPECT().
 			RegisterNode(mock.Anything, mock.Anything).
 			Once().
@@ -116,7 +116,7 @@ func TestAgent(t *testing.T) {
 					},
 				},
 			}, nil)
-		grpcClient.
+		apiClient.
 			EXPECT().
 			PostMetrics(mock.Anything, mock.Anything).
 			RunAndReturn(func(context.Context, *agentv1.PostMetricsRequest, ...grpc.CallOption) (*agentv1.PostMetricsResponse, error) {
@@ -131,7 +131,7 @@ func TestAgent(t *testing.T) {
 			})
 
 		collector := mocks.NewMetricsCollector(t)
-		collector.EXPECT().CollectNodeInfo(mock.Anything).Return(agent.NodeInfo{Hostname: "test-host", CloudProvider: "aws"}, nil).Once()
+		collector.EXPECT().CollectNodeInfo(mock.Anything).Return(agent.NodeInfo{Hostname: "test-host"}, nil).Once()
 		collector.EXPECT().CollectMetrics(mock.Anything).Return(agent.Metrics{}, nil)
 
 		actionConsumer := mocks.NewActionConsumer(t)
@@ -157,7 +157,7 @@ func TestAgent(t *testing.T) {
 			AgentVersion:            "test",
 		}
 
-		a := agent.New(grpcClient, cloudProvider, stackProvider, cfg, logger, agent.WithCollector(collector))
+		a := agent.New(apiClient, cloudProvider, stackProvider, cfg, logger, agent.WithCollector(collector))
 		_ = a.Run(ctx)
 
 		assert.Equal(t, 3, requestCount)
@@ -179,8 +179,8 @@ func TestAgent(t *testing.T) {
 			Return(agent.Metrics{}, nil).
 			Once()
 
-		grpcClient := mocks.NewGRPCClient(t)
-		grpcClient.
+		apiClient := mocks.NewAPIClient(t)
+		apiClient.
 			EXPECT().
 			RegisterNode(mock.Anything, mock.Anything).
 			Once().
@@ -193,7 +193,7 @@ func TestAgent(t *testing.T) {
 					},
 				},
 			}, nil)
-		grpcClient.EXPECT().
+		apiClient.EXPECT().
 			PostMetrics(mock.Anything, mock.Anything).
 			Return(&agentv1.PostMetricsResponse{}, nil)
 
@@ -224,7 +224,7 @@ func TestAgent(t *testing.T) {
 
 		done := make(chan error, 1)
 		go func() {
-			a := agent.New(grpcClient, cloudProvider, stackProvider, cfg, slog.New(slog.DiscardHandler), agent.WithCollector(collector))
+			a := agent.New(apiClient, cloudProvider, stackProvider, cfg, slog.New(slog.DiscardHandler), agent.WithCollector(collector))
 			done <- a.Run(ctx)
 		}()
 

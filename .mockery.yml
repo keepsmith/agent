@@ -23,7 +23,7 @@ packages:
       ActionEnqueuer:
       ActionHandler:
       ActionConsumer:
+      APIClient:
       CloudProvider:
       StackProvider:
-      GRPCClient:
       HTTPClient:

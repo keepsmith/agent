@@ -64,7 +64,7 @@ func NewProvider(
 		stackID,
 		openBaoCloudProvider.GetAuthenticator(httpClient, cfg),
 		openBaoCloudProvider.GetSnapshotClient(),
-		NewAPIClient(openbaov1.NewSnapshotsServiceClient(apiConn), logger),
+		openbaov1.NewSnapshotsServiceClient(apiConn),
 		httpClient,
 		cfg,
 		logger,

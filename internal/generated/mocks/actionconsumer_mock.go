@@ -8,9 +8,8 @@ import (
 	"context"
 	"iter"
 
-	mock "github.com/stretchr/testify/mock"
-
 	"github.com/stackforger/agent/internal/types"
+	mock "github.com/stretchr/testify/mock"
 )
 
 // NewActionConsumer creates a new instance of ActionConsumer. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.

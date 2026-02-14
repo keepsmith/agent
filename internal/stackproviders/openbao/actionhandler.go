@@ -29,7 +29,7 @@ type ActionHandler struct {
 	stackID        uuid.UUID
 	authenticator  openbaotypes.Authenticator
 	snapshotClient openbaotypes.SnapshotClient
-	apiClient      *APIClient
+	apiClient      openbaotypes.APIClient
 	httpClient     openbaotypes.OpenBaoHTTPClient
 	cfg            openbaotypes.Config
 	logger         *slog.Logger
@@ -40,7 +40,7 @@ func NewActionHandler(
 	stackID uuid.UUID,
 	authenticator openbaotypes.Authenticator,
 	snapshotClient openbaotypes.SnapshotClient,
-	apiClient *APIClient,
+	apiClient openbaotypes.APIClient,
 	httpClient openbaotypes.OpenBaoHTTPClient,
 	cfg openbaotypes.Config,
 	logger *slog.Logger,
@@ -118,11 +118,10 @@ func (h *ActionHandler) handleSnapshotsCreate(ctx context.Context, act types.Act
 		}
 	}
 
-	if err = h.apiClient.RegisterSnapshot(
-		ctx,
-		result.URI,
-		result.Bytes,
-	); err != nil {
+	if _, err = h.apiClient.RegisterSnapshot(ctx, &openbaov1.RegisterSnapshotRequest{
+		Uri:   result.URI,
+		Bytes: result.Bytes,
+	}); err != nil {
 		return nil, fmt.Errorf("register snapshot: %w", err)
 	}
 
@@ -180,7 +179,15 @@ func (h *ActionHandler) handleSnapshotsRestore(ctx context.Context, act types.Ac
 	}
 
 	defer func() {
-		if notifyErr := h.apiClient.NotifyRestoreCompleted(ctx, restoreID, err); notifyErr != nil {
+		var errString string
+		if err != nil {
+			errString = err.Error()
+		}
+
+		if _, notifyErr := h.apiClient.NotifyRestoreCompleted(ctx, &openbaov1.NotifyRestoreCompletedRequest{
+			SnapshotRestoreId: restoreID.String(),
+			Error:             errString,
+		}); notifyErr != nil {
 			h.logger.Error(
 				"Error notifying API of completed restore",
 				"err", notifyErr,

@@ -56,7 +56,7 @@ type OpenBaoHTTPClient interface {
 	Do(*http.Request) (*http.Response, error)
 }
 
-// GRPCClient is a gRPC client for the Stackforger API.
-type GRPCClient interface {
+// APIClient is a gRPC client for the Stackforger OpenBao API.
+type APIClient interface {
 	openbaov1.SnapshotsServiceClient
 }

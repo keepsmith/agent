@@ -21,8 +21,8 @@ type HTTPClient interface {
 // OpenBao server.
 type OpenBaoHTTPClient = HTTPClient
 
-// GRPCClient is a client for interacting with the Stackforger gRPC API.
-type GRPCClient interface {
+// APIClient is a client for interacting with the Stackforger gRPC API.
+type APIClient interface {
 	agentv1.NodeServiceClient
 	agentv1.MetricsServiceClient
 }
