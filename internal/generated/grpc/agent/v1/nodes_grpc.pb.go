@@ -20,6 +20,7 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
+	NodeService_ValidateNode_FullMethodName         = "/agent.v1.NodeService/ValidateNode"
 	NodeService_RegisterNode_FullMethodName         = "/agent.v1.NodeService/RegisterNode"
 	NodeService_ClaimActionTrigger_FullMethodName   = "/agent.v1.NodeService/ClaimActionTrigger"
 	NodeService_UnclaimActionTrigger_FullMethodName = "/agent.v1.NodeService/UnclaimActionTrigger"
@@ -30,6 +31,7 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type NodeServiceClient interface {
+	ValidateNode(ctx context.Context, in *ValidateNodeRequest, opts ...grpc.CallOption) (*ValidateNodeResponse, error)
 	RegisterNode(ctx context.Context, in *RegisterNodeRequest, opts ...grpc.CallOption) (*RegisterNodeResponse, error)
 	ClaimActionTrigger(ctx context.Context, in *ClaimActionTriggerRequest, opts ...grpc.CallOption) (*ClaimActionTriggerResponse, error)
 	UnclaimActionTrigger(ctx context.Context, in *UnclaimActionTriggerRequest, opts ...grpc.CallOption) (*UnclaimActionTriggerResponse, error)
@@ -42,6 +44,16 @@ type nodeServiceClient struct {
 
 func NewNodeServiceClient(cc grpc.ClientConnInterface) NodeServiceClient {
 	return &nodeServiceClient{cc}
+}
+
+func (c *nodeServiceClient) ValidateNode(ctx context.Context, in *ValidateNodeRequest, opts ...grpc.CallOption) (*ValidateNodeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ValidateNodeResponse)
+	err := c.cc.Invoke(ctx, NodeService_ValidateNode_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (c *nodeServiceClient) RegisterNode(ctx context.Context, in *RegisterNodeRequest, opts ...grpc.CallOption) (*RegisterNodeResponse, error) {
@@ -88,6 +100,7 @@ func (c *nodeServiceClient) RecordActionOutcome(ctx context.Context, in *RecordA
 // All implementations must embed UnimplementedNodeServiceServer
 // for forward compatibility.
 type NodeServiceServer interface {
+	ValidateNode(context.Context, *ValidateNodeRequest) (*ValidateNodeResponse, error)
 	RegisterNode(context.Context, *RegisterNodeRequest) (*RegisterNodeResponse, error)
 	ClaimActionTrigger(context.Context, *ClaimActionTriggerRequest) (*ClaimActionTriggerResponse, error)
 	UnclaimActionTrigger(context.Context, *UnclaimActionTriggerRequest) (*UnclaimActionTriggerResponse, error)
@@ -102,6 +115,9 @@ type NodeServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedNodeServiceServer struct{}
 
+func (UnimplementedNodeServiceServer) ValidateNode(context.Context, *ValidateNodeRequest) (*ValidateNodeResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ValidateNode not implemented")
+}
 func (UnimplementedNodeServiceServer) RegisterNode(context.Context, *RegisterNodeRequest) (*RegisterNodeResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method RegisterNode not implemented")
 }
@@ -133,6 +149,24 @@ func RegisterNodeServiceServer(s grpc.ServiceRegistrar, srv NodeServiceServer) {
 		t.testEmbeddedByValue()
 	}
 	s.RegisterService(&NodeService_ServiceDesc, srv)
+}
+
+func _NodeService_ValidateNode_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ValidateNodeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NodeServiceServer).ValidateNode(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: NodeService_ValidateNode_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NodeServiceServer).ValidateNode(ctx, req.(*ValidateNodeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
 }
 
 func _NodeService_RegisterNode_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -214,6 +248,10 @@ var NodeService_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: "agent.v1.NodeService",
 	HandlerType: (*NodeServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "ValidateNode",
+			Handler:    _NodeService_ValidateNode_Handler,
+		},
 		{
 			MethodName: "RegisterNode",
 			Handler:    _NodeService_RegisterNode_Handler,

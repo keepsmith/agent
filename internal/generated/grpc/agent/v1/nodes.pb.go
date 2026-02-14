@@ -580,6 +580,116 @@ func (*RecordActionOutcomeResponse) Descriptor() ([]byte, []int) {
 	return file_agent_v1_nodes_proto_rawDescGZIP(), []int{8}
 }
 
+type ValidateNodeRequest struct {
+	state        protoimpl.MessageState `protogen:"open.v1"`
+	NodeIdentity *NodeIdentity          `protobuf:"bytes,1,opt,name=node_identity,json=nodeIdentity,proto3" json:"node_identity,omitempty"`
+	// Types that are valid to be assigned to ValidationData:
+	//
+	//	*ValidateNodeRequest_Openbao
+	ValidationData isValidateNodeRequest_ValidationData `protobuf_oneof:"validation_data"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *ValidateNodeRequest) Reset() {
+	*x = ValidateNodeRequest{}
+	mi := &file_agent_v1_nodes_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ValidateNodeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ValidateNodeRequest) ProtoMessage() {}
+
+func (x *ValidateNodeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_v1_nodes_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ValidateNodeRequest.ProtoReflect.Descriptor instead.
+func (*ValidateNodeRequest) Descriptor() ([]byte, []int) {
+	return file_agent_v1_nodes_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *ValidateNodeRequest) GetNodeIdentity() *NodeIdentity {
+	if x != nil {
+		return x.NodeIdentity
+	}
+	return nil
+}
+
+func (x *ValidateNodeRequest) GetValidationData() isValidateNodeRequest_ValidationData {
+	if x != nil {
+		return x.ValidationData
+	}
+	return nil
+}
+
+func (x *ValidateNodeRequest) GetOpenbao() *v1.NodeValidation {
+	if x != nil {
+		if x, ok := x.ValidationData.(*ValidateNodeRequest_Openbao); ok {
+			return x.Openbao
+		}
+	}
+	return nil
+}
+
+type isValidateNodeRequest_ValidationData interface {
+	isValidateNodeRequest_ValidationData()
+}
+
+type ValidateNodeRequest_Openbao struct {
+	Openbao *v1.NodeValidation `protobuf:"bytes,2,opt,name=openbao,proto3,oneof"`
+}
+
+func (*ValidateNodeRequest_Openbao) isValidateNodeRequest_ValidationData() {}
+
+type ValidateNodeResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ValidateNodeResponse) Reset() {
+	*x = ValidateNodeResponse{}
+	mi := &file_agent_v1_nodes_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ValidateNodeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ValidateNodeResponse) ProtoMessage() {}
+
+func (x *ValidateNodeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_v1_nodes_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ValidateNodeResponse.ProtoReflect.Descriptor instead.
+func (*ValidateNodeResponse) Descriptor() ([]byte, []int) {
+	return file_agent_v1_nodes_proto_rawDescGZIP(), []int{10}
+}
+
 type RegisterNodeRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Node          *Node                  `protobuf:"bytes,1,opt,name=node,proto3" json:"node,omitempty"`
@@ -589,7 +699,7 @@ type RegisterNodeRequest struct {
 
 func (x *RegisterNodeRequest) Reset() {
 	*x = RegisterNodeRequest{}
-	mi := &file_agent_v1_nodes_proto_msgTypes[9]
+	mi := &file_agent_v1_nodes_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -601,7 +711,7 @@ func (x *RegisterNodeRequest) String() string {
 func (*RegisterNodeRequest) ProtoMessage() {}
 
 func (x *RegisterNodeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_v1_nodes_proto_msgTypes[9]
+	mi := &file_agent_v1_nodes_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -614,7 +724,7 @@ func (x *RegisterNodeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterNodeRequest.ProtoReflect.Descriptor instead.
 func (*RegisterNodeRequest) Descriptor() ([]byte, []int) {
-	return file_agent_v1_nodes_proto_rawDescGZIP(), []int{9}
+	return file_agent_v1_nodes_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *RegisterNodeRequest) GetNode() *Node {
@@ -633,7 +743,7 @@ type RegisterNodeResponse struct {
 
 func (x *RegisterNodeResponse) Reset() {
 	*x = RegisterNodeResponse{}
-	mi := &file_agent_v1_nodes_proto_msgTypes[10]
+	mi := &file_agent_v1_nodes_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -645,7 +755,7 @@ func (x *RegisterNodeResponse) String() string {
 func (*RegisterNodeResponse) ProtoMessage() {}
 
 func (x *RegisterNodeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_v1_nodes_proto_msgTypes[10]
+	mi := &file_agent_v1_nodes_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -658,7 +768,7 @@ func (x *RegisterNodeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterNodeResponse.ProtoReflect.Descriptor instead.
 func (*RegisterNodeResponse) Descriptor() ([]byte, []int) {
-	return file_agent_v1_nodes_proto_rawDescGZIP(), []int{10}
+	return file_agent_v1_nodes_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *RegisterNodeResponse) GetNodeConfig() *NodeConfig {
@@ -672,7 +782,7 @@ var File_agent_v1_nodes_proto protoreflect.FileDescriptor
 
 const file_agent_v1_nodes_proto_rawDesc = "" +
 	"\n" +
-	"\x14agent/v1/nodes.proto\x12\bagent.v1\x1a\x15agent/v1/shared.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1bopenbao/v1/nodeconfig.proto\"\xa5\x01\n" +
+	"\x14agent/v1/nodes.proto\x12\bagent.v1\x1a\x15agent/v1/shared.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1bopenbao/v1/nodeconfig.proto\x1a\x1fopenbao/v1/nodevalidation.proto\"\xa5\x01\n" +
 	"\x04Node\x12;\n" +
 	"\rnode_identity\x18\x01 \x01(\v2\x16.agent.v1.NodeIdentityR\fnodeIdentity\x12\x1a\n" +
 	"\bhostname\x18\x02 \x01(\tR\bhostname\x12!\n" +
@@ -707,7 +817,12 @@ const file_agent_v1_nodes_proto_rawDesc = "" +
 	"\x05error\x18\x05 \x01(\tR\x05error\x12;\n" +
 	"\rnode_identity\x18\x06 \x01(\v2\x16.agent.v1.NodeIdentityR\fnodeIdentity\x128\n" +
 	"\ttimestamp\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\ttimestamp\"\x1d\n" +
-	"\x1bRecordActionOutcomeResponse\"9\n" +
+	"\x1bRecordActionOutcomeResponse\"\x9d\x01\n" +
+	"\x13ValidateNodeRequest\x12;\n" +
+	"\rnode_identity\x18\x01 \x01(\v2\x16.agent.v1.NodeIdentityR\fnodeIdentity\x126\n" +
+	"\aopenbao\x18\x02 \x01(\v2\x1a.openbao.v1.NodeValidationH\x00R\aopenbaoB\x11\n" +
+	"\x0fvalidation_data\"\x16\n" +
+	"\x14ValidateNodeResponse\"9\n" +
 	"\x13RegisterNodeRequest\x12\"\n" +
 	"\x04node\x18\x01 \x01(\v2\x0e.agent.v1.NodeR\x04node\"M\n" +
 	"\x14RegisterNodeResponse\x125\n" +
@@ -716,8 +831,9 @@ const file_agent_v1_nodes_proto_rawDesc = "" +
 	"\rActionOutcome\x12\x1e\n" +
 	"\x1aACTION_OUTCOME_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16ACTION_OUTCOME_SUCCESS\x10\x01\x12\x19\n" +
-	"\x15ACTION_OUTCOME_FAILED\x10\x022\x90\x03\n" +
+	"\x15ACTION_OUTCOME_FAILED\x10\x022\xe1\x03\n" +
 	"\vNodeService\x12O\n" +
+	"\fValidateNode\x12\x1d.agent.v1.ValidateNodeRequest\x1a\x1e.agent.v1.ValidateNodeResponse\"\x00\x12O\n" +
 	"\fRegisterNode\x12\x1d.agent.v1.RegisterNodeRequest\x1a\x1e.agent.v1.RegisterNodeResponse\"\x00\x12a\n" +
 	"\x12ClaimActionTrigger\x12#.agent.v1.ClaimActionTriggerRequest\x1a$.agent.v1.ClaimActionTriggerResponse\"\x00\x12g\n" +
 	"\x14UnclaimActionTrigger\x12%.agent.v1.UnclaimActionTriggerRequest\x1a&.agent.v1.UnclaimActionTriggerResponse\"\x00\x12d\n" +
@@ -738,7 +854,7 @@ func file_agent_v1_nodes_proto_rawDescGZIP() []byte {
 }
 
 var file_agent_v1_nodes_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_agent_v1_nodes_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_agent_v1_nodes_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_agent_v1_nodes_proto_goTypes = []any{
 	(ActionOutcome)(0),                   // 0: agent.v1.ActionOutcome
 	(*Node)(nil),                         // 1: agent.v1.Node
@@ -750,36 +866,43 @@ var file_agent_v1_nodes_proto_goTypes = []any{
 	(*UnclaimActionTriggerResponse)(nil), // 7: agent.v1.UnclaimActionTriggerResponse
 	(*RecordActionOutcomeRequest)(nil),   // 8: agent.v1.RecordActionOutcomeRequest
 	(*RecordActionOutcomeResponse)(nil),  // 9: agent.v1.RecordActionOutcomeResponse
-	(*RegisterNodeRequest)(nil),          // 10: agent.v1.RegisterNodeRequest
-	(*RegisterNodeResponse)(nil),         // 11: agent.v1.RegisterNodeResponse
-	(*NodeIdentity)(nil),                 // 12: agent.v1.NodeIdentity
-	(*v1.Config)(nil),                    // 13: openbao.v1.Config
-	(*timestamppb.Timestamp)(nil),        // 14: google.protobuf.Timestamp
+	(*ValidateNodeRequest)(nil),          // 10: agent.v1.ValidateNodeRequest
+	(*ValidateNodeResponse)(nil),         // 11: agent.v1.ValidateNodeResponse
+	(*RegisterNodeRequest)(nil),          // 12: agent.v1.RegisterNodeRequest
+	(*RegisterNodeResponse)(nil),         // 13: agent.v1.RegisterNodeResponse
+	(*NodeIdentity)(nil),                 // 14: agent.v1.NodeIdentity
+	(*v1.Config)(nil),                    // 15: openbao.v1.Config
+	(*timestamppb.Timestamp)(nil),        // 16: google.protobuf.Timestamp
+	(*v1.NodeValidation)(nil),            // 17: openbao.v1.NodeValidation
 }
 var file_agent_v1_nodes_proto_depIdxs = []int32{
-	12, // 0: agent.v1.Node.node_identity:type_name -> agent.v1.NodeIdentity
-	13, // 1: agent.v1.NodeConfig.openbao:type_name -> openbao.v1.Config
-	12, // 2: agent.v1.ClaimActionTriggerRequest.node_identity:type_name -> agent.v1.NodeIdentity
+	14, // 0: agent.v1.Node.node_identity:type_name -> agent.v1.NodeIdentity
+	15, // 1: agent.v1.NodeConfig.openbao:type_name -> openbao.v1.Config
+	14, // 2: agent.v1.ClaimActionTriggerRequest.node_identity:type_name -> agent.v1.NodeIdentity
 	4,  // 3: agent.v1.ClaimActionTriggerResponse.action_trigger:type_name -> agent.v1.ActionTrigger
-	12, // 4: agent.v1.UnclaimActionTriggerRequest.node_identity:type_name -> agent.v1.NodeIdentity
+	14, // 4: agent.v1.UnclaimActionTriggerRequest.node_identity:type_name -> agent.v1.NodeIdentity
 	0,  // 5: agent.v1.RecordActionOutcomeRequest.outcome:type_name -> agent.v1.ActionOutcome
-	12, // 6: agent.v1.RecordActionOutcomeRequest.node_identity:type_name -> agent.v1.NodeIdentity
-	14, // 7: agent.v1.RecordActionOutcomeRequest.timestamp:type_name -> google.protobuf.Timestamp
-	1,  // 8: agent.v1.RegisterNodeRequest.node:type_name -> agent.v1.Node
-	2,  // 9: agent.v1.RegisterNodeResponse.node_config:type_name -> agent.v1.NodeConfig
-	10, // 10: agent.v1.NodeService.RegisterNode:input_type -> agent.v1.RegisterNodeRequest
-	3,  // 11: agent.v1.NodeService.ClaimActionTrigger:input_type -> agent.v1.ClaimActionTriggerRequest
-	6,  // 12: agent.v1.NodeService.UnclaimActionTrigger:input_type -> agent.v1.UnclaimActionTriggerRequest
-	8,  // 13: agent.v1.NodeService.RecordActionOutcome:input_type -> agent.v1.RecordActionOutcomeRequest
-	11, // 14: agent.v1.NodeService.RegisterNode:output_type -> agent.v1.RegisterNodeResponse
-	5,  // 15: agent.v1.NodeService.ClaimActionTrigger:output_type -> agent.v1.ClaimActionTriggerResponse
-	7,  // 16: agent.v1.NodeService.UnclaimActionTrigger:output_type -> agent.v1.UnclaimActionTriggerResponse
-	9,  // 17: agent.v1.NodeService.RecordActionOutcome:output_type -> agent.v1.RecordActionOutcomeResponse
-	14, // [14:18] is the sub-list for method output_type
-	10, // [10:14] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	14, // 6: agent.v1.RecordActionOutcomeRequest.node_identity:type_name -> agent.v1.NodeIdentity
+	16, // 7: agent.v1.RecordActionOutcomeRequest.timestamp:type_name -> google.protobuf.Timestamp
+	14, // 8: agent.v1.ValidateNodeRequest.node_identity:type_name -> agent.v1.NodeIdentity
+	17, // 9: agent.v1.ValidateNodeRequest.openbao:type_name -> openbao.v1.NodeValidation
+	1,  // 10: agent.v1.RegisterNodeRequest.node:type_name -> agent.v1.Node
+	2,  // 11: agent.v1.RegisterNodeResponse.node_config:type_name -> agent.v1.NodeConfig
+	10, // 12: agent.v1.NodeService.ValidateNode:input_type -> agent.v1.ValidateNodeRequest
+	12, // 13: agent.v1.NodeService.RegisterNode:input_type -> agent.v1.RegisterNodeRequest
+	3,  // 14: agent.v1.NodeService.ClaimActionTrigger:input_type -> agent.v1.ClaimActionTriggerRequest
+	6,  // 15: agent.v1.NodeService.UnclaimActionTrigger:input_type -> agent.v1.UnclaimActionTriggerRequest
+	8,  // 16: agent.v1.NodeService.RecordActionOutcome:input_type -> agent.v1.RecordActionOutcomeRequest
+	11, // 17: agent.v1.NodeService.ValidateNode:output_type -> agent.v1.ValidateNodeResponse
+	13, // 18: agent.v1.NodeService.RegisterNode:output_type -> agent.v1.RegisterNodeResponse
+	5,  // 19: agent.v1.NodeService.ClaimActionTrigger:output_type -> agent.v1.ClaimActionTriggerResponse
+	7,  // 20: agent.v1.NodeService.UnclaimActionTrigger:output_type -> agent.v1.UnclaimActionTriggerResponse
+	9,  // 21: agent.v1.NodeService.RecordActionOutcome:output_type -> agent.v1.RecordActionOutcomeResponse
+	17, // [17:22] is the sub-list for method output_type
+	12, // [12:17] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_agent_v1_nodes_proto_init() }
@@ -792,13 +915,16 @@ func file_agent_v1_nodes_proto_init() {
 		(*NodeConfig_Openbao)(nil),
 	}
 	file_agent_v1_nodes_proto_msgTypes[4].OneofWrappers = []any{}
+	file_agent_v1_nodes_proto_msgTypes[9].OneofWrappers = []any{
+		(*ValidateNodeRequest_Openbao)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_agent_v1_nodes_proto_rawDesc), len(file_agent_v1_nodes_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   11,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

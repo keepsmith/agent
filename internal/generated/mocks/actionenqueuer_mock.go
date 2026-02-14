@@ -7,8 +7,9 @@ package mocks
 import (
 	"context"
 
-	"github.com/stackforger/agent/internal/types"
 	mock "github.com/stretchr/testify/mock"
+
+	"github.com/stackforger/agent/internal/types"
 )
 
 // NewActionEnqueuer creates a new instance of ActionEnqueuer. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.

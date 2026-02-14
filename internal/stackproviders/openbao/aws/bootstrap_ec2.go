@@ -24,6 +24,8 @@ import (
 	"github.com/carlmjohnson/requests"
 
 	"github.com/stackforger/agent/internal/buildinfo"
+	agentv1 "github.com/stackforger/agent/internal/generated/grpc/agent/v1"
+	openbaov1 "github.com/stackforger/agent/internal/generated/grpc/openbao/v1"
 	"github.com/stackforger/agent/internal/types"
 )
 
@@ -74,6 +76,7 @@ type EC2Bootstrapper struct {
 	leaser               types.Leaser
 	ec2Client            EC2Client
 	secretsManagerClient SecretsManagerClient
+	apiClient            agentv1.NodeServiceClient
 	logger               *slog.Logger
 }
 
@@ -114,6 +117,7 @@ func NewEC2Bootstrapper(
 	leaser types.Leaser,
 	ec2Client EC2Client,
 	secretsManagerClient SecretsManagerClient,
+	apiClient agentv1.NodeServiceClient,
 	logger *slog.Logger,
 ) *EC2Bootstrapper {
 	return &EC2Bootstrapper{
@@ -121,6 +125,7 @@ func NewEC2Bootstrapper(
 		leaser:               leaser,
 		ec2Client:            ec2Client,
 		secretsManagerClient: secretsManagerClient,
+		apiClient:            apiClient,
 		logger:               logger,
 	}
 }
@@ -167,6 +172,10 @@ func (b *EC2Bootstrapper) Bootstrap(ctx context.Context) (err error) {
 
 	if err := b.generateOpenBaoCerts(ctx, privateIPv4); err != nil {
 		return fmt.Errorf("generate certs: %w", err)
+	}
+
+	if err := b.validateNode(ctx, instanceID); err != nil {
+		return fmt.Errorf("validate node: %w", err)
 	}
 
 	if err := b.startOpenBao(ctx, instanceID, privateIPv4); err != nil {
@@ -378,6 +387,24 @@ func (b *EC2Bootstrapper) generateOpenBaoCerts(ctx context.Context, privateIPv4 
 	// Delete CA key for safety, will be removed on cleanup of temp dir anyway.
 	if err := os.RemoveAll(filepath.Join(workDir, "ca.key")); err != nil {
 		return fmt.Errorf("remove CA key: %w", err)
+	}
+
+	return nil
+}
+
+func (b *EC2Bootstrapper) validateNode(ctx context.Context, instanceID string) error {
+	if _, err := b.apiClient.ValidateNode(ctx, &agentv1.ValidateNodeRequest{
+		NodeIdentity: &agentv1.NodeIdentity{
+			CloudProvider:   agentv1.CloudProvider_CLOUD_PROVIDER_AWS,
+			CloudInstanceId: instanceID,
+		},
+		ValidationData: &agentv1.ValidateNodeRequest_Openbao{
+			Openbao: &openbaov1.NodeValidation{
+				OpenbaoVersion: b.params.OpenBaoVersion,
+			},
+		},
+	}); err != nil {
+		return fmt.Errorf("validate node: %w", err)
 	}
 
 	return nil

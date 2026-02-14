@@ -4,9 +4,10 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"google.golang.org/protobuf/types/known/timestamppb"
+
 	agentv1 "github.com/stackforger/agent/internal/generated/grpc/agent/v1"
 	"github.com/stackforger/agent/internal/types"
-	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 func buildRegisterNodeRequest(cloudProvider types.CloudProvider, nodeInfo NodeInfo) *agentv1.RegisterNodeRequest {

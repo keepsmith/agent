@@ -3,18 +3,12 @@ package main
 
 import (
 	"context"
-	"crypto/tls"
-	"crypto/x509"
 	"fmt"
 	"log/slog"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
-
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials"
-	"google.golang.org/grpc/credentials/insecure"
 
 	"github.com/google/uuid"
 
@@ -72,42 +66,15 @@ func run(ctx context.Context) error {
 	}
 	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: logLevel}))
 
-	var dialOpts []grpc.DialOption
-	if tlsNone {
-		logger.Warn("Configuring gRPC client with TLS disabled. Only for development environments.")
-		dialOpts = append(dialOpts, grpc.WithTransportCredentials(insecure.NewCredentials()))
-	} else {
-		cert, err := tls.X509KeyPair([]byte(apiMTLSClientCertPEM), []byte(apiMTLSClientKeyPEM))
-		if err != nil {
-			return fmt.Errorf("load client cert: %w", err)
-		}
-
-		// In development mode only, a custom CA certificate is required to verify the API server.
-		var caPool *x509.CertPool
-		if apiCACertPEM != "" {
-			caPool = x509.NewCertPool()
-			if !caPool.AppendCertsFromPEM([]byte(apiCACertPEM)) {
-				return fmt.Errorf("failed to parse API CA cert")
-			}
-		}
-
-		dialOpts = append(dialOpts,
-			grpc.WithTransportCredentials(
-				credentials.NewTLS(
-					&tls.Config{
-						Certificates: []tls.Certificate{cert},
-						RootCAs:      caPool,
-						NextProtos:   []string{"h2"},
-						MinVersion:   tls.VersionTLS13,
-					},
-				),
-			),
-		)
-	}
-
-	apiConn, err := grpc.NewClient(apiEndpoint, dialOpts...)
+	apiConn, err := agent.NewAPIConn(agent.NewAPIConnParams{
+		APICACertPEM:         apiCACertPEM,
+		APIEndpoint:          apiEndpoint,
+		APIMTLSClientCertPEM: apiMTLSClientCertPEM,
+		APIMTLSClientKeyPEM:  apiMTLSClientKeyPEM,
+		APITLSNone:           tlsNone,
+	}, logger)
 	if err != nil {
-		return fmt.Errorf("new gRPC client: %w", err)
+		return fmt.Errorf("build API connection: %w", err)
 	}
 	defer apiConn.Close() //nolint:errcheck
 

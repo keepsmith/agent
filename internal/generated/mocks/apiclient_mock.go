@@ -7,9 +7,10 @@ package mocks
 import (
 	"context"
 
-	"github.com/stackforger/agent/internal/generated/grpc/agent/v1"
 	mock "github.com/stretchr/testify/mock"
 	"google.golang.org/grpc"
+
+	agentv1 "github.com/stackforger/agent/internal/generated/grpc/agent/v1"
 )
 
 // NewAPIClient creates a new instance of APIClient. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.
@@ -450,6 +451,89 @@ func (_c *APIClient_UnclaimActionTrigger_Call) Return(unclaimActionTriggerRespon
 }
 
 func (_c *APIClient_UnclaimActionTrigger_Call) RunAndReturn(run func(ctx context.Context, in *agentv1.UnclaimActionTriggerRequest, opts ...grpc.CallOption) (*agentv1.UnclaimActionTriggerResponse, error)) *APIClient_UnclaimActionTrigger_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ValidateNode provides a mock function for the type APIClient
+func (_mock *APIClient) ValidateNode(ctx context.Context, in *agentv1.ValidateNodeRequest, opts ...grpc.CallOption) (*agentv1.ValidateNodeResponse, error) {
+	var tmpRet mock.Arguments
+	if len(opts) > 0 {
+		tmpRet = _mock.Called(ctx, in, opts)
+	} else {
+		tmpRet = _mock.Called(ctx, in)
+	}
+	ret := tmpRet
+
+	if len(ret) == 0 {
+		panic("no return value specified for ValidateNode")
+	}
+
+	var r0 *agentv1.ValidateNodeResponse
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *agentv1.ValidateNodeRequest, ...grpc.CallOption) (*agentv1.ValidateNodeResponse, error)); ok {
+		return returnFunc(ctx, in, opts...)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *agentv1.ValidateNodeRequest, ...grpc.CallOption) *agentv1.ValidateNodeResponse); ok {
+		r0 = returnFunc(ctx, in, opts...)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*agentv1.ValidateNodeResponse)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *agentv1.ValidateNodeRequest, ...grpc.CallOption) error); ok {
+		r1 = returnFunc(ctx, in, opts...)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// APIClient_ValidateNode_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ValidateNode'
+type APIClient_ValidateNode_Call struct {
+	*mock.Call
+}
+
+// ValidateNode is a helper method to define mock.On call
+//   - ctx context.Context
+//   - in *agentv1.ValidateNodeRequest
+//   - opts ...grpc.CallOption
+func (_e *APIClient_Expecter) ValidateNode(ctx interface{}, in interface{}, opts ...interface{}) *APIClient_ValidateNode_Call {
+	return &APIClient_ValidateNode_Call{Call: _e.mock.On("ValidateNode",
+		append([]interface{}{ctx, in}, opts...)...)}
+}
+
+func (_c *APIClient_ValidateNode_Call) Run(run func(ctx context.Context, in *agentv1.ValidateNodeRequest, opts ...grpc.CallOption)) *APIClient_ValidateNode_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *agentv1.ValidateNodeRequest
+		if args[1] != nil {
+			arg1 = args[1].(*agentv1.ValidateNodeRequest)
+		}
+		var arg2 []grpc.CallOption
+		var variadicArgs []grpc.CallOption
+		if len(args) > 2 {
+			variadicArgs = args[2].([]grpc.CallOption)
+		}
+		arg2 = variadicArgs
+		run(
+			arg0,
+			arg1,
+			arg2...,
+		)
+	})
+	return _c
+}
+
+func (_c *APIClient_ValidateNode_Call) Return(validateNodeResponse *agentv1.ValidateNodeResponse, err error) *APIClient_ValidateNode_Call {
+	_c.Call.Return(validateNodeResponse, err)
+	return _c
+}
+
+func (_c *APIClient_ValidateNode_Call) RunAndReturn(run func(ctx context.Context, in *agentv1.ValidateNodeRequest, opts ...grpc.CallOption) (*agentv1.ValidateNodeResponse, error)) *APIClient_ValidateNode_Call {
 	_c.Call.Return(run)
 	return _c
 }

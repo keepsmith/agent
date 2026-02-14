@@ -14,8 +14,10 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/secretsmanager"
 
+	"github.com/stackforger/agent/internal/agent"
 	cloudprovidersaws "github.com/stackforger/agent/internal/cloudproviders/aws"
 	env "github.com/stackforger/agent/internal/envhelpers"
+	agentv1 "github.com/stackforger/agent/internal/generated/grpc/agent/v1"
 	"github.com/stackforger/agent/internal/stackproviders/openbao/aws"
 )
 
@@ -48,11 +50,23 @@ func run(ctx context.Context) error {
 		return errors.New("missing STATE_BUCKET_NAME")
 	}
 
+	apiConn, err := agent.NewAPIConn(agent.NewAPIConnParams{
+		APICACertPEM:         params.APICACertPEM,
+		APIEndpoint:          params.APIEndpoint,
+		APIMTLSClientCertPEM: params.APIMTLSClientCertPEM,
+		APIMTLSClientKeyPEM:  params.APIMTLSClientKeyPEM,
+	}, logger)
+	if err != nil {
+		return fmt.Errorf("build API connection: %w", err)
+	}
+	defer apiConn.Close() //nolint:errcheck
+
 	bootstrapper := aws.NewEC2Bootstrapper(
 		params,
 		cloudprovidersaws.NewLeaser(stateBucketName, s3.NewFromConfig(awsCfg), logger),
 		ec2.NewFromConfig(awsCfg),
 		secretsmanager.NewFromConfig(awsCfg),
+		agentv1.NewNodeServiceClient(apiConn),
 		logger,
 	)
 	if err := bootstrapper.Bootstrap(ctx); err != nil {
