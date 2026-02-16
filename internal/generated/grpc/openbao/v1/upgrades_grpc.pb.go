@@ -20,16 +20,16 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	UpgradesService_StartUpgrade_FullMethodName    = "/openbao.v1.UpgradesService/StartUpgrade"
-	UpgradesService_CompleteUpgrade_FullMethodName = "/openbao.v1.UpgradesService/CompleteUpgrade"
+	UpgradesService_GetUpgradeStatus_FullMethodName     = "/openbao.v1.UpgradesService/GetUpgradeStatus"
+	UpgradesService_MarkUpgradeCompleted_FullMethodName = "/openbao.v1.UpgradesService/MarkUpgradeCompleted"
 )
 
 // UpgradesServiceClient is the client API for UpgradesService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type UpgradesServiceClient interface {
-	StartUpgrade(ctx context.Context, in *StartUpgradeRequest, opts ...grpc.CallOption) (*StartUpgradeResponse, error)
-	CompleteUpgrade(ctx context.Context, in *CompleteUpgradeRequest, opts ...grpc.CallOption) (*CompleteUpgradeResponse, error)
+	GetUpgradeStatus(ctx context.Context, in *GetUpgradeStatusRequest, opts ...grpc.CallOption) (*GetUpgradeStatusResponse, error)
+	MarkUpgradeCompleted(ctx context.Context, in *MarkUpgradeCompletedRequest, opts ...grpc.CallOption) (*MarkUpgradeCompletedResponse, error)
 }
 
 type upgradesServiceClient struct {
@@ -40,20 +40,20 @@ func NewUpgradesServiceClient(cc grpc.ClientConnInterface) UpgradesServiceClient
 	return &upgradesServiceClient{cc}
 }
 
-func (c *upgradesServiceClient) StartUpgrade(ctx context.Context, in *StartUpgradeRequest, opts ...grpc.CallOption) (*StartUpgradeResponse, error) {
+func (c *upgradesServiceClient) GetUpgradeStatus(ctx context.Context, in *GetUpgradeStatusRequest, opts ...grpc.CallOption) (*GetUpgradeStatusResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(StartUpgradeResponse)
-	err := c.cc.Invoke(ctx, UpgradesService_StartUpgrade_FullMethodName, in, out, cOpts...)
+	out := new(GetUpgradeStatusResponse)
+	err := c.cc.Invoke(ctx, UpgradesService_GetUpgradeStatus_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *upgradesServiceClient) CompleteUpgrade(ctx context.Context, in *CompleteUpgradeRequest, opts ...grpc.CallOption) (*CompleteUpgradeResponse, error) {
+func (c *upgradesServiceClient) MarkUpgradeCompleted(ctx context.Context, in *MarkUpgradeCompletedRequest, opts ...grpc.CallOption) (*MarkUpgradeCompletedResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(CompleteUpgradeResponse)
-	err := c.cc.Invoke(ctx, UpgradesService_CompleteUpgrade_FullMethodName, in, out, cOpts...)
+	out := new(MarkUpgradeCompletedResponse)
+	err := c.cc.Invoke(ctx, UpgradesService_MarkUpgradeCompleted_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -64,8 +64,8 @@ func (c *upgradesServiceClient) CompleteUpgrade(ctx context.Context, in *Complet
 // All implementations must embed UnimplementedUpgradesServiceServer
 // for forward compatibility.
 type UpgradesServiceServer interface {
-	StartUpgrade(context.Context, *StartUpgradeRequest) (*StartUpgradeResponse, error)
-	CompleteUpgrade(context.Context, *CompleteUpgradeRequest) (*CompleteUpgradeResponse, error)
+	GetUpgradeStatus(context.Context, *GetUpgradeStatusRequest) (*GetUpgradeStatusResponse, error)
+	MarkUpgradeCompleted(context.Context, *MarkUpgradeCompletedRequest) (*MarkUpgradeCompletedResponse, error)
 	mustEmbedUnimplementedUpgradesServiceServer()
 }
 
@@ -76,11 +76,11 @@ type UpgradesServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedUpgradesServiceServer struct{}
 
-func (UnimplementedUpgradesServiceServer) StartUpgrade(context.Context, *StartUpgradeRequest) (*StartUpgradeResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method StartUpgrade not implemented")
+func (UnimplementedUpgradesServiceServer) GetUpgradeStatus(context.Context, *GetUpgradeStatusRequest) (*GetUpgradeStatusResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetUpgradeStatus not implemented")
 }
-func (UnimplementedUpgradesServiceServer) CompleteUpgrade(context.Context, *CompleteUpgradeRequest) (*CompleteUpgradeResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method CompleteUpgrade not implemented")
+func (UnimplementedUpgradesServiceServer) MarkUpgradeCompleted(context.Context, *MarkUpgradeCompletedRequest) (*MarkUpgradeCompletedResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method MarkUpgradeCompleted not implemented")
 }
 func (UnimplementedUpgradesServiceServer) mustEmbedUnimplementedUpgradesServiceServer() {}
 func (UnimplementedUpgradesServiceServer) testEmbeddedByValue()                         {}
@@ -103,38 +103,38 @@ func RegisterUpgradesServiceServer(s grpc.ServiceRegistrar, srv UpgradesServiceS
 	s.RegisterService(&UpgradesService_ServiceDesc, srv)
 }
 
-func _UpgradesService_StartUpgrade_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(StartUpgradeRequest)
+func _UpgradesService_GetUpgradeStatus_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetUpgradeStatusRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(UpgradesServiceServer).StartUpgrade(ctx, in)
+		return srv.(UpgradesServiceServer).GetUpgradeStatus(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: UpgradesService_StartUpgrade_FullMethodName,
+		FullMethod: UpgradesService_GetUpgradeStatus_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(UpgradesServiceServer).StartUpgrade(ctx, req.(*StartUpgradeRequest))
+		return srv.(UpgradesServiceServer).GetUpgradeStatus(ctx, req.(*GetUpgradeStatusRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _UpgradesService_CompleteUpgrade_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(CompleteUpgradeRequest)
+func _UpgradesService_MarkUpgradeCompleted_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MarkUpgradeCompletedRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(UpgradesServiceServer).CompleteUpgrade(ctx, in)
+		return srv.(UpgradesServiceServer).MarkUpgradeCompleted(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: UpgradesService_CompleteUpgrade_FullMethodName,
+		FullMethod: UpgradesService_MarkUpgradeCompleted_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(UpgradesServiceServer).CompleteUpgrade(ctx, req.(*CompleteUpgradeRequest))
+		return srv.(UpgradesServiceServer).MarkUpgradeCompleted(ctx, req.(*MarkUpgradeCompletedRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -147,12 +147,12 @@ var UpgradesService_ServiceDesc = grpc.ServiceDesc{
 	HandlerType: (*UpgradesServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
-			MethodName: "StartUpgrade",
-			Handler:    _UpgradesService_StartUpgrade_Handler,
+			MethodName: "GetUpgradeStatus",
+			Handler:    _UpgradesService_GetUpgradeStatus_Handler,
 		},
 		{
-			MethodName: "CompleteUpgrade",
-			Handler:    _UpgradesService_CompleteUpgrade_Handler,
+			MethodName: "MarkUpgradeCompleted",
+			Handler:    _UpgradesService_MarkUpgradeCompleted_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

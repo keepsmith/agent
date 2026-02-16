@@ -13,6 +13,8 @@ import (
 
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+
+	v1 "github.com/stackforger/agent/internal/generated/grpc/shared/v1"
 )
 
 const (
@@ -22,72 +24,126 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-type StartUpgradeRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	UpgradeId     string                 `protobuf:"bytes,1,opt,name=upgrade_id,json=upgradeId,proto3" json:"upgrade_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
+type UpgradeStatus int32
 
-func (x *StartUpgradeRequest) Reset() {
-	*x = StartUpgradeRequest{}
-	mi := &file_openbao_v1_upgrades_proto_msgTypes[0]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
+const (
+	UpgradeStatus_UPGRADE_STATUS_UNSPECIFIED UpgradeStatus = 0
+	UpgradeStatus_UPGRADE_STATUS_PENDING     UpgradeStatus = 1
+	UpgradeStatus_UPGRADE_STATUS_UPGRADING   UpgradeStatus = 2
+	UpgradeStatus_UPGRADE_STATUS_COMPLETED   UpgradeStatus = 3
+	UpgradeStatus_UPGRADE_STATUS_FAILED      UpgradeStatus = 4
+)
 
-func (x *StartUpgradeRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*StartUpgradeRequest) ProtoMessage() {}
-
-func (x *StartUpgradeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_openbao_v1_upgrades_proto_msgTypes[0]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
+// Enum value maps for UpgradeStatus.
+var (
+	UpgradeStatus_name = map[int32]string{
+		0: "UPGRADE_STATUS_UNSPECIFIED",
+		1: "UPGRADE_STATUS_PENDING",
+		2: "UPGRADE_STATUS_UPGRADING",
+		3: "UPGRADE_STATUS_COMPLETED",
+		4: "UPGRADE_STATUS_FAILED",
 	}
-	return mi.MessageOf(x)
+	UpgradeStatus_value = map[string]int32{
+		"UPGRADE_STATUS_UNSPECIFIED": 0,
+		"UPGRADE_STATUS_PENDING":     1,
+		"UPGRADE_STATUS_UPGRADING":   2,
+		"UPGRADE_STATUS_COMPLETED":   3,
+		"UPGRADE_STATUS_FAILED":      4,
+	}
+)
+
+func (x UpgradeStatus) Enum() *UpgradeStatus {
+	p := new(UpgradeStatus)
+	*p = x
+	return p
 }
 
-// Deprecated: Use StartUpgradeRequest.ProtoReflect.Descriptor instead.
-func (*StartUpgradeRequest) Descriptor() ([]byte, []int) {
+func (x UpgradeStatus) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (UpgradeStatus) Descriptor() protoreflect.EnumDescriptor {
+	return file_openbao_v1_upgrades_proto_enumTypes[0].Descriptor()
+}
+
+func (UpgradeStatus) Type() protoreflect.EnumType {
+	return &file_openbao_v1_upgrades_proto_enumTypes[0]
+}
+
+func (x UpgradeStatus) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use UpgradeStatus.Descriptor instead.
+func (UpgradeStatus) EnumDescriptor() ([]byte, []int) {
 	return file_openbao_v1_upgrades_proto_rawDescGZIP(), []int{0}
 }
 
-func (x *StartUpgradeRequest) GetUpgradeId() string {
-	if x != nil {
-		return x.UpgradeId
-	}
-	return ""
-}
-
-type StartUpgradeResponse struct {
+type GetUpgradeStatusRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	SourceVersion string                 `protobuf:"bytes,1,opt,name=source_version,json=sourceVersion,proto3" json:"source_version,omitempty"`
-	TargetVersion string                 `protobuf:"bytes,2,opt,name=target_version,json=targetVersion,proto3" json:"target_version,omitempty"`
+	NodeIdentity  *v1.NodeIdentity       `protobuf:"bytes,1,opt,name=node_identity,json=nodeIdentity,proto3" json:"node_identity,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *StartUpgradeResponse) Reset() {
-	*x = StartUpgradeResponse{}
+func (x *GetUpgradeStatusRequest) Reset() {
+	*x = GetUpgradeStatusRequest{}
+	mi := &file_openbao_v1_upgrades_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetUpgradeStatusRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetUpgradeStatusRequest) ProtoMessage() {}
+
+func (x *GetUpgradeStatusRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_openbao_v1_upgrades_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetUpgradeStatusRequest.ProtoReflect.Descriptor instead.
+func (*GetUpgradeStatusRequest) Descriptor() ([]byte, []int) {
+	return file_openbao_v1_upgrades_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *GetUpgradeStatusRequest) GetNodeIdentity() *v1.NodeIdentity {
+	if x != nil {
+		return x.NodeIdentity
+	}
+	return nil
+}
+
+type GetUpgradeStatusResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Status        *UpgradeStatus         `protobuf:"varint,1,opt,name=status,proto3,enum=openbao.v1.UpgradeStatus,oneof" json:"status,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetUpgradeStatusResponse) Reset() {
+	*x = GetUpgradeStatusResponse{}
 	mi := &file_openbao_v1_upgrades_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *StartUpgradeResponse) String() string {
+func (x *GetUpgradeStatusResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*StartUpgradeResponse) ProtoMessage() {}
+func (*GetUpgradeStatusResponse) ProtoMessage() {}
 
-func (x *StartUpgradeResponse) ProtoReflect() protoreflect.Message {
+func (x *GetUpgradeStatusResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_openbao_v1_upgrades_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -99,47 +155,40 @@ func (x *StartUpgradeResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use StartUpgradeResponse.ProtoReflect.Descriptor instead.
-func (*StartUpgradeResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use GetUpgradeStatusResponse.ProtoReflect.Descriptor instead.
+func (*GetUpgradeStatusResponse) Descriptor() ([]byte, []int) {
 	return file_openbao_v1_upgrades_proto_rawDescGZIP(), []int{1}
 }
 
-func (x *StartUpgradeResponse) GetSourceVersion() string {
-	if x != nil {
-		return x.SourceVersion
+func (x *GetUpgradeStatusResponse) GetStatus() UpgradeStatus {
+	if x != nil && x.Status != nil {
+		return *x.Status
 	}
-	return ""
+	return UpgradeStatus_UPGRADE_STATUS_UNSPECIFIED
 }
 
-func (x *StartUpgradeResponse) GetTargetVersion() string {
-	if x != nil {
-		return x.TargetVersion
-	}
-	return ""
-}
-
-type CompleteUpgradeRequest struct {
+type MarkUpgradeCompletedRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	UpgradeId     string                 `protobuf:"bytes,1,opt,name=upgrade_id,json=upgradeId,proto3" json:"upgrade_id,omitempty"`
-	Error         string                 `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
+	NodeIdentity  *v1.NodeIdentity       `protobuf:"bytes,1,opt,name=node_identity,json=nodeIdentity,proto3" json:"node_identity,omitempty"`
+	Error         *string                `protobuf:"bytes,2,opt,name=error,proto3,oneof" json:"error,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *CompleteUpgradeRequest) Reset() {
-	*x = CompleteUpgradeRequest{}
+func (x *MarkUpgradeCompletedRequest) Reset() {
+	*x = MarkUpgradeCompletedRequest{}
 	mi := &file_openbao_v1_upgrades_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *CompleteUpgradeRequest) String() string {
+func (x *MarkUpgradeCompletedRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*CompleteUpgradeRequest) ProtoMessage() {}
+func (*MarkUpgradeCompletedRequest) ProtoMessage() {}
 
-func (x *CompleteUpgradeRequest) ProtoReflect() protoreflect.Message {
+func (x *MarkUpgradeCompletedRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_openbao_v1_upgrades_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -151,45 +200,45 @@ func (x *CompleteUpgradeRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use CompleteUpgradeRequest.ProtoReflect.Descriptor instead.
-func (*CompleteUpgradeRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use MarkUpgradeCompletedRequest.ProtoReflect.Descriptor instead.
+func (*MarkUpgradeCompletedRequest) Descriptor() ([]byte, []int) {
 	return file_openbao_v1_upgrades_proto_rawDescGZIP(), []int{2}
 }
 
-func (x *CompleteUpgradeRequest) GetUpgradeId() string {
+func (x *MarkUpgradeCompletedRequest) GetNodeIdentity() *v1.NodeIdentity {
 	if x != nil {
-		return x.UpgradeId
+		return x.NodeIdentity
+	}
+	return nil
+}
+
+func (x *MarkUpgradeCompletedRequest) GetError() string {
+	if x != nil && x.Error != nil {
+		return *x.Error
 	}
 	return ""
 }
 
-func (x *CompleteUpgradeRequest) GetError() string {
-	if x != nil {
-		return x.Error
-	}
-	return ""
-}
-
-type CompleteUpgradeResponse struct {
+type MarkUpgradeCompletedResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *CompleteUpgradeResponse) Reset() {
-	*x = CompleteUpgradeResponse{}
+func (x *MarkUpgradeCompletedResponse) Reset() {
+	*x = MarkUpgradeCompletedResponse{}
 	mi := &file_openbao_v1_upgrades_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *CompleteUpgradeResponse) String() string {
+func (x *MarkUpgradeCompletedResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*CompleteUpgradeResponse) ProtoMessage() {}
+func (*MarkUpgradeCompletedResponse) ProtoMessage() {}
 
-func (x *CompleteUpgradeResponse) ProtoReflect() protoreflect.Message {
+func (x *MarkUpgradeCompletedResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_openbao_v1_upgrades_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -201,8 +250,8 @@ func (x *CompleteUpgradeResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use CompleteUpgradeResponse.ProtoReflect.Descriptor instead.
-func (*CompleteUpgradeResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use MarkUpgradeCompletedResponse.ProtoReflect.Descriptor instead.
+func (*MarkUpgradeCompletedResponse) Descriptor() ([]byte, []int) {
 	return file_openbao_v1_upgrades_proto_rawDescGZIP(), []int{3}
 }
 
@@ -211,21 +260,26 @@ var File_openbao_v1_upgrades_proto protoreflect.FileDescriptor
 const file_openbao_v1_upgrades_proto_rawDesc = "" +
 	"\n" +
 	"\x19openbao/v1/upgrades.proto\x12\n" +
-	"openbao.v1\"4\n" +
-	"\x13StartUpgradeRequest\x12\x1d\n" +
-	"\n" +
-	"upgrade_id\x18\x01 \x01(\tR\tupgradeId\"d\n" +
-	"\x14StartUpgradeResponse\x12%\n" +
-	"\x0esource_version\x18\x01 \x01(\tR\rsourceVersion\x12%\n" +
-	"\x0etarget_version\x18\x02 \x01(\tR\rtargetVersion\"M\n" +
-	"\x16CompleteUpgradeRequest\x12\x1d\n" +
-	"\n" +
-	"upgrade_id\x18\x01 \x01(\tR\tupgradeId\x12\x14\n" +
-	"\x05error\x18\x02 \x01(\tR\x05error\"\x19\n" +
-	"\x17CompleteUpgradeResponse2\xc4\x01\n" +
-	"\x0fUpgradesService\x12S\n" +
-	"\fStartUpgrade\x12\x1f.openbao.v1.StartUpgradeRequest\x1a .openbao.v1.StartUpgradeResponse\"\x00\x12\\\n" +
-	"\x0fCompleteUpgrade\x12\".openbao.v1.CompleteUpgradeRequest\x1a#.openbao.v1.CompleteUpgradeResponse\"\x00B\xb3\x01\n" +
+	"openbao.v1\x1a\x16shared/v1/shared.proto\"W\n" +
+	"\x17GetUpgradeStatusRequest\x12<\n" +
+	"\rnode_identity\x18\x01 \x01(\v2\x17.shared.v1.NodeIdentityR\fnodeIdentity\"]\n" +
+	"\x18GetUpgradeStatusResponse\x126\n" +
+	"\x06status\x18\x01 \x01(\x0e2\x19.openbao.v1.UpgradeStatusH\x00R\x06status\x88\x01\x01B\t\n" +
+	"\a_status\"\x80\x01\n" +
+	"\x1bMarkUpgradeCompletedRequest\x12<\n" +
+	"\rnode_identity\x18\x01 \x01(\v2\x17.shared.v1.NodeIdentityR\fnodeIdentity\x12\x19\n" +
+	"\x05error\x18\x02 \x01(\tH\x00R\x05error\x88\x01\x01B\b\n" +
+	"\x06_error\"\x1e\n" +
+	"\x1cMarkUpgradeCompletedResponse*\xa2\x01\n" +
+	"\rUpgradeStatus\x12\x1e\n" +
+	"\x1aUPGRADE_STATUS_UNSPECIFIED\x10\x00\x12\x1a\n" +
+	"\x16UPGRADE_STATUS_PENDING\x10\x01\x12\x1c\n" +
+	"\x18UPGRADE_STATUS_UPGRADING\x10\x02\x12\x1c\n" +
+	"\x18UPGRADE_STATUS_COMPLETED\x10\x03\x12\x19\n" +
+	"\x15UPGRADE_STATUS_FAILED\x10\x042\xdf\x01\n" +
+	"\x0fUpgradesService\x12_\n" +
+	"\x10GetUpgradeStatus\x12#.openbao.v1.GetUpgradeStatusRequest\x1a$.openbao.v1.GetUpgradeStatusResponse\"\x00\x12k\n" +
+	"\x14MarkUpgradeCompleted\x12'.openbao.v1.MarkUpgradeCompletedRequest\x1a(.openbao.v1.MarkUpgradeCompletedResponse\"\x00B\xb3\x01\n" +
 	"\x0ecom.openbao.v1B\rUpgradesProtoP\x01ZIgithub.com/stackforger/agent/internal/generated/grpc/openbao/v1;openbaov1\xa2\x02\x03OXX\xaa\x02\n" +
 	"Openbao.V1\xca\x02\n" +
 	"Openbao\\V1\xe2\x02\x16Openbao\\V1\\GPBMetadata\xea\x02\vOpenbao::V1b\x06proto3"
@@ -242,23 +296,29 @@ func file_openbao_v1_upgrades_proto_rawDescGZIP() []byte {
 	return file_openbao_v1_upgrades_proto_rawDescData
 }
 
+var file_openbao_v1_upgrades_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
 var file_openbao_v1_upgrades_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_openbao_v1_upgrades_proto_goTypes = []any{
-	(*StartUpgradeRequest)(nil),     // 0: openbao.v1.StartUpgradeRequest
-	(*StartUpgradeResponse)(nil),    // 1: openbao.v1.StartUpgradeResponse
-	(*CompleteUpgradeRequest)(nil),  // 2: openbao.v1.CompleteUpgradeRequest
-	(*CompleteUpgradeResponse)(nil), // 3: openbao.v1.CompleteUpgradeResponse
+	(UpgradeStatus)(0),                   // 0: openbao.v1.UpgradeStatus
+	(*GetUpgradeStatusRequest)(nil),      // 1: openbao.v1.GetUpgradeStatusRequest
+	(*GetUpgradeStatusResponse)(nil),     // 2: openbao.v1.GetUpgradeStatusResponse
+	(*MarkUpgradeCompletedRequest)(nil),  // 3: openbao.v1.MarkUpgradeCompletedRequest
+	(*MarkUpgradeCompletedResponse)(nil), // 4: openbao.v1.MarkUpgradeCompletedResponse
+	(*v1.NodeIdentity)(nil),              // 5: shared.v1.NodeIdentity
 }
 var file_openbao_v1_upgrades_proto_depIdxs = []int32{
-	0, // 0: openbao.v1.UpgradesService.StartUpgrade:input_type -> openbao.v1.StartUpgradeRequest
-	2, // 1: openbao.v1.UpgradesService.CompleteUpgrade:input_type -> openbao.v1.CompleteUpgradeRequest
-	1, // 2: openbao.v1.UpgradesService.StartUpgrade:output_type -> openbao.v1.StartUpgradeResponse
-	3, // 3: openbao.v1.UpgradesService.CompleteUpgrade:output_type -> openbao.v1.CompleteUpgradeResponse
-	2, // [2:4] is the sub-list for method output_type
-	0, // [0:2] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	5, // 0: openbao.v1.GetUpgradeStatusRequest.node_identity:type_name -> shared.v1.NodeIdentity
+	0, // 1: openbao.v1.GetUpgradeStatusResponse.status:type_name -> openbao.v1.UpgradeStatus
+	5, // 2: openbao.v1.MarkUpgradeCompletedRequest.node_identity:type_name -> shared.v1.NodeIdentity
+	1, // 3: openbao.v1.UpgradesService.GetUpgradeStatus:input_type -> openbao.v1.GetUpgradeStatusRequest
+	3, // 4: openbao.v1.UpgradesService.MarkUpgradeCompleted:input_type -> openbao.v1.MarkUpgradeCompletedRequest
+	2, // 5: openbao.v1.UpgradesService.GetUpgradeStatus:output_type -> openbao.v1.GetUpgradeStatusResponse
+	4, // 6: openbao.v1.UpgradesService.MarkUpgradeCompleted:output_type -> openbao.v1.MarkUpgradeCompletedResponse
+	5, // [5:7] is the sub-list for method output_type
+	3, // [3:5] is the sub-list for method input_type
+	3, // [3:3] is the sub-list for extension type_name
+	3, // [3:3] is the sub-list for extension extendee
+	0, // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_openbao_v1_upgrades_proto_init() }
@@ -266,18 +326,21 @@ func file_openbao_v1_upgrades_proto_init() {
 	if File_openbao_v1_upgrades_proto != nil {
 		return
 	}
+	file_openbao_v1_upgrades_proto_msgTypes[1].OneofWrappers = []any{}
+	file_openbao_v1_upgrades_proto_msgTypes[2].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_openbao_v1_upgrades_proto_rawDesc), len(file_openbao_v1_upgrades_proto_rawDesc)),
-			NumEnums:      0,
+			NumEnums:      1,
 			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_openbao_v1_upgrades_proto_goTypes,
 		DependencyIndexes: file_openbao_v1_upgrades_proto_depIdxs,
+		EnumInfos:         file_openbao_v1_upgrades_proto_enumTypes,
 		MessageInfos:      file_openbao_v1_upgrades_proto_msgTypes,
 	}.Build()
 	File_openbao_v1_upgrades_proto = out.File

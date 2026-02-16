@@ -14,6 +14,8 @@ import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
+
+	v1 "github.com/stackforger/agent/internal/generated/grpc/shared/v1"
 )
 
 const (
@@ -210,7 +212,7 @@ func (x *Metrics) GetTimestamp() *timestamppb.Timestamp {
 type PostMetricsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	AgentVersion  string                 `protobuf:"bytes,1,opt,name=agent_version,json=agentVersion,proto3" json:"agent_version,omitempty"`
-	NodeIdentity  *NodeIdentity          `protobuf:"bytes,2,opt,name=node_identity,json=nodeIdentity,proto3" json:"node_identity,omitempty"`
+	NodeIdentity  *v1.NodeIdentity       `protobuf:"bytes,2,opt,name=node_identity,json=nodeIdentity,proto3" json:"node_identity,omitempty"`
 	Metrics       []*Metrics             `protobuf:"bytes,3,rep,name=metrics,proto3" json:"metrics,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -253,7 +255,7 @@ func (x *PostMetricsRequest) GetAgentVersion() string {
 	return ""
 }
 
-func (x *PostMetricsRequest) GetNodeIdentity() *NodeIdentity {
+func (x *PostMetricsRequest) GetNodeIdentity() *v1.NodeIdentity {
 	if x != nil {
 		return x.NodeIdentity
 	}
@@ -307,7 +309,7 @@ var File_agent_v1_metrics_proto protoreflect.FileDescriptor
 
 const file_agent_v1_metrics_proto_rawDesc = "" +
 	"\n" +
-	"\x16agent/v1/metrics.proto\x12\bagent.v1\x1a\x15agent/v1/shared.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"I\n" +
+	"\x16agent/v1/metrics.proto\x12\bagent.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x16shared/v1/shared.proto\"I\n" +
 	"\tDiskUsage\x12\x12\n" +
 	"\x04path\x18\x01 \x01(\tR\x04path\x12\x14\n" +
 	"\x05total\x18\x02 \x01(\x04R\x05total\x12\x12\n" +
@@ -327,10 +329,10 @@ const file_agent_v1_metrics_proto_rawDesc = "" +
 	"\x16network_bytes_received\x18\t \x01(\x04R\x14networkBytesReceived\x12.\n" +
 	"\x13custom_metrics_json\x18\n" +
 	" \x01(\tR\x11customMetricsJson\x128\n" +
-	"\ttimestamp\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\ttimestamp\"\xa3\x01\n" +
+	"\ttimestamp\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\ttimestamp\"\xa4\x01\n" +
 	"\x12PostMetricsRequest\x12#\n" +
-	"\ragent_version\x18\x01 \x01(\tR\fagentVersion\x12;\n" +
-	"\rnode_identity\x18\x02 \x01(\v2\x16.agent.v1.NodeIdentityR\fnodeIdentity\x12+\n" +
+	"\ragent_version\x18\x01 \x01(\tR\fagentVersion\x12<\n" +
+	"\rnode_identity\x18\x02 \x01(\v2\x17.shared.v1.NodeIdentityR\fnodeIdentity\x12+\n" +
 	"\ametrics\x18\x03 \x03(\v2\x11.agent.v1.MetricsR\ametrics\"\x15\n" +
 	"\x13PostMetricsResponse2^\n" +
 	"\x0eMetricsService\x12L\n" +
@@ -356,12 +358,12 @@ var file_agent_v1_metrics_proto_goTypes = []any{
 	(*PostMetricsRequest)(nil),    // 2: agent.v1.PostMetricsRequest
 	(*PostMetricsResponse)(nil),   // 3: agent.v1.PostMetricsResponse
 	(*timestamppb.Timestamp)(nil), // 4: google.protobuf.Timestamp
-	(*NodeIdentity)(nil),          // 5: agent.v1.NodeIdentity
+	(*v1.NodeIdentity)(nil),       // 5: shared.v1.NodeIdentity
 }
 var file_agent_v1_metrics_proto_depIdxs = []int32{
 	0, // 0: agent.v1.Metrics.disk_usages:type_name -> agent.v1.DiskUsage
 	4, // 1: agent.v1.Metrics.timestamp:type_name -> google.protobuf.Timestamp
-	5, // 2: agent.v1.PostMetricsRequest.node_identity:type_name -> agent.v1.NodeIdentity
+	5, // 2: agent.v1.PostMetricsRequest.node_identity:type_name -> shared.v1.NodeIdentity
 	1, // 3: agent.v1.PostMetricsRequest.metrics:type_name -> agent.v1.Metrics
 	2, // 4: agent.v1.MetricsService.PostMetrics:input_type -> agent.v1.PostMetricsRequest
 	3, // 5: agent.v1.MetricsService.PostMetrics:output_type -> agent.v1.PostMetricsResponse
@@ -377,7 +379,6 @@ func file_agent_v1_metrics_proto_init() {
 	if File_agent_v1_metrics_proto != nil {
 		return
 	}
-	file_agent_v1_shared_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

@@ -15,7 +15,8 @@ import (
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 
-	v1 "github.com/stackforger/agent/internal/generated/grpc/openbao/v1"
+	v11 "github.com/stackforger/agent/internal/generated/grpc/openbao/v1"
+	v1 "github.com/stackforger/agent/internal/generated/grpc/shared/v1"
 )
 
 const (
@@ -76,7 +77,7 @@ func (ActionOutcome) EnumDescriptor() ([]byte, []int) {
 
 type Node struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	NodeIdentity  *NodeIdentity          `protobuf:"bytes,1,opt,name=node_identity,json=nodeIdentity,proto3" json:"node_identity,omitempty"`
+	NodeIdentity  *v1.NodeIdentity       `protobuf:"bytes,1,opt,name=node_identity,json=nodeIdentity,proto3" json:"node_identity,omitempty"`
 	Hostname      string                 `protobuf:"bytes,2,opt,name=hostname,proto3" json:"hostname,omitempty"`
 	PrivateIpv4   string                 `protobuf:"bytes,3,opt,name=private_ipv4,json=privateIpv4,proto3" json:"private_ipv4,omitempty"`
 	CloudRegion   string                 `protobuf:"bytes,4,opt,name=cloud_region,json=cloudRegion,proto3" json:"cloud_region,omitempty"`
@@ -114,7 +115,7 @@ func (*Node) Descriptor() ([]byte, []int) {
 	return file_agent_v1_nodes_proto_rawDescGZIP(), []int{0}
 }
 
-func (x *Node) GetNodeIdentity() *NodeIdentity {
+func (x *Node) GetNodeIdentity() *v1.NodeIdentity {
 	if x != nil {
 		return x.NodeIdentity
 	}
@@ -189,7 +190,7 @@ func (x *NodeConfig) GetStackConfig() isNodeConfig_StackConfig {
 	return nil
 }
 
-func (x *NodeConfig) GetOpenbao() *v1.Config {
+func (x *NodeConfig) GetOpenbao() *v11.Config {
 	if x != nil {
 		if x, ok := x.StackConfig.(*NodeConfig_Openbao); ok {
 			return x.Openbao
@@ -203,14 +204,14 @@ type isNodeConfig_StackConfig interface {
 }
 
 type NodeConfig_Openbao struct {
-	Openbao *v1.Config `protobuf:"bytes,1,opt,name=openbao,proto3,oneof"`
+	Openbao *v11.Config `protobuf:"bytes,1,opt,name=openbao,proto3,oneof"`
 }
 
 func (*NodeConfig_Openbao) isNodeConfig_StackConfig() {}
 
 type ClaimActionTriggerRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	NodeIdentity  *NodeIdentity          `protobuf:"bytes,1,opt,name=node_identity,json=nodeIdentity,proto3" json:"node_identity,omitempty"`
+	NodeIdentity  *v1.NodeIdentity       `protobuf:"bytes,1,opt,name=node_identity,json=nodeIdentity,proto3" json:"node_identity,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -245,7 +246,7 @@ func (*ClaimActionTriggerRequest) Descriptor() ([]byte, []int) {
 	return file_agent_v1_nodes_proto_rawDescGZIP(), []int{2}
 }
 
-func (x *ClaimActionTriggerRequest) GetNodeIdentity() *NodeIdentity {
+func (x *ClaimActionTriggerRequest) GetNodeIdentity() *v1.NodeIdentity {
 	if x != nil {
 		return x.NodeIdentity
 	}
@@ -358,7 +359,7 @@ func (x *ClaimActionTriggerResponse) GetActionTrigger() *ActionTrigger {
 
 type UnclaimActionTriggerRequest struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
-	NodeIdentity    *NodeIdentity          `protobuf:"bytes,1,opt,name=node_identity,json=nodeIdentity,proto3" json:"node_identity,omitempty"`
+	NodeIdentity    *v1.NodeIdentity       `protobuf:"bytes,1,opt,name=node_identity,json=nodeIdentity,proto3" json:"node_identity,omitempty"`
 	ActionTriggerId string                 `protobuf:"bytes,2,opt,name=action_trigger_id,json=actionTriggerId,proto3" json:"action_trigger_id,omitempty"`
 	Error           string                 `protobuf:"bytes,3,opt,name=error,proto3" json:"error,omitempty"`
 	unknownFields   protoimpl.UnknownFields
@@ -395,7 +396,7 @@ func (*UnclaimActionTriggerRequest) Descriptor() ([]byte, []int) {
 	return file_agent_v1_nodes_proto_rawDescGZIP(), []int{5}
 }
 
-func (x *UnclaimActionTriggerRequest) GetNodeIdentity() *NodeIdentity {
+func (x *UnclaimActionTriggerRequest) GetNodeIdentity() *v1.NodeIdentity {
 	if x != nil {
 		return x.NodeIdentity
 	}
@@ -459,7 +460,7 @@ type RecordActionOutcomeRequest struct {
 	Outcome       ActionOutcome          `protobuf:"varint,3,opt,name=outcome,proto3,enum=agent.v1.ActionOutcome" json:"outcome,omitempty"`
 	LabelsJson    string                 `protobuf:"bytes,4,opt,name=labels_json,json=labelsJson,proto3" json:"labels_json,omitempty"`
 	Error         string                 `protobuf:"bytes,5,opt,name=error,proto3" json:"error,omitempty"`
-	NodeIdentity  *NodeIdentity          `protobuf:"bytes,6,opt,name=node_identity,json=nodeIdentity,proto3" json:"node_identity,omitempty"`
+	NodeIdentity  *v1.NodeIdentity       `protobuf:"bytes,6,opt,name=node_identity,json=nodeIdentity,proto3" json:"node_identity,omitempty"`
 	Timestamp     *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=timestamp,proto3" json:"timestamp,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -530,7 +531,7 @@ func (x *RecordActionOutcomeRequest) GetError() string {
 	return ""
 }
 
-func (x *RecordActionOutcomeRequest) GetNodeIdentity() *NodeIdentity {
+func (x *RecordActionOutcomeRequest) GetNodeIdentity() *v1.NodeIdentity {
 	if x != nil {
 		return x.NodeIdentity
 	}
@@ -582,7 +583,7 @@ func (*RecordActionOutcomeResponse) Descriptor() ([]byte, []int) {
 
 type ValidateNodeRequest struct {
 	state        protoimpl.MessageState `protogen:"open.v1"`
-	NodeIdentity *NodeIdentity          `protobuf:"bytes,1,opt,name=node_identity,json=nodeIdentity,proto3" json:"node_identity,omitempty"`
+	NodeIdentity *v1.NodeIdentity       `protobuf:"bytes,1,opt,name=node_identity,json=nodeIdentity,proto3" json:"node_identity,omitempty"`
 	// Types that are valid to be assigned to ValidationData:
 	//
 	//	*ValidateNodeRequest_Openbao
@@ -621,7 +622,7 @@ func (*ValidateNodeRequest) Descriptor() ([]byte, []int) {
 	return file_agent_v1_nodes_proto_rawDescGZIP(), []int{9}
 }
 
-func (x *ValidateNodeRequest) GetNodeIdentity() *NodeIdentity {
+func (x *ValidateNodeRequest) GetNodeIdentity() *v1.NodeIdentity {
 	if x != nil {
 		return x.NodeIdentity
 	}
@@ -635,7 +636,7 @@ func (x *ValidateNodeRequest) GetValidationData() isValidateNodeRequest_Validati
 	return nil
 }
 
-func (x *ValidateNodeRequest) GetOpenbao() *v1.NodeValidation {
+func (x *ValidateNodeRequest) GetOpenbao() *v11.NodeValidation {
 	if x != nil {
 		if x, ok := x.ValidationData.(*ValidateNodeRequest_Openbao); ok {
 			return x.Openbao
@@ -649,7 +650,7 @@ type isValidateNodeRequest_ValidationData interface {
 }
 
 type ValidateNodeRequest_Openbao struct {
-	Openbao *v1.NodeValidation `protobuf:"bytes,2,opt,name=openbao,proto3,oneof"`
+	Openbao *v11.NodeValidation `protobuf:"bytes,2,opt,name=openbao,proto3,oneof"`
 }
 
 func (*ValidateNodeRequest_Openbao) isValidateNodeRequest_ValidationData() {}
@@ -782,18 +783,18 @@ var File_agent_v1_nodes_proto protoreflect.FileDescriptor
 
 const file_agent_v1_nodes_proto_rawDesc = "" +
 	"\n" +
-	"\x14agent/v1/nodes.proto\x12\bagent.v1\x1a\x15agent/v1/shared.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1bopenbao/v1/nodeconfig.proto\x1a\x1fopenbao/v1/nodevalidation.proto\"\xa5\x01\n" +
-	"\x04Node\x12;\n" +
-	"\rnode_identity\x18\x01 \x01(\v2\x16.agent.v1.NodeIdentityR\fnodeIdentity\x12\x1a\n" +
+	"\x14agent/v1/nodes.proto\x12\bagent.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1bopenbao/v1/nodeconfig.proto\x1a\x1fopenbao/v1/nodevalidation.proto\x1a\x16shared/v1/shared.proto\"\xa6\x01\n" +
+	"\x04Node\x12<\n" +
+	"\rnode_identity\x18\x01 \x01(\v2\x17.shared.v1.NodeIdentityR\fnodeIdentity\x12\x1a\n" +
 	"\bhostname\x18\x02 \x01(\tR\bhostname\x12!\n" +
 	"\fprivate_ipv4\x18\x03 \x01(\tR\vprivateIpv4\x12!\n" +
 	"\fcloud_region\x18\x04 \x01(\tR\vcloudRegion\"L\n" +
 	"\n" +
 	"NodeConfig\x12.\n" +
 	"\aopenbao\x18\x01 \x01(\v2\x12.openbao.v1.ConfigH\x00R\aopenbaoB\x0e\n" +
-	"\fstack_config\"X\n" +
-	"\x19ClaimActionTriggerRequest\x12;\n" +
-	"\rnode_identity\x18\x01 \x01(\v2\x16.agent.v1.NodeIdentityR\fnodeIdentity\"T\n" +
+	"\fstack_config\"Y\n" +
+	"\x19ClaimActionTriggerRequest\x12<\n" +
+	"\rnode_identity\x18\x01 \x01(\v2\x17.shared.v1.NodeIdentityR\fnodeIdentity\"T\n" +
 	"\rActionTrigger\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1f\n" +
 	"\vaction_type\x18\x02 \x01(\tR\n" +
@@ -801,12 +802,12 @@ const file_agent_v1_nodes_proto_rawDesc = "" +
 	"\x04body\x18\x03 \x01(\fR\x04body\"t\n" +
 	"\x1aClaimActionTriggerResponse\x12C\n" +
 	"\x0eaction_trigger\x18\x01 \x01(\v2\x17.agent.v1.ActionTriggerH\x00R\ractionTrigger\x88\x01\x01B\x11\n" +
-	"\x0f_action_trigger\"\x9c\x01\n" +
-	"\x1bUnclaimActionTriggerRequest\x12;\n" +
-	"\rnode_identity\x18\x01 \x01(\v2\x16.agent.v1.NodeIdentityR\fnodeIdentity\x12*\n" +
+	"\x0f_action_trigger\"\x9d\x01\n" +
+	"\x1bUnclaimActionTriggerRequest\x12<\n" +
+	"\rnode_identity\x18\x01 \x01(\v2\x17.shared.v1.NodeIdentityR\fnodeIdentity\x12*\n" +
 	"\x11action_trigger_id\x18\x02 \x01(\tR\x0factionTriggerId\x12\x14\n" +
 	"\x05error\x18\x03 \x01(\tR\x05error\"\x1e\n" +
-	"\x1cUnclaimActionTriggerResponse\"\xbb\x02\n" +
+	"\x1cUnclaimActionTriggerResponse\"\xbc\x02\n" +
 	"\x1aRecordActionOutcomeRequest\x12\x1b\n" +
 	"\taction_id\x18\x01 \x01(\tR\bactionId\x12\x1f\n" +
 	"\vaction_type\x18\x02 \x01(\tR\n" +
@@ -814,12 +815,12 @@ const file_agent_v1_nodes_proto_rawDesc = "" +
 	"\aoutcome\x18\x03 \x01(\x0e2\x17.agent.v1.ActionOutcomeR\aoutcome\x12\x1f\n" +
 	"\vlabels_json\x18\x04 \x01(\tR\n" +
 	"labelsJson\x12\x14\n" +
-	"\x05error\x18\x05 \x01(\tR\x05error\x12;\n" +
-	"\rnode_identity\x18\x06 \x01(\v2\x16.agent.v1.NodeIdentityR\fnodeIdentity\x128\n" +
+	"\x05error\x18\x05 \x01(\tR\x05error\x12<\n" +
+	"\rnode_identity\x18\x06 \x01(\v2\x17.shared.v1.NodeIdentityR\fnodeIdentity\x128\n" +
 	"\ttimestamp\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\ttimestamp\"\x1d\n" +
-	"\x1bRecordActionOutcomeResponse\"\x9d\x01\n" +
-	"\x13ValidateNodeRequest\x12;\n" +
-	"\rnode_identity\x18\x01 \x01(\v2\x16.agent.v1.NodeIdentityR\fnodeIdentity\x126\n" +
+	"\x1bRecordActionOutcomeResponse\"\x9e\x01\n" +
+	"\x13ValidateNodeRequest\x12<\n" +
+	"\rnode_identity\x18\x01 \x01(\v2\x17.shared.v1.NodeIdentityR\fnodeIdentity\x126\n" +
 	"\aopenbao\x18\x02 \x01(\v2\x1a.openbao.v1.NodeValidationH\x00R\aopenbaoB\x11\n" +
 	"\x0fvalidation_data\"\x16\n" +
 	"\x14ValidateNodeResponse\"9\n" +
@@ -870,21 +871,21 @@ var file_agent_v1_nodes_proto_goTypes = []any{
 	(*ValidateNodeResponse)(nil),         // 11: agent.v1.ValidateNodeResponse
 	(*RegisterNodeRequest)(nil),          // 12: agent.v1.RegisterNodeRequest
 	(*RegisterNodeResponse)(nil),         // 13: agent.v1.RegisterNodeResponse
-	(*NodeIdentity)(nil),                 // 14: agent.v1.NodeIdentity
-	(*v1.Config)(nil),                    // 15: openbao.v1.Config
+	(*v1.NodeIdentity)(nil),              // 14: shared.v1.NodeIdentity
+	(*v11.Config)(nil),                   // 15: openbao.v1.Config
 	(*timestamppb.Timestamp)(nil),        // 16: google.protobuf.Timestamp
-	(*v1.NodeValidation)(nil),            // 17: openbao.v1.NodeValidation
+	(*v11.NodeValidation)(nil),           // 17: openbao.v1.NodeValidation
 }
 var file_agent_v1_nodes_proto_depIdxs = []int32{
-	14, // 0: agent.v1.Node.node_identity:type_name -> agent.v1.NodeIdentity
+	14, // 0: agent.v1.Node.node_identity:type_name -> shared.v1.NodeIdentity
 	15, // 1: agent.v1.NodeConfig.openbao:type_name -> openbao.v1.Config
-	14, // 2: agent.v1.ClaimActionTriggerRequest.node_identity:type_name -> agent.v1.NodeIdentity
+	14, // 2: agent.v1.ClaimActionTriggerRequest.node_identity:type_name -> shared.v1.NodeIdentity
 	4,  // 3: agent.v1.ClaimActionTriggerResponse.action_trigger:type_name -> agent.v1.ActionTrigger
-	14, // 4: agent.v1.UnclaimActionTriggerRequest.node_identity:type_name -> agent.v1.NodeIdentity
+	14, // 4: agent.v1.UnclaimActionTriggerRequest.node_identity:type_name -> shared.v1.NodeIdentity
 	0,  // 5: agent.v1.RecordActionOutcomeRequest.outcome:type_name -> agent.v1.ActionOutcome
-	14, // 6: agent.v1.RecordActionOutcomeRequest.node_identity:type_name -> agent.v1.NodeIdentity
+	14, // 6: agent.v1.RecordActionOutcomeRequest.node_identity:type_name -> shared.v1.NodeIdentity
 	16, // 7: agent.v1.RecordActionOutcomeRequest.timestamp:type_name -> google.protobuf.Timestamp
-	14, // 8: agent.v1.ValidateNodeRequest.node_identity:type_name -> agent.v1.NodeIdentity
+	14, // 8: agent.v1.ValidateNodeRequest.node_identity:type_name -> shared.v1.NodeIdentity
 	17, // 9: agent.v1.ValidateNodeRequest.openbao:type_name -> openbao.v1.NodeValidation
 	1,  // 10: agent.v1.RegisterNodeRequest.node:type_name -> agent.v1.Node
 	2,  // 11: agent.v1.RegisterNodeResponse.node_config:type_name -> agent.v1.NodeConfig
@@ -910,7 +911,6 @@ func file_agent_v1_nodes_proto_init() {
 	if File_agent_v1_nodes_proto != nil {
 		return
 	}
-	file_agent_v1_shared_proto_init()
 	file_agent_v1_nodes_proto_msgTypes[1].OneofWrappers = []any{
 		(*NodeConfig_Openbao)(nil),
 	}

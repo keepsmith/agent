@@ -7,13 +7,14 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	agentv1 "github.com/stackforger/agent/internal/generated/grpc/agent/v1"
+	sharedv1 "github.com/stackforger/agent/internal/generated/grpc/shared/v1"
 	"github.com/stackforger/agent/internal/types"
 )
 
 func buildRegisterNodeRequest(cloudProvider types.CloudProvider, nodeInfo NodeInfo) *agentv1.RegisterNodeRequest {
 	return &agentv1.RegisterNodeRequest{
 		Node: &agentv1.Node{
-			NodeIdentity: &agentv1.NodeIdentity{
+			NodeIdentity: &sharedv1.NodeIdentity{
 				CloudProvider:   buildCloudProvider(cloudProvider.Name()),
 				CloudInstanceId: cloudProvider.GetInstanceID(),
 			},
@@ -26,7 +27,7 @@ func buildRegisterNodeRequest(cloudProvider types.CloudProvider, nodeInfo NodeIn
 
 func buildClaimActionTriggerRequest(cloudProvider types.CloudProvider) *agentv1.ClaimActionTriggerRequest {
 	return &agentv1.ClaimActionTriggerRequest{
-		NodeIdentity: &agentv1.NodeIdentity{
+		NodeIdentity: &sharedv1.NodeIdentity{
 			CloudProvider:   buildCloudProvider(cloudProvider.Name()),
 			CloudInstanceId: cloudProvider.GetInstanceID(),
 		},
@@ -40,7 +41,7 @@ func buildUnclaimActionTriggerRequest(cloudProvider types.CloudProvider, actionT
 	}
 
 	return &agentv1.UnclaimActionTriggerRequest{
-		NodeIdentity: &agentv1.NodeIdentity{
+		NodeIdentity: &sharedv1.NodeIdentity{
 			CloudProvider:   buildCloudProvider(cloudProvider.Name()),
 			CloudInstanceId: cloudProvider.GetInstanceID(),
 		},
@@ -69,7 +70,7 @@ func buildRecordActionOutcomeRequest(
 	}
 
 	return &agentv1.RecordActionOutcomeRequest{
-		NodeIdentity: &agentv1.NodeIdentity{
+		NodeIdentity: &sharedv1.NodeIdentity{
 			CloudProvider:   buildCloudProvider(cloudProvider.Name()),
 			CloudInstanceId: cloudProvider.GetInstanceID(),
 		},
@@ -90,7 +91,7 @@ func buildPostMetricsRequest(cloudProvider types.CloudProvider, payload MetricsP
 
 	return &agentv1.PostMetricsRequest{
 		AgentVersion: payload.AgentVersion,
-		NodeIdentity: &agentv1.NodeIdentity{
+		NodeIdentity: &sharedv1.NodeIdentity{
 			CloudProvider:   buildCloudProvider(cloudProvider.Name()),
 			CloudInstanceId: cloudProvider.GetInstanceID(),
 		},
@@ -138,13 +139,13 @@ func buildMetrics(inMetrics []Metrics) ([]*agentv1.Metrics, error) {
 	return metrics, nil
 }
 
-func buildCloudProvider(cp string) agentv1.CloudProvider {
+func buildCloudProvider(cp string) sharedv1.CloudProvider {
 	switch cp {
 	case "local":
-		return agentv1.CloudProvider_CLOUD_PROVIDER_LOCAL
+		return sharedv1.CloudProvider_CLOUD_PROVIDER_LOCAL
 	case "aws":
-		return agentv1.CloudProvider_CLOUD_PROVIDER_AWS
+		return sharedv1.CloudProvider_CLOUD_PROVIDER_AWS
 	default:
-		return agentv1.CloudProvider_CLOUD_PROVIDER_UNSPECIFIED
+		return sharedv1.CloudProvider_CLOUD_PROVIDER_UNSPECIFIED
 	}
 }

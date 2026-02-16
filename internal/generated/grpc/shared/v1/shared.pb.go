@@ -2,9 +2,9 @@
 // versions:
 // 	protoc-gen-go v1.36.11
 // 	protoc        (unknown)
-// source: agent/v1/shared.proto
+// source: shared/v1/shared.proto
 
-package agentv1
+package sharedv1
 
 import (
 	reflect "reflect"
@@ -55,11 +55,11 @@ func (x CloudProvider) String() string {
 }
 
 func (CloudProvider) Descriptor() protoreflect.EnumDescriptor {
-	return file_agent_v1_shared_proto_enumTypes[0].Descriptor()
+	return file_shared_v1_shared_proto_enumTypes[0].Descriptor()
 }
 
 func (CloudProvider) Type() protoreflect.EnumType {
-	return &file_agent_v1_shared_proto_enumTypes[0]
+	return &file_shared_v1_shared_proto_enumTypes[0]
 }
 
 func (x CloudProvider) Number() protoreflect.EnumNumber {
@@ -68,12 +68,12 @@ func (x CloudProvider) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use CloudProvider.Descriptor instead.
 func (CloudProvider) EnumDescriptor() ([]byte, []int) {
-	return file_agent_v1_shared_proto_rawDescGZIP(), []int{0}
+	return file_shared_v1_shared_proto_rawDescGZIP(), []int{0}
 }
 
 type NodeIdentity struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
-	CloudProvider   CloudProvider          `protobuf:"varint,1,opt,name=cloud_provider,json=cloudProvider,proto3,enum=agent.v1.CloudProvider" json:"cloud_provider,omitempty"`
+	CloudProvider   CloudProvider          `protobuf:"varint,1,opt,name=cloud_provider,json=cloudProvider,proto3,enum=shared.v1.CloudProvider" json:"cloud_provider,omitempty"`
 	CloudInstanceId string                 `protobuf:"bytes,2,opt,name=cloud_instance_id,json=cloudInstanceId,proto3" json:"cloud_instance_id,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
@@ -81,7 +81,7 @@ type NodeIdentity struct {
 
 func (x *NodeIdentity) Reset() {
 	*x = NodeIdentity{}
-	mi := &file_agent_v1_shared_proto_msgTypes[0]
+	mi := &file_shared_v1_shared_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -93,7 +93,7 @@ func (x *NodeIdentity) String() string {
 func (*NodeIdentity) ProtoMessage() {}
 
 func (x *NodeIdentity) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_v1_shared_proto_msgTypes[0]
+	mi := &file_shared_v1_shared_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -106,7 +106,7 @@ func (x *NodeIdentity) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NodeIdentity.ProtoReflect.Descriptor instead.
 func (*NodeIdentity) Descriptor() ([]byte, []int) {
-	return file_agent_v1_shared_proto_rawDescGZIP(), []int{0}
+	return file_shared_v1_shared_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *NodeIdentity) GetCloudProvider() CloudProvider {
@@ -123,40 +123,41 @@ func (x *NodeIdentity) GetCloudInstanceId() string {
 	return ""
 }
 
-var File_agent_v1_shared_proto protoreflect.FileDescriptor
+var File_shared_v1_shared_proto protoreflect.FileDescriptor
 
-const file_agent_v1_shared_proto_rawDesc = "" +
+const file_shared_v1_shared_proto_rawDesc = "" +
 	"\n" +
-	"\x15agent/v1/shared.proto\x12\bagent.v1\"z\n" +
-	"\fNodeIdentity\x12>\n" +
-	"\x0ecloud_provider\x18\x01 \x01(\x0e2\x17.agent.v1.CloudProviderR\rcloudProvider\x12*\n" +
+	"\x16shared/v1/shared.proto\x12\tshared.v1\"{\n" +
+	"\fNodeIdentity\x12?\n" +
+	"\x0ecloud_provider\x18\x01 \x01(\x0e2\x18.shared.v1.CloudProviderR\rcloudProvider\x12*\n" +
 	"\x11cloud_instance_id\x18\x02 \x01(\tR\x0fcloudInstanceId*a\n" +
 	"\rCloudProvider\x12\x1e\n" +
 	"\x1aCLOUD_PROVIDER_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14CLOUD_PROVIDER_LOCAL\x10\x01\x12\x16\n" +
-	"\x12CLOUD_PROVIDER_AWS\x10\x02B\xa3\x01\n" +
-	"\fcom.agent.v1B\vSharedProtoP\x01ZEgithub.com/stackforger/agent/internal/generated/grpc/agent/v1;agentv1\xa2\x02\x03AXX\xaa\x02\bAgent.V1\xca\x02\bAgent\\V1\xe2\x02\x14Agent\\V1\\GPBMetadata\xea\x02\tAgent::V1b\x06proto3"
+	"\x12CLOUD_PROVIDER_AWS\x10\x02B\xaa\x01\n" +
+	"\rcom.shared.v1B\vSharedProtoP\x01ZGgithub.com/stackforger/agent/internal/generated/grpc/shared/v1;sharedv1\xa2\x02\x03SXX\xaa\x02\tShared.V1\xca\x02\tShared\\V1\xe2\x02\x15Shared\\V1\\GPBMetadata\xea\x02\n" +
+	"Shared::V1b\x06proto3"
 
 var (
-	file_agent_v1_shared_proto_rawDescOnce sync.Once
-	file_agent_v1_shared_proto_rawDescData []byte
+	file_shared_v1_shared_proto_rawDescOnce sync.Once
+	file_shared_v1_shared_proto_rawDescData []byte
 )
 
-func file_agent_v1_shared_proto_rawDescGZIP() []byte {
-	file_agent_v1_shared_proto_rawDescOnce.Do(func() {
-		file_agent_v1_shared_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_agent_v1_shared_proto_rawDesc), len(file_agent_v1_shared_proto_rawDesc)))
+func file_shared_v1_shared_proto_rawDescGZIP() []byte {
+	file_shared_v1_shared_proto_rawDescOnce.Do(func() {
+		file_shared_v1_shared_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_shared_v1_shared_proto_rawDesc), len(file_shared_v1_shared_proto_rawDesc)))
 	})
-	return file_agent_v1_shared_proto_rawDescData
+	return file_shared_v1_shared_proto_rawDescData
 }
 
-var file_agent_v1_shared_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_agent_v1_shared_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
-var file_agent_v1_shared_proto_goTypes = []any{
-	(CloudProvider)(0),   // 0: agent.v1.CloudProvider
-	(*NodeIdentity)(nil), // 1: agent.v1.NodeIdentity
+var file_shared_v1_shared_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_shared_v1_shared_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
+var file_shared_v1_shared_proto_goTypes = []any{
+	(CloudProvider)(0),   // 0: shared.v1.CloudProvider
+	(*NodeIdentity)(nil), // 1: shared.v1.NodeIdentity
 }
-var file_agent_v1_shared_proto_depIdxs = []int32{
-	0, // 0: agent.v1.NodeIdentity.cloud_provider:type_name -> agent.v1.CloudProvider
+var file_shared_v1_shared_proto_depIdxs = []int32{
+	0, // 0: shared.v1.NodeIdentity.cloud_provider:type_name -> shared.v1.CloudProvider
 	1, // [1:1] is the sub-list for method output_type
 	1, // [1:1] is the sub-list for method input_type
 	1, // [1:1] is the sub-list for extension type_name
@@ -164,27 +165,27 @@ var file_agent_v1_shared_proto_depIdxs = []int32{
 	0, // [0:1] is the sub-list for field type_name
 }
 
-func init() { file_agent_v1_shared_proto_init() }
-func file_agent_v1_shared_proto_init() {
-	if File_agent_v1_shared_proto != nil {
+func init() { file_shared_v1_shared_proto_init() }
+func file_shared_v1_shared_proto_init() {
+	if File_shared_v1_shared_proto != nil {
 		return
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_agent_v1_shared_proto_rawDesc), len(file_agent_v1_shared_proto_rawDesc)),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_shared_v1_shared_proto_rawDesc), len(file_shared_v1_shared_proto_rawDesc)),
 			NumEnums:      1,
 			NumMessages:   1,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
-		GoTypes:           file_agent_v1_shared_proto_goTypes,
-		DependencyIndexes: file_agent_v1_shared_proto_depIdxs,
-		EnumInfos:         file_agent_v1_shared_proto_enumTypes,
-		MessageInfos:      file_agent_v1_shared_proto_msgTypes,
+		GoTypes:           file_shared_v1_shared_proto_goTypes,
+		DependencyIndexes: file_shared_v1_shared_proto_depIdxs,
+		EnumInfos:         file_shared_v1_shared_proto_enumTypes,
+		MessageInfos:      file_shared_v1_shared_proto_msgTypes,
 	}.Build()
-	File_agent_v1_shared_proto = out.File
-	file_agent_v1_shared_proto_goTypes = nil
-	file_agent_v1_shared_proto_depIdxs = nil
+	File_shared_v1_shared_proto = out.File
+	file_shared_v1_shared_proto_goTypes = nil
+	file_shared_v1_shared_proto_depIdxs = nil
 }
