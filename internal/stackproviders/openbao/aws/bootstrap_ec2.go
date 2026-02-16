@@ -26,6 +26,7 @@ import (
 	"github.com/stackforger/agent/internal/buildinfo"
 	agentv1 "github.com/stackforger/agent/internal/generated/grpc/agent/v1"
 	openbaov1 "github.com/stackforger/agent/internal/generated/grpc/openbao/v1"
+	sharedv1 "github.com/stackforger/agent/internal/generated/grpc/shared/v1"
 	"github.com/stackforger/agent/internal/types"
 )
 
@@ -394,8 +395,8 @@ func (b *EC2Bootstrapper) generateOpenBaoCerts(ctx context.Context, privateIPv4 
 
 func (b *EC2Bootstrapper) validateNode(ctx context.Context, instanceID string) error {
 	if _, err := b.apiClient.ValidateNode(ctx, &agentv1.ValidateNodeRequest{
-		NodeIdentity: &agentv1.NodeIdentity{
-			CloudProvider:   agentv1.CloudProvider_CLOUD_PROVIDER_AWS,
+		NodeIdentity: &sharedv1.NodeIdentity{
+			CloudProvider:   sharedv1.CloudProvider_CLOUD_PROVIDER_AWS,
 			CloudInstanceId: instanceID,
 		},
 		ValidationData: &agentv1.ValidateNodeRequest_Openbao{

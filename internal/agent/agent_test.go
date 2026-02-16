@@ -19,6 +19,7 @@ import (
 	"github.com/stackforger/agent/internal/agent"
 	agentv1 "github.com/stackforger/agent/internal/generated/grpc/agent/v1"
 	openbaov1 "github.com/stackforger/agent/internal/generated/grpc/openbao/v1"
+	sharedv1 "github.com/stackforger/agent/internal/generated/grpc/shared/v1"
 	"github.com/stackforger/agent/internal/generated/mocks"
 	"github.com/stackforger/agent/internal/types"
 )
@@ -42,8 +43,8 @@ func TestAgent(t *testing.T) {
 			RegisterNode(mock.Anything, &agentv1.RegisterNodeRequest{
 				Node: &agentv1.Node{
 					Hostname: "test-host",
-					NodeIdentity: &agentv1.NodeIdentity{
-						CloudProvider:   agentv1.CloudProvider_CLOUD_PROVIDER_AWS,
+					NodeIdentity: &sharedv1.NodeIdentity{
+						CloudProvider:   sharedv1.CloudProvider_CLOUD_PROVIDER_AWS,
 						CloudInstanceId: "i-123",
 					},
 					CloudRegion: "eu-west-1",
