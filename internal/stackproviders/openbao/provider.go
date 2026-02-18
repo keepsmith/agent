@@ -5,17 +5,19 @@ package openbao
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
-	"io"
 	"log/slog"
-	"net/http"
 	"os"
+	"time"
 
 	"google.golang.org/grpc"
 
 	"github.com/google/uuid"
 
 	openbaov1 "github.com/stackforger/agent/internal/generated/grpc/openbao/v1"
+	sharedv1 "github.com/stackforger/agent/internal/generated/grpc/shared/v1"
+	"github.com/stackforger/agent/internal/stackproviders/openbao/httpclient"
 	openbaotypes "github.com/stackforger/agent/internal/stackproviders/openbao/types"
 	"github.com/stackforger/agent/internal/types"
 )
@@ -27,8 +29,11 @@ type Authenticator func(ctx context.Context, role string, mount string) (string,
 type Provider struct {
 	cfg           openbaotypes.Config
 	httpClient    openbaotypes.OpenBaoHTTPClient
+	apiClient     openbaotypes.APIClient
+	upgradeClient openbaotypes.UpgradeClient
 	cloudProvider types.CloudProvider
 	actionHandler types.ActionHandler
+	logger        *slog.Logger
 }
 
 // NewProvider builds a new *Provider.
@@ -53,18 +58,26 @@ func NewProvider(
 		CACertPath: caCertPath,
 	}
 
-	httpClient := NewOpenBaoHTTPClient(caCertPath)
+	httpClient := httpclient.New(caCertPath)
 
-	openBaoCloudProvider, err := buildOpenBaoCloudProvider(cloudProvider, logger)
+	openBaoCloudProvider, err := buildOpenBaoCloudProvider(cloudProvider, httpClient, cfg, logger)
 	if err != nil {
 		return nil, fmt.Errorf("build OpenBao cloud provider: %w", err)
+	}
+
+	apiClient := struct {
+		openbaov1.SnapshotsServiceClient
+		openbaov1.UpgradesServiceClient
+	}{
+		SnapshotsServiceClient: openbaov1.NewSnapshotsServiceClient(apiConn),
+		UpgradesServiceClient:  openbaov1.NewUpgradesServiceClient(apiConn),
 	}
 
 	actionHandler, err := NewActionHandler(
 		stackID,
 		openBaoCloudProvider.GetAuthenticator(httpClient, cfg),
 		openBaoCloudProvider.GetSnapshotClient(),
-		openbaov1.NewSnapshotsServiceClient(apiConn),
+		apiClient,
 		httpClient,
 		cfg,
 		logger,
@@ -76,8 +89,11 @@ func NewProvider(
 	return &Provider{
 		cfg:           cfg,
 		httpClient:    httpClient,
+		apiClient:     apiClient,
+		upgradeClient: openBaoCloudProvider.GetUpgradeClient(),
 		actionHandler: actionHandler,
 		cloudProvider: cloudProvider,
+		logger:        logger,
 	}, nil
 }
 
@@ -88,25 +104,17 @@ func (p *Provider) GetActionHandler() types.ActionHandler {
 
 // IsReady implements [types.StackProvider].
 func (p *Provider) IsReady(ctx context.Context) (bool, error) {
-	healthBytes, err := p.getHealthEndpoint(ctx)
+	health, err := httpclient.GetHealth(ctx, p.cfg.ServerAddr, p.httpClient)
 	if err != nil {
 		return false, fmt.Errorf("get health endpoint: %w", err)
 	}
 
-	var healthResp struct {
-		Initialized bool `json:"initialized"`
-		Sealed      bool `json:"sealed"`
-	}
-	if err = json.Unmarshal(healthBytes, &healthResp); err != nil {
-		return false, fmt.Errorf("unmarshal health response: %w", err)
-	}
-
-	return healthResp.Initialized && !healthResp.Sealed, nil
+	return health.Initialized && !health.Sealed, nil
 }
 
 // GetMetrics implements [types.StackProvider].
 func (p *Provider) GetMetrics(ctx context.Context) (map[string]any, error) {
-	healthBytes, err := p.getHealthEndpoint(ctx)
+	healthBytes, err := httpclient.GetHealthBytes(ctx, p.cfg.ServerAddr, p.httpClient)
 	if err != nil {
 		return nil, fmt.Errorf("get health endpoint: %w", err)
 	}
@@ -114,21 +122,85 @@ func (p *Provider) GetMetrics(ctx context.Context) (map[string]any, error) {
 	return map[string]any{"health": json.RawMessage(healthBytes)}, nil
 }
 
-func (p *Provider) getHealthEndpoint(ctx context.Context) ([]byte, error) {
-	req, err := http.NewRequestWithContext(ctx, "GET", p.cfg.ServerAddr+"/v1/sys/health", nil)
+// Run provides an interface for the agent to run the provider's run loop.
+// TODO: panic handling?
+func (p *Provider) Run(ctx context.Context) error {
+	const timeout = 10 * time.Second
+	ticker := time.NewTimer(timeout)
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-ticker.C:
+			ticker.Stop()
+
+			// checUpgrade can block for arbitrarily long periods. This is fine for
+			// now but must be made async before more dependencies are added to this
+			// for/select loop.
+			if err := p.checkUpgrade(ctx); err != nil {
+				p.logger.Error("Upgrade check failed", "err", err)
+				if errors.Is(err, context.Canceled) {
+					return err
+				}
+			}
+
+			ticker.Reset(timeout)
+		}
+	}
+}
+
+func (p *Provider) checkUpgrade(ctx context.Context) error {
+	getStatusResp, err := p.apiClient.GetUpgradeStatus(ctx, &openbaov1.GetUpgradeStatusRequest{
+		NodeIdentity: &sharedv1.NodeIdentity{
+			CloudProvider:   buildCloudProviderPb(p.cloudProvider.Name()),
+			CloudInstanceId: p.cloudProvider.GetInstanceID(),
+		},
+	})
 	if err != nil {
-		return nil, fmt.Errorf("new request: %w", err)
+		return fmt.Errorf("get upgrade status: %w", err)
 	}
 
-	resp, err := p.httpClient.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("fetch sys/health: %w", err)
-	}
-	defer resp.Body.Close() //nolint:errcheck
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, fmt.Errorf("read body: %w", err)
+	if getStatusResp.GetStatus() != openbaov1.UpgradeStatus_UPGRADE_STATUS_UPGRADING {
+		return nil
 	}
 
-	return body, nil
+	if getStatusResp.GetDownloadSource() != openbaov1.DownloadSource_DOWNLOAD_SOURCE_GITHUB {
+		return fmt.Errorf("unknown download source")
+	}
+
+	var upgradeErrPtr *string
+	upgradeErr := p.upgradeClient.Upgrade(ctx, openbaotypes.UpgradeParams{
+		TargetVersion:      getStatusResp.GetTargetVersion(),
+		GitHubDownloadPath: getStatusResp.GetDownloadPath(),
+		WantLeader:         getStatusResp.GetWantLeader(),
+	})
+	if upgradeErr != nil {
+		upgradeErrPtr = new(upgradeErr.Error())
+	}
+
+	_, err = p.apiClient.MarkUpgradeCompleted(ctx, &openbaov1.MarkUpgradeCompletedRequest{
+		NodeIdentity: &sharedv1.NodeIdentity{
+			CloudProvider:   buildCloudProviderPb(p.cloudProvider.Name()),
+			CloudInstanceId: p.cloudProvider.GetInstanceID(),
+		},
+		Error: upgradeErrPtr,
+	})
+	if err != nil {
+		return fmt.Errorf("mark upgrade completed: %w", err)
+	}
+
+	return upgradeErr
+}
+
+func buildCloudProviderPb(name string) sharedv1.CloudProvider {
+	switch name {
+	case "local":
+		return sharedv1.CloudProvider_CLOUD_PROVIDER_LOCAL
+	case "aws":
+		return sharedv1.CloudProvider_CLOUD_PROVIDER_AWS
+	default:
+		return sharedv1.CloudProvider_CLOUD_PROVIDER_UNSPECIFIED
+	}
 }

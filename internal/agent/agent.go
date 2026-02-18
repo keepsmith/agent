@@ -82,7 +82,7 @@ func (a *Agent) Run(ctx context.Context) error {
 	// Register the node with the collected node info.
 	// If this fails, it is intentionally a fatal error.
 	if err := a.registerNode(ctx); err != nil {
-		return fmt.Errorf("get node config: %w", err)
+		return fmt.Errorf("register node: %w", err)
 	}
 
 	// try to send metrics immediately
@@ -123,6 +123,13 @@ func (a *Agent) Run(ctx context.Context) error {
 				a.logger.Info("Stack is ready. Starting actions consumer")
 				checkStackReadyTicker.Stop()
 				go a.handleActions(ctx)
+
+				// TODO: should handleActions be refactored to be called from run?
+				go func() {
+					if runErr := a.stackProvider.Run(ctx); runErr != nil && !errors.Is(runErr, context.Canceled) {
+						a.logger.Error("StackProvider.Run returned an error", "err", err)
+					}
+				}()
 			}
 		}
 	}
@@ -139,7 +146,7 @@ func (a *Agent) registerNode(ctx context.Context) error {
 
 	resp, err := a.apiClient.RegisterNode(ctx, buildRegisterNodeRequest(a.cloudProvider, nodeInfo))
 	if err != nil {
-		return fmt.Errorf("get node config: %w", err)
+		return fmt.Errorf("register node: %w", err)
 	}
 
 	var nodeCfg types.NodeConfig

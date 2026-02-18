@@ -32,3 +32,8 @@ func (p *Provider) GetAuthenticator(httpClient openbaotypes.OpenBaoHTTPClient, c
 func (p *Provider) GetSnapshotClient() openbaotypes.SnapshotClient {
 	return NewSnapshotClient("tmp/local/snapshots", p.logger)
 }
+
+// GetUpgradeClient implements [openbaotypes.OpenBaoCloudProvider].
+func (p *Provider) GetUpgradeClient() openbaotypes.UpgradeClient {
+	return NewUpgradeClient(p.logger)
+}

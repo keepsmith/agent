@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"os/exec"
 
 	"github.com/stackforger/agent/internal/cloudproviders/aws"
 	openbaotypes "github.com/stackforger/agent/internal/stackproviders/openbao/types"
@@ -14,12 +15,14 @@ import (
 // Provider implements [openbaotypes.OpenBaoCloudProvider].
 type Provider struct {
 	awsProvider         *aws.Provider
+	httpClient          openbaotypes.OpenBaoHTTPClient
 	snapshotsBucketName string
+	cfg                 openbaotypes.Config
 	logger              *slog.Logger
 }
 
 // NewProvider returns a new *Provider.
-func NewProvider(awsProvider *aws.Provider, logger *slog.Logger) (*Provider, error) {
+func NewProvider(awsProvider *aws.Provider, httpClient openbaotypes.OpenBaoHTTPClient, cfg openbaotypes.Config, logger *slog.Logger) (*Provider, error) {
 	snapshotsBucketName := os.Getenv("STACKFORGER_AWS_SNAPSHOTS_BUCKET_NAME")
 	if snapshotsBucketName == "" {
 		return nil, fmt.Errorf("missing STACKFORGER_AWS_SNAPSHOTS_BUCKET_NAME")
@@ -27,7 +30,9 @@ func NewProvider(awsProvider *aws.Provider, logger *slog.Logger) (*Provider, err
 
 	return &Provider{
 		awsProvider:         awsProvider,
+		httpClient:          httpClient,
 		snapshotsBucketName: snapshotsBucketName,
+		cfg:                 cfg,
 		logger:              logger,
 	}, nil
 }
@@ -49,4 +54,9 @@ func (p *Provider) GetSnapshotClient() openbaotypes.SnapshotClient {
 		p.awsProvider.GetConfig().StateBucketName,
 		p.logger,
 	)
+}
+
+// GetUpgradeClient implements [openbaotypes.OpenBaoCloudProvider].
+func (p *Provider) GetUpgradeClient() openbaotypes.UpgradeClient {
+	return NewUpgradeClient(p.httpClient, p.cfg, exec.CommandContext, p.logger)
 }

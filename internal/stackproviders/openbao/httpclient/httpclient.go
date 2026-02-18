@@ -1,0 +1,91 @@
+//go:build openbao
+
+// Package httpclient provides an HTTP client for interacting with the OpenBao
+// server, and associated helpers.
+package httpclient
+
+import (
+	"context"
+	"crypto/tls"
+	"crypto/x509"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"time"
+
+	openbaotypes "github.com/stackforger/agent/internal/stackproviders/openbao/types"
+)
+
+// timeout is a safe maximum value, and should be further tuned on a
+// per-request basis.
+const timeout = 30 * time.Second
+
+// New returns a new *http.Client for communicating with the OpenBao
+// server.
+func New(caCertPath string) *http.Client {
+	tlsConfig := &tls.Config{InsecureSkipVerify: true}  //nolint:gosec // Certificate verification is enforced below.
+	if ca, err := os.ReadFile(caCertPath); err == nil { //nolint:gosec // Allow configuring CA cert path.
+		pool := x509.NewCertPool()
+		pool.AppendCertsFromPEM(ca)
+		tlsConfig.RootCAs = pool
+	}
+
+	return &http.Client{
+		Transport: &http.Transport{TLSClientConfig: tlsConfig},
+		Timeout:   timeout,
+	}
+}
+
+// HealthResponse is the response of the OpenBao /v1/sys/health endpoint.
+type HealthResponse struct {
+	Version                    string `json:"version"`
+	Initialized                bool   `json:"initialized"`
+	Sealed                     bool   `json:"sealed"`
+	Standby                    bool   `json:"standby"`
+	ClusterID                  string `json:"cluster_id"`
+	ClusterName                string `json:"cluster_name"`
+	ServerTimeUTC              int    `json:"server_time_utc"`
+	PerformanceStandby         bool   `json:"performance_standby"`
+	ReplicationDRMode          string `json:"replication_dr_mode"`
+	ReplicationPerformanceMode string `json:"replication_performance_mode"`
+}
+
+// GetHealthBytes is a helper function to fetch the raw /v1/sys/health response
+// from an OpenBao server.
+func GetHealthBytes(ctx context.Context, serverAddr string, httpClient openbaotypes.OpenBaoHTTPClient) ([]byte, error) {
+	req, err := http.NewRequestWithContext(ctx, "GET", serverAddr+"/v1/sys/health", nil)
+	if err != nil {
+		return nil, fmt.Errorf("new request: %w", err)
+	}
+
+	resp, err := httpClient.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("fetch sys/health: %w", err)
+	}
+	defer resp.Body.Close() //nolint:errcheck
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, fmt.Errorf("read body: %w", err)
+	}
+
+	return body, nil
+}
+
+// GetHealth is a helper function to fetch the /v1/sys/health response from an
+// OpenBao server.
+func GetHealth(ctx context.Context, serverAddr string, httpClient openbaotypes.OpenBaoHTTPClient) (HealthResponse, error) {
+	healthBytes, err := GetHealthBytes(ctx, serverAddr, httpClient)
+	if err != nil {
+		return HealthResponse{}, fmt.Errorf("get health bytes: %w", err)
+	}
+
+	var healthResp HealthResponse
+	if err = json.Unmarshal(healthBytes, &healthResp); err != nil {
+		return HealthResponse{}, fmt.Errorf("parse response: %w", err)
+	}
+
+	return healthResp, nil
+}

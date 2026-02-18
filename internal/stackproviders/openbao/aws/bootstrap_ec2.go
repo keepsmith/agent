@@ -13,7 +13,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"slices"
 	"strconv"
 	"time"
 
@@ -43,8 +42,7 @@ type SecretsManagerClient interface {
 }
 
 const (
-	openBaoArch                      = "linux_amd64"
-	openBaoBaseURL                   = "https://github.com/openbao/openbao/releases/download"
+	openBaoGithubBaseURL             = "https://github.com/openbao/openbao/releases"
 	openBaoClusterOperatorPolicyName = "stackforger-cluster-operator"
 	doneFile                         = "/var/lib/bootstrap.done"
 	workDir                          = "/tmp/work"
@@ -78,6 +76,7 @@ type EC2Bootstrapper struct {
 	ec2Client            EC2Client
 	secretsManagerClient SecretsManagerClient
 	apiClient            agentv1.NodeServiceClient
+	buildCmd             CommandFunc // commandFunc builds commands to execute in the workDir
 	logger               *slog.Logger
 }
 
@@ -95,6 +94,7 @@ type EC2BootstrapperParams struct {
 	KMSSealKeyARN            string `env:"KMS_SEAL_KEY_ARN"`
 	OpenBaoCACertPEM         string `env:"OPENBAO_CA_CERT_PEM"`
 	OpenBaoCAPrivateKeyPEM   string `env:"OPENBAO_CA_PRIVATE_KEY_PEM"`
+	OpenBaoGithubDebPath     string `env:"OPENBAO_GITHUB_DEB_PATH"`
 	OpenBaoDNSName           string `env:"OPENBAO_DNS_NAME"`
 	OpenBaoInstanceRoleARN   string `env:"OPENBAO_INSTANCE_ROLE_ARN"`
 	OpenBaoRecoveryShares    string `env:"OPENBAO_RECOVERY_SHARES"`
@@ -127,6 +127,7 @@ func NewEC2Bootstrapper(
 		ec2Client:            ec2Client,
 		secretsManagerClient: secretsManagerClient,
 		apiClient:            apiClient,
+		buildCmd:             workDirCommandFunc(exec.CommandContext),
 		logger:               logger,
 	}
 }
@@ -195,8 +196,10 @@ func (b *EC2Bootstrapper) Bootstrap(ctx context.Context) (err error) {
 }
 
 func (b *EC2Bootstrapper) installOpenBao(ctx context.Context) error {
-	debFilename := fmt.Sprintf("bao_%s_%s.deb", b.params.OpenBaoVersion, openBaoArch)
-	debURL := fmt.Sprintf("%s/v%s/%s", openBaoBaseURL, b.params.OpenBaoVersion, debFilename)
+	debURL := openBaoGithubBaseURL + b.params.OpenBaoGithubDebPath
+	debFilename := fmt.Sprintf("openbao_%s.deb", b.params.OpenBaoVersion)
+
+	b.logger.Info("Downloading OpenBao", "url", debURL)
 
 	cmd := b.buildCmd(ctx,
 		"curl",
@@ -207,7 +210,7 @@ func (b *EC2Bootstrapper) installOpenBao(ctx context.Context) error {
 		"--silent",
 		"--show-error",
 		"--location",
-		"--remote-name",
+		"--output", debFilename,
 		debURL,
 	)
 	if err := b.runCmd(cmd); err != nil {
@@ -549,7 +552,11 @@ type initOpenBaoResponse struct {
 }
 
 func (b *EC2Bootstrapper) initCluster(ctx context.Context, instanceID string) error {
-	if err := b.waitForClusterReady(ctx, []int{0, 2}); err != nil {
+	if err := waitForCommand(
+		b.baoCmd(ctx, "status", "-format", "json"),
+		[]int{0, 2},
+		b.logger,
+	); err != nil {
 		return fmt.Errorf("wait for cluster: %w", err)
 	}
 
@@ -607,7 +614,7 @@ func (b *EC2Bootstrapper) initCluster(ctx context.Context, instanceID string) er
 	b.logger.Info("Init lock acquired. Initializing cluster...")
 
 	var stdout bytes.Buffer
-	cmd := b.buildBaoCmd(ctx,
+	cmd := b.baoCmd(ctx,
 		"operator",
 		"init",
 		"-recovery-shares", fmt.Sprint(b.params.OpenBaoRecoveryShares),
@@ -635,8 +642,12 @@ func (b *EC2Bootstrapper) initCluster(ctx context.Context, instanceID string) er
 	}
 
 	// Cluster must be unsealed before configuring authentication.
-	if err := b.waitForClusterReady(ctx, []int{0}); err != nil {
-		return fmt.Errorf("wait for cluster: %w", err)
+	if err := waitForCommand(
+		b.baoCmd(ctx, "status", "-format", "json"),
+		[]int{0},
+		b.logger,
+	); err != nil {
+		return fmt.Errorf("wait for command: %w", err)
 	}
 
 	// The root token is used to configure IAM access for Stackforger cluster
@@ -691,7 +702,7 @@ func (b *EC2Bootstrapper) storeCredentials(ctx context.Context, initResp initOpe
 func (b *EC2Bootstrapper) configureIAM(ctx context.Context, rootToken RootToken) error {
 	b.logger.Info("Configuring IAM authentication")
 
-	cmd := b.buildBaoCmd(ctx,
+	cmd := b.baoCmd(ctx,
 		"auth",
 		"enable",
 		"-path", "stackforger-internal",
@@ -702,7 +713,7 @@ func (b *EC2Bootstrapper) configureIAM(ctx context.Context, rootToken RootToken)
 		return fmt.Errorf("enable AWS auth: %w", err)
 	}
 
-	cmd = b.buildBaoCmd(ctx,
+	cmd = b.baoCmd(ctx,
 		"policy",
 		"write",
 		openBaoClusterOperatorPolicyName,
@@ -714,7 +725,7 @@ func (b *EC2Bootstrapper) configureIAM(ctx context.Context, rootToken RootToken)
 		return fmt.Errorf("write cluster operator policy: %w", err)
 	}
 
-	cmd = b.buildBaoCmd(ctx,
+	cmd = b.baoCmd(ctx,
 		"write",
 		"auth/stackforger-internal/role/cluster-operator",
 		"auth_type=iam",
@@ -728,7 +739,7 @@ func (b *EC2Bootstrapper) configureIAM(ctx context.Context, rootToken RootToken)
 		return fmt.Errorf("bind IAM role: %w", err)
 	}
 
-	cmd = b.buildBaoCmd(ctx,
+	cmd = b.baoCmd(ctx,
 		"operator",
 		"raft",
 		"autopilot",
@@ -773,30 +784,9 @@ func isInstanceTerminated(output *ec2.DescribeInstancesOutput) bool {
 	return false
 }
 
-func (b *EC2Bootstrapper) waitForClusterReady(ctx context.Context, acceptableExitCodes []int) error {
-	const maxAttempts = 30
-	for range maxAttempts {
-		cmd := b.buildBaoCmd(ctx, "status", "-format", "json")
-		var exitCode int
-		err := cmd.Run()
-		if cmd.ProcessState == nil {
-			return fmt.Errorf("get OpenBao status: %w", err)
-		}
-		exitCode = cmd.ProcessState.ExitCode()
-		if slices.Contains(acceptableExitCodes, exitCode) {
-			return nil
-		}
-
-		b.logger.Debug("Cluster not ready, will retry", "exit_code", exitCode, "acceptable_exit_codes", acceptableExitCodes)
-		time.Sleep(5 * time.Second)
-	}
-
-	return errors.New("could not connect to OpenBao")
-}
-
 func (b *EC2Bootstrapper) isClusterInitialized(ctx context.Context) (bool, error) {
 	var stdout bytes.Buffer
-	cmd := b.buildBaoCmd(ctx, "status", "-format", "json")
+	cmd := b.baoCmd(ctx, "status", "-format", "json")
 	cmd.Stdout = &stdout
 	err := cmd.Run()
 	var exitCode int
@@ -818,10 +808,10 @@ func (b *EC2Bootstrapper) isClusterInitialized(ctx context.Context) (bool, error
 	return status.Initialized, nil
 }
 
-func (b *EC2Bootstrapper) buildCmd(ctx context.Context, name string, args ...string) *exec.Cmd {
-	cmd := exec.CommandContext(ctx, name, args...)
-	cmd.Dir = workDir
-	cmd.Env = os.Environ()
+func (b *EC2Bootstrapper) baoCmd(ctx context.Context, args ...string) *exec.Cmd {
+	cmd := b.buildCmd(ctx, "bao", args...)
+	cmd.Env = append(cmd.Env, "BAO_ADDR=https://127.0.0.1:8200")
+	cmd.Env = append(cmd.Env, "BAO_CACERT=/opt/openbao/tls/ca.crt")
 	return cmd
 }
 
@@ -837,13 +827,6 @@ func (b *EC2Bootstrapper) runCmd(cmd *exec.Cmd) error {
 	}
 
 	return nil
-}
-
-func (b *EC2Bootstrapper) buildBaoCmd(ctx context.Context, args ...string) *exec.Cmd {
-	cmd := b.buildCmd(ctx, "bao", args...)
-	cmd.Env = append(cmd.Env, "BAO_ADDR=https://127.0.0.1:8200")
-	cmd.Env = append(cmd.Env, "BAO_CACERT=/opt/openbao/tls/ca.crt")
-	return cmd
 }
 
 func isDone() (bool, error) {

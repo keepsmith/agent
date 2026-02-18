@@ -12,7 +12,12 @@ import (
 	"github.com/stackforger/agent/internal/types"
 )
 
-func buildOpenBaoCloudProvider(cp types.CloudProvider, logger *slog.Logger) (openbaotypes.OpenBaoCloudProvider, error) {
+func buildOpenBaoCloudProvider(
+	cp types.CloudProvider,
+	_ openbaotypes.OpenBaoHTTPClient,
+	_ openbaotypes.Config,
+	logger *slog.Logger,
+) (openbaotypes.OpenBaoCloudProvider, error) {
 	localProvider, ok := cp.(*local.Provider)
 	if !ok {
 		return nil, fmt.Errorf("build OpenBao cloud provider: expected *local.Provider, got %T", cp)

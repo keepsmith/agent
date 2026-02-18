@@ -83,6 +83,7 @@ func TestAgent(t *testing.T) {
 		stackProvider := mocks.NewStackProvider(t)
 		stackProvider.EXPECT().GetActionHandler().Return(actionHandler)
 		stackProvider.EXPECT().IsReady(mock.Anything).Return(true, nil)
+		stackProvider.EXPECT().Run(mock.Anything).Return(nil)
 
 		cfg := agent.Config{
 			StackID:                 uuid.MustParse("7420da0d-5c58-440a-9f02-5d6e383eaea8"),
@@ -150,6 +151,7 @@ func TestAgent(t *testing.T) {
 		stackProvider := mocks.NewStackProvider(t)
 		stackProvider.EXPECT().GetActionHandler().Return(actionHandler)
 		stackProvider.EXPECT().IsReady(mock.Anything).Return(true, nil)
+		stackProvider.EXPECT().Run(mock.Anything).Return(nil)
 
 		cfg := agent.Config{
 			StackID:                 uuid.MustParse("66199ac9-5367-45ad-92c2-e676ad9af39a"),
@@ -213,6 +215,7 @@ func TestAgent(t *testing.T) {
 		stackProvider := mocks.NewStackProvider(t)
 		stackProvider.EXPECT().GetActionHandler().Return(actionHandler)
 		stackProvider.EXPECT().IsReady(mock.Anything).Return(true, nil)
+		stackProvider.EXPECT().Run(mock.Anything).Return(nil)
 
 		cfg := agent.Config{
 			StackID:                 uuid.MustParse("a24e4c21-987a-48b3-b385-87b2b8f953d7"),

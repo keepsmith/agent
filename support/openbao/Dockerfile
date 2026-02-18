@@ -1,4 +1,4 @@
-FROM quay.io/openbao/openbao:latest
+FROM quay.io/openbao/openbao:2.5.0-beta20251125
 
 COPY config.hcl /openbao/config/config.hcl
 COPY entrypoint.sh /entrypoint.sh

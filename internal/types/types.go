@@ -87,6 +87,7 @@ type StackProvider interface {
 	GetMetrics(ctx context.Context) (map[string]any, error)
 	GetActionHandler() ActionHandler
 	IsReady(ctx context.Context) (bool, error)
+	Run(ctx context.Context) error
 }
 
 // Lease is a lease.

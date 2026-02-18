@@ -17,12 +17,14 @@ import (
 type OpenBaoCloudProvider interface {
 	GetAuthenticator(OpenBaoHTTPClient, Config) Authenticator
 	GetSnapshotClient() SnapshotClient
+	GetUpgradeClient() UpgradeClient
 }
 
 // Config holds OpenBao configuration.
 type Config struct {
 	ServerAddr string
 	CACertPath string
+	Upgrade    UpgradeConfig
 }
 
 // Authenticator authenticates using ambient cloud credentials.
@@ -50,6 +52,26 @@ type PutSnapshotResult struct {
 	Bytes int64
 }
 
+// UpgradeConfig holds configuration for upgrading OpenBao.
+type UpgradeConfig struct {
+	NodeHealthInterval  time.Duration
+	NodeHealthThreshold time.Duration
+	NodeHealthTimeout   time.Duration
+}
+
+// UpgradeParams are the parameters to pass to an Upgrade call.
+type UpgradeParams struct {
+	TargetVersion      string
+	GitHubDownloadPath string
+	WantLeader         bool
+}
+
+// UpgradeClient is a client for performing an upgrade of the OpenBao
+// installation.
+type UpgradeClient interface {
+	Upgrade(ctx context.Context, params UpgradeParams) error
+}
+
 // OpenBaoHTTPClient is an HTTP client configured to communicate with the
 // OpenBao server.
 type OpenBaoHTTPClient interface {
@@ -59,4 +81,5 @@ type OpenBaoHTTPClient interface {
 // APIClient is a gRPC client for the Stackforger OpenBao API.
 type APIClient interface {
 	openbaov1.SnapshotsServiceClient
+	openbaov1.UpgradesServiceClient
 }
