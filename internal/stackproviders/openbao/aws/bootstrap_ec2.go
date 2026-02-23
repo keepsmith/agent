@@ -397,21 +397,33 @@ func (b *EC2Bootstrapper) generateOpenBaoCerts(ctx context.Context, privateIPv4 
 }
 
 func (b *EC2Bootstrapper) validateNode(ctx context.Context, instanceID string) error {
-	if _, err := b.apiClient.ValidateNode(ctx, &agentv1.ValidateNodeRequest{
-		NodeIdentity: &sharedv1.NodeIdentity{
-			CloudProvider:   sharedv1.CloudProvider_CLOUD_PROVIDER_AWS,
-			CloudInstanceId: instanceID,
-		},
-		ValidationData: &agentv1.ValidateNodeRequest_Openbao{
-			Openbao: &openbaov1.NodeValidation{
-				OpenbaoVersion: b.params.OpenBaoVersion,
-			},
-		},
-	}); err != nil {
-		return fmt.Errorf("validate node: %w", err)
-	}
+	const validateNodeInterval = 20 * time.Second
+	const validateNodeMaxAttempts = 30
 
-	return nil
+	// There is a race condition waiting for the TLS cert to become available in
+	// the control plane. Retry to workaround this.
+	return waitFor(
+		func() error {
+			if _, err := b.apiClient.ValidateNode(ctx, &agentv1.ValidateNodeRequest{
+				NodeIdentity: &sharedv1.NodeIdentity{
+					CloudProvider:   sharedv1.CloudProvider_CLOUD_PROVIDER_AWS,
+					CloudInstanceId: instanceID,
+				},
+				ValidationData: &agentv1.ValidateNodeRequest_Openbao{
+					Openbao: &openbaov1.NodeValidation{
+						OpenbaoVersion: b.params.OpenBaoVersion,
+					},
+				},
+			}); err != nil {
+				return fmt.Errorf("validate node: %w", err)
+			}
+
+			return nil
+		},
+		validateNodeInterval,
+		validateNodeMaxAttempts,
+		b.logger,
+	)
 }
 
 func (b *EC2Bootstrapper) startOpenBao(ctx context.Context, instanceID string, privateIPv4 string) error {
