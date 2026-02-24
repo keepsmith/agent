@@ -31,7 +31,7 @@ func waitFor(fn func() error, interval time.Duration, maxAttempts int, logger *s
 		err := fn()
 		if err != nil {
 			if i < maxAttempts {
-				logger.Info("Failed to call function", "attempt", i+1, "max_attempts", maxAttempts)
+				logger.Info("Failed to call function", "err", err, "attempt", i+1, "max_attempts", maxAttempts)
 				time.Sleep(interval)
 				continue
 			}
