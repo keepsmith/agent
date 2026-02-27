@@ -25,64 +25,6 @@ func buildRegisterNodeRequest(cloudProvider types.CloudProvider, nodeInfo NodeIn
 	}
 }
 
-func buildClaimActionTriggerRequest(cloudProvider types.CloudProvider) *agentv1.ClaimActionTriggerRequest {
-	return &agentv1.ClaimActionTriggerRequest{
-		NodeIdentity: &sharedv1.NodeIdentity{
-			CloudProvider:   buildCloudProvider(cloudProvider.Name()),
-			CloudInstanceId: cloudProvider.GetInstanceID(),
-		},
-	}
-}
-
-func buildUnclaimActionTriggerRequest(cloudProvider types.CloudProvider, actionTriggerID string, triggerErr error) *agentv1.UnclaimActionTriggerRequest {
-	var triggerErrVal string
-	if triggerErr != nil {
-		triggerErrVal = triggerErr.Error()
-	}
-
-	return &agentv1.UnclaimActionTriggerRequest{
-		NodeIdentity: &sharedv1.NodeIdentity{
-			CloudProvider:   buildCloudProvider(cloudProvider.Name()),
-			CloudInstanceId: cloudProvider.GetInstanceID(),
-		},
-		ActionTriggerId: actionTriggerID,
-		Error:           triggerErrVal,
-	}
-}
-
-func buildRecordActionOutcomeRequest(
-	cloudProvider types.CloudProvider,
-	actionID string,
-	actionType types.ActionType,
-	labels map[string]any,
-	actionErr error,
-) (*agentv1.RecordActionOutcomeRequest, error) {
-	outcome := agentv1.ActionOutcome_ACTION_OUTCOME_SUCCESS
-	var actionErrStr string
-	if actionErr != nil {
-		outcome = agentv1.ActionOutcome_ACTION_OUTCOME_FAILED
-		actionErrStr = actionErr.Error()
-	}
-
-	labelsJSON, err := json.Marshal(labels)
-	if err != nil {
-		return nil, actionErr
-	}
-
-	return &agentv1.RecordActionOutcomeRequest{
-		NodeIdentity: &sharedv1.NodeIdentity{
-			CloudProvider:   buildCloudProvider(cloudProvider.Name()),
-			CloudInstanceId: cloudProvider.GetInstanceID(),
-		},
-		ActionId:   actionID,
-		ActionType: string(actionType),
-		Outcome:    outcome,
-		LabelsJson: string(labelsJSON),
-		Error:      actionErrStr,
-		Timestamp:  timestamppb.Now(),
-	}, nil
-}
-
 func buildPostMetricsRequest(cloudProvider types.CloudProvider, payload MetricsPayload) (*agentv1.PostMetricsRequest, error) {
 	metrics, err := buildMetrics(payload.Metrics)
 	if err != nil {

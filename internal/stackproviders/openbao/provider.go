@@ -27,13 +27,13 @@ type Authenticator func(ctx context.Context, role string, mount string) (string,
 
 // Provider is an OpenBao provider.
 type Provider struct {
-	cfg           openbaotypes.Config
-	httpClient    openbaotypes.OpenBaoHTTPClient
-	apiClient     openbaotypes.APIClient
-	upgradeClient openbaotypes.UpgradeClient
-	cloudProvider types.CloudProvider
-	actionHandler types.ActionHandler
-	logger        *slog.Logger
+	cfg            openbaotypes.Config
+	httpClient     openbaotypes.OpenBaoHTTPClient
+	apiClient      openbaotypes.APIClient
+	upgradeClient  openbaotypes.UpgradeClient
+	cloudProvider  types.CloudProvider
+	commandHandler types.CommandHandler
+	logger         *slog.Logger
 }
 
 // NewProvider builds a new *Provider.
@@ -73,7 +73,7 @@ func NewProvider(
 		UpgradesServiceClient:  openbaov1.NewUpgradesServiceClient(apiConn),
 	}
 
-	actionHandler, err := NewActionHandler(
+	commandHandler, err := NewCommandHandler(
 		stackID,
 		openBaoCloudProvider.GetAuthenticator(httpClient, cfg),
 		openBaoCloudProvider.GetSnapshotClient(),
@@ -83,26 +83,29 @@ func NewProvider(
 		logger,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("new action handler: %w", err)
+		return nil, fmt.Errorf("new command handler: %w", err)
 	}
 
 	return &Provider{
-		cfg:           cfg,
-		httpClient:    httpClient,
-		apiClient:     apiClient,
-		upgradeClient: openBaoCloudProvider.GetUpgradeClient(),
-		actionHandler: actionHandler,
-		cloudProvider: cloudProvider,
-		logger:        logger,
+		cfg:            cfg,
+		httpClient:     httpClient,
+		apiClient:      apiClient,
+		upgradeClient:  openBaoCloudProvider.GetUpgradeClient(),
+		commandHandler: commandHandler,
+		cloudProvider:  cloudProvider,
+		logger:         logger,
 	}, nil
 }
 
-// GetActionHandler implements [types.StackProvider].
-func (p *Provider) GetActionHandler() types.ActionHandler {
-	return p.actionHandler
+// GetCommandHandler implements [types.StackProvider].
+func (p *Provider) GetCommandHandler() types.CommandHandler {
+	return p.commandHandler
 }
 
 // IsReady implements [types.StackProvider].
+//
+// TODO: allow additional leeway for server initialization and auth setup to
+// complete.
 func (p *Provider) IsReady(ctx context.Context) (bool, error) {
 	health, err := httpclient.GetHealth(ctx, p.cfg.ServerAddr, p.httpClient)
 	if err != nil {

@@ -4,28 +4,20 @@ package local
 
 import (
 	"log/slog"
-
-	"github.com/stackforger/agent/internal/types"
 )
 
 // Provider is a cloud provider that functions on the local filesystem. It is intended for development and integration
 // testing, not production usage.
 type Provider struct {
-	instanceID     string
-	actionEnqueuer types.ActionEnqueuer
-	actionConsumer types.ActionConsumer
-	logger         *slog.Logger
+	instanceID string
+	logger     *slog.Logger
 }
 
 // NewProvider creates a new Provider.
 func NewProvider(logger *slog.Logger) (*Provider, error) {
-	var aq actionQueue
-
 	return &Provider{
-		instanceID:     "i-local",
-		actionEnqueuer: NewActionEnqueuer(&aq, logger),
-		actionConsumer: NewActionConsumer(&aq, logger),
-		logger:         logger,
+		instanceID: "i-local",
+		logger:     logger,
 	}, nil
 }
 
@@ -42,14 +34,4 @@ func (p *Provider) GetInstanceID() string {
 // GetRegion implements [types.CloudProvider].
 func (p *Provider) GetRegion() string {
 	return "eu-west-1"
-}
-
-// GetActionConsumer implements [types.CloudProvider].
-func (p *Provider) GetActionConsumer() types.ActionConsumer {
-	return p.actionConsumer
-}
-
-// GetActionEnqueuer implements [types.CloudProvider].
-func (p *Provider) GetActionEnqueuer() types.ActionEnqueuer {
-	return p.actionEnqueuer
 }

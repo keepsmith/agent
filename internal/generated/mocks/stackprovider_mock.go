@@ -39,48 +39,48 @@ func (_m *StackProvider) EXPECT() *StackProvider_Expecter {
 	return &StackProvider_Expecter{mock: &_m.Mock}
 }
 
-// GetActionHandler provides a mock function for the type StackProvider
-func (_mock *StackProvider) GetActionHandler() types.ActionHandler {
+// GetCommandHandler provides a mock function for the type StackProvider
+func (_mock *StackProvider) GetCommandHandler() types.CommandHandler {
 	ret := _mock.Called()
 
 	if len(ret) == 0 {
-		panic("no return value specified for GetActionHandler")
+		panic("no return value specified for GetCommandHandler")
 	}
 
-	var r0 types.ActionHandler
-	if returnFunc, ok := ret.Get(0).(func() types.ActionHandler); ok {
+	var r0 types.CommandHandler
+	if returnFunc, ok := ret.Get(0).(func() types.CommandHandler); ok {
 		r0 = returnFunc()
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(types.ActionHandler)
+			r0 = ret.Get(0).(types.CommandHandler)
 		}
 	}
 	return r0
 }
 
-// StackProvider_GetActionHandler_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetActionHandler'
-type StackProvider_GetActionHandler_Call struct {
+// StackProvider_GetCommandHandler_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetCommandHandler'
+type StackProvider_GetCommandHandler_Call struct {
 	*mock.Call
 }
 
-// GetActionHandler is a helper method to define mock.On call
-func (_e *StackProvider_Expecter) GetActionHandler() *StackProvider_GetActionHandler_Call {
-	return &StackProvider_GetActionHandler_Call{Call: _e.mock.On("GetActionHandler")}
+// GetCommandHandler is a helper method to define mock.On call
+func (_e *StackProvider_Expecter) GetCommandHandler() *StackProvider_GetCommandHandler_Call {
+	return &StackProvider_GetCommandHandler_Call{Call: _e.mock.On("GetCommandHandler")}
 }
 
-func (_c *StackProvider_GetActionHandler_Call) Run(run func()) *StackProvider_GetActionHandler_Call {
+func (_c *StackProvider_GetCommandHandler_Call) Run(run func()) *StackProvider_GetCommandHandler_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		run()
 	})
 	return _c
 }
 
-func (_c *StackProvider_GetActionHandler_Call) Return(actionHandler types.ActionHandler) *StackProvider_GetActionHandler_Call {
-	_c.Call.Return(actionHandler)
+func (_c *StackProvider_GetCommandHandler_Call) Return(commandHandler types.CommandHandler) *StackProvider_GetCommandHandler_Call {
+	_c.Call.Return(commandHandler)
 	return _c
 }
 
-func (_c *StackProvider_GetActionHandler_Call) RunAndReturn(run func() types.ActionHandler) *StackProvider_GetActionHandler_Call {
+func (_c *StackProvider_GetCommandHandler_Call) RunAndReturn(run func() types.CommandHandler) *StackProvider_GetCommandHandler_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -82,7 +82,6 @@ type EC2Bootstrapper struct {
 
 // EC2BootstrapperParams are the parameters required to bootstrap an EC2 instance.
 type EC2BootstrapperParams struct {
-	ActionsQueueURL          string `env:"ACTIONS_QUEUE_URL"`
 	AgentURL                 string `env:"AGENT_URL"`
 	APICACertPEM             string `env:"API_CA_CERT_PEM" optional:"true"`
 	APIEndpoint              string `env:"API_ENDPOINT"`
@@ -514,7 +513,6 @@ func (b *EC2Bootstrapper) installAgent(ctx context.Context, instanceID string) e
 	}
 
 	vars := map[string]string{
-		"actions_queue_url":        b.params.ActionsQueueURL,
 		"api_ca_cert_pem":          b.params.APICACertPEM,
 		"api_endpoint":             b.params.APIEndpoint,
 		"api_insecure_tls_none":    strconv.FormatBool(b.params.APIInsecureTLSNone),

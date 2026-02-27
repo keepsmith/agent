@@ -81,9 +81,11 @@ func run(ctx context.Context) error {
 	apiClient := struct {
 		agentv1.MetricsServiceClient
 		agentv1.NodeServiceClient
+		agentv1.CommandServiceClient
 	}{
 		MetricsServiceClient: agentv1.NewMetricsServiceClient(apiConn),
 		NodeServiceClient:    agentv1.NewNodeServiceClient(apiConn),
+		CommandServiceClient: agentv1.NewCommandServiceClient(apiConn),
 	}
 
 	provider, err := buildCloudProvider(ctx, logger)

@@ -5,7 +5,6 @@ package openbao
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -14,6 +13,7 @@ import (
 
 	"github.com/google/uuid"
 
+	agentv1 "github.com/stackforger/agent/internal/generated/grpc/agent/v1"
 	openbaov1 "github.com/stackforger/agent/internal/generated/grpc/openbao/v1"
 	openbaotypes "github.com/stackforger/agent/internal/stackproviders/openbao/types"
 	"github.com/stackforger/agent/internal/types"
@@ -24,8 +24,8 @@ const (
 	authenticatorMountClusterOperator = "stackforger-internal"
 )
 
-// ActionHandler is an OpenBao action handler.
-type ActionHandler struct {
+// CommandHandler is an OpenBao action handler.
+type CommandHandler struct {
 	stackID        uuid.UUID
 	authenticator  openbaotypes.Authenticator
 	snapshotClient openbaotypes.SnapshotClient
@@ -35,8 +35,8 @@ type ActionHandler struct {
 	logger         *slog.Logger
 }
 
-// NewActionHandler returns a new OpenBao action handler.
-func NewActionHandler(
+// NewCommandHandler returns a new OpenBao action handler.
+func NewCommandHandler(
 	stackID uuid.UUID,
 	authenticator openbaotypes.Authenticator,
 	snapshotClient openbaotypes.SnapshotClient,
@@ -44,8 +44,8 @@ func NewActionHandler(
 	httpClient openbaotypes.OpenBaoHTTPClient,
 	cfg openbaotypes.Config,
 	logger *slog.Logger,
-) (*ActionHandler, error) {
-	return &ActionHandler{
+) (*CommandHandler, error) {
+	return &CommandHandler{
 		stackID:        stackID,
 		authenticator:  authenticator,
 		snapshotClient: snapshotClient,
@@ -58,27 +58,27 @@ func NewActionHandler(
 
 const snapshotPath = "/v1/sys/storage/raft/snapshot"
 
-// Handle handles an incoming action.
-func (h *ActionHandler) Handle(ctx context.Context, nodeCfg types.NodeConfig, act types.Action) (map[string]any, error) {
-	h.logger.Info("OpenBao action handler: handle action", "action", act.ID(), "type", act.Type())
+// Handle handles an incoming command.
+func (h *CommandHandler) Handle(ctx context.Context, cmd *agentv1.Command, nodeCfg types.NodeConfig) (map[string]any, error) {
+	h.logger.Info("Handling OpenBao command", "type", fmt.Sprintf("%T", cmd.GetPayload()))
 
-	switch act.Type() {
-	case openbaotypes.ActionTypeSnapshotsCreate:
-		return h.handleSnapshotsCreate(ctx, act, nodeCfg)
-	case openbaotypes.ActionTypeSnapshotsRestore:
-		return h.handleSnapshotsRestore(ctx, act)
+	switch p := cmd.GetPayload().(type) {
+	case *agentv1.Command_OpenbaoCreateSnapshot:
+		h.logger.Info("Received create snapshot command")
+		return h.handleSnapshotsCreate(ctx, p.OpenbaoCreateSnapshot, nodeCfg)
+	case *agentv1.Command_OpenbaoRestoreSnapshot:
+		h.logger.Info("Received restore snapshot command")
+		return h.handleSnapshotsRestore(ctx, p.OpenbaoRestoreSnapshot)
+	case *agentv1.Command_OpenbaoRemoveSelf:
+		h.logger.Info("Received remove self command")
+		return nil, nil
 	default:
-		return nil, fmt.Errorf("unknown action type: %s", act.Type())
+		return nil, fmt.Errorf("unknown action type: %T", cmd.GetPayload())
 	}
 }
 
-func (h *ActionHandler) handleSnapshotsCreate(ctx context.Context, act types.Action, nodeCfg types.NodeConfig) (map[string]any, error) {
-	var actBody openbaotypes.ActionSnapshotCreate
-	if err := json.Unmarshal([]byte(act.Body()), &actBody); err != nil {
-		return nil, fmt.Errorf("unmarshal action: %w", err)
-	}
-
-	if actBody.Scheduled {
+func (h *CommandHandler) handleSnapshotsCreate(ctx context.Context, cmd *openbaov1.CreateSnapshotCommand, nodeCfg types.NodeConfig) (map[string]any, error) {
+	if cmd.GetScheduled() {
 		if recentSceheduledSnapshotExists, err := h.recentScheduledSnapshotExists(ctx, nodeCfg); err != nil {
 			return nil, fmt.Errorf("check snapshot exists: %w", err)
 		} else if recentSceheduledSnapshotExists {
@@ -112,7 +112,7 @@ func (h *ActionHandler) handleSnapshotsCreate(ctx context.Context, act types.Act
 		return nil, fmt.Errorf("put snapshot: %w", err)
 	}
 
-	if actBody.Scheduled {
+	if cmd.GetScheduled() {
 		if err = h.snapshotClient.PutMetadata(ctx, openbaotypes.SnapshotMetadata{LastScheduledSnapshotCreatedAt: time.Now()}); err != nil {
 			return nil, fmt.Errorf("put metadata: %w", err)
 		}
@@ -128,11 +128,11 @@ func (h *ActionHandler) handleSnapshotsCreate(ctx context.Context, act types.Act
 	return map[string]any{
 		"uri":            result.URI,
 		"snapshot_bytes": result.Bytes,
-		"scheduled":      actBody.Scheduled,
+		"scheduled":      cmd.GetScheduled(),
 	}, nil
 }
 
-func (h *ActionHandler) recentScheduledSnapshotExists(ctx context.Context, nodeCfg types.NodeConfig) (bool, error) {
+func (h *CommandHandler) recentScheduledSnapshotExists(ctx context.Context, nodeCfg types.NodeConfig) (bool, error) {
 	var mdExists bool
 	md, err := h.snapshotClient.GetMetadata(ctx)
 	if err != nil {
@@ -164,16 +164,12 @@ func (h *ActionHandler) recentScheduledSnapshotExists(ctx context.Context, nodeC
 	return false, nil
 }
 
-func (h *ActionHandler) handleSnapshotsRestore(ctx context.Context, act types.Action) (_ map[string]any, err error) {
-	var actBody openbaotypes.ActionSnapshotRestore
-	if err = json.Unmarshal([]byte(act.Body()), &actBody); err != nil {
-		return nil, fmt.Errorf("unmarshal action: %w", err)
-	}
-	if actBody.URI == "" {
+func (h *CommandHandler) handleSnapshotsRestore(ctx context.Context, cmd *openbaov1.RestoreSnapshotCommand) (_ map[string]any, err error) {
+	if cmd.GetUri() == "" {
 		return nil, fmt.Errorf("missing URI")
 	}
 
-	restoreID, err := uuid.Parse(actBody.RestoreID)
+	restoreID, err := uuid.Parse(cmd.GetRestoreId())
 	if err != nil {
 		return nil, fmt.Errorf("parse restore ID: %w", err)
 	}
@@ -197,7 +193,7 @@ func (h *ActionHandler) handleSnapshotsRestore(ctx context.Context, act types.Ac
 		}
 	}()
 
-	snapshot, err := h.snapshotClient.GetSnapshot(ctx, actBody.URI)
+	snapshot, err := h.snapshotClient.GetSnapshot(ctx, cmd.GetUri())
 	if err != nil {
 		return nil, fmt.Errorf("get snapshot: %w", err)
 	}
@@ -228,7 +224,7 @@ func (h *ActionHandler) handleSnapshotsRestore(ctx context.Context, act types.Ac
 		return nil, fmt.Errorf("unexpected status code, want %d got %d", http.StatusNoContent, resp.StatusCode)
 	}
 
-	h.logger.Info("Restored snapshot successfully", "key", actBody.URI)
+	h.logger.Info("Restored snapshot successfully", "key", cmd.GetUri())
 
-	return map[string]any{"snapshot_id": actBody.SnapshotID, "uri": actBody.URI}, nil
+	return map[string]any{"snapshot_id": cmd.GetSnapshotId(), "uri": cmd.GetUri()}, nil
 }

@@ -15,13 +15,13 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/stackforger/agent/internal/agent"
 	agentv1 "github.com/stackforger/agent/internal/generated/grpc/agent/v1"
 	openbaov1 "github.com/stackforger/agent/internal/generated/grpc/openbao/v1"
 	sharedv1 "github.com/stackforger/agent/internal/generated/grpc/shared/v1"
 	"github.com/stackforger/agent/internal/generated/mocks"
-	"github.com/stackforger/agent/internal/types"
 )
 
 func TestAgent(t *testing.T) {
@@ -36,6 +36,14 @@ func TestAgent(t *testing.T) {
 			CollectMetrics(mock.Anything).
 			Return(agent.Metrics{CPUPercent: 50.0}, nil).
 			Once()
+
+		cmd := &agentv1.Command{
+			Id:        "e470c76f-9a7f-4fdc-97cd-77159d034e12",
+			CreatedAt: timestamppb.Now(),
+			Payload: &agentv1.Command_OpenbaoCreateSnapshot{
+				OpenbaoCreateSnapshot: &openbaov1.CreateSnapshotCommand{Scheduled: true},
+			},
+		}
 
 		apiClient := mocks.NewAPIClient(t)
 		apiClient.
@@ -67,21 +75,30 @@ func TestAgent(t *testing.T) {
 			PostMetrics(mock.Anything, mock.Anything).
 			Once().
 			Return(&agentv1.PostMetricsResponse{}, nil)
+		apiClient.
+			EXPECT().
+			PollCommand(mock.Anything, &agentv1.PollCommandRequest{
+				NodeIdentity: &sharedv1.NodeIdentity{
+					CloudProvider:   sharedv1.CloudProvider_CLOUD_PROVIDER_AWS,
+					CloudInstanceId: "i-123",
+				},
+			}).
+			Return(&agentv1.PollCommandResponse{Command: cmd}, nil)
+		apiClient.
+			EXPECT().
+			CompleteCommand(mock.Anything, &agentv1.CompleteCommandRequest{CommandId: "e470c76f-9a7f-4fdc-97cd-77159d034e12"}).
+			Return(&agentv1.CompleteCommandResponse{}, nil)
 
-		actionConsumer := mocks.NewActionConsumer(t)
-		actionConsumer.EXPECT().Actions(mock.Anything).Return(noopActionsIterator)
-		actionHandler := mocks.NewActionHandler(t)
-		actionEnqueuer := mocks.NewActionEnqueuer(t)
+		commandHandler := mocks.NewCommandHandler(t)
+		commandHandler.EXPECT().Handle(mock.Anything, cmd, mock.Anything).Return(nil, nil)
 
 		cloudProvider := mocks.NewCloudProvider(t)
 		cloudProvider.EXPECT().Name().Return("aws")
 		cloudProvider.EXPECT().GetInstanceID().Return("i-123")
 		cloudProvider.EXPECT().GetRegion().Return("eu-west-1")
-		cloudProvider.EXPECT().GetActionConsumer().Return(actionConsumer)
-		cloudProvider.EXPECT().GetActionEnqueuer().Return(actionEnqueuer)
 
 		stackProvider := mocks.NewStackProvider(t)
-		stackProvider.EXPECT().GetActionHandler().Return(actionHandler)
+		stackProvider.EXPECT().GetCommandHandler().Return(commandHandler)
 		stackProvider.EXPECT().IsReady(mock.Anything).Return(true, nil)
 		stackProvider.EXPECT().Run(mock.Anything).Return(nil)
 
@@ -89,6 +106,7 @@ func TestAgent(t *testing.T) {
 			StackID:                 uuid.MustParse("7420da0d-5c58-440a-9f02-5d6e383eaea8"),
 			SendInterval:            time.Hour,
 			CheckStackReadyInterval: 10 * time.Millisecond,
+			PollCommandInterval:     20 * time.Millisecond,
 			AgentVersion:            "test",
 		}
 
@@ -136,20 +154,15 @@ func TestAgent(t *testing.T) {
 		collector.EXPECT().CollectNodeInfo(mock.Anything).Return(agent.NodeInfo{Hostname: "test-host"}, nil).Once()
 		collector.EXPECT().CollectMetrics(mock.Anything).Return(agent.Metrics{}, nil)
 
-		actionConsumer := mocks.NewActionConsumer(t)
-		actionConsumer.EXPECT().Actions(mock.Anything).Return(noopActionsIterator)
-		actionHandler := mocks.NewActionHandler(t)
-		actionEnqueuer := mocks.NewActionEnqueuer(t)
+		commandHandler := mocks.NewCommandHandler(t)
 
 		cloudProvider := mocks.NewCloudProvider(t)
 		cloudProvider.EXPECT().Name().Return("aws")
 		cloudProvider.EXPECT().GetInstanceID().Return("i-123")
 		cloudProvider.EXPECT().GetRegion().Return("eu-west-1")
-		cloudProvider.EXPECT().GetActionConsumer().Return(actionConsumer)
-		cloudProvider.EXPECT().GetActionEnqueuer().Return(actionEnqueuer)
 
 		stackProvider := mocks.NewStackProvider(t)
-		stackProvider.EXPECT().GetActionHandler().Return(actionHandler)
+		stackProvider.EXPECT().GetCommandHandler().Return(commandHandler)
 		stackProvider.EXPECT().IsReady(mock.Anything).Return(true, nil)
 		stackProvider.EXPECT().Run(mock.Anything).Return(nil)
 
@@ -200,20 +213,15 @@ func TestAgent(t *testing.T) {
 			PostMetrics(mock.Anything, mock.Anything).
 			Return(&agentv1.PostMetricsResponse{}, nil)
 
-		actionConsumer := mocks.NewActionConsumer(t)
-		actionConsumer.EXPECT().Actions(mock.Anything).Return(noopActionsIterator)
-		actionHandler := mocks.NewActionHandler(t)
-		actionEnqueuer := mocks.NewActionEnqueuer(t)
+		commandHandler := mocks.NewCommandHandler(t)
 
 		cloudProvider := mocks.NewCloudProvider(t)
 		cloudProvider.EXPECT().Name().Return("aws")
 		cloudProvider.EXPECT().GetInstanceID().Return("i-123")
 		cloudProvider.EXPECT().GetRegion().Return("eu-west-1")
-		cloudProvider.EXPECT().GetActionConsumer().Return(actionConsumer)
-		cloudProvider.EXPECT().GetActionEnqueuer().Return(actionEnqueuer)
 
 		stackProvider := mocks.NewStackProvider(t)
-		stackProvider.EXPECT().GetActionHandler().Return(actionHandler)
+		stackProvider.EXPECT().GetCommandHandler().Return(commandHandler)
 		stackProvider.EXPECT().IsReady(mock.Anything).Return(true, nil)
 		stackProvider.EXPECT().Run(mock.Anything).Return(nil)
 
@@ -244,5 +252,3 @@ func TestAgent(t *testing.T) {
 		}
 	})
 }
-
-func noopActionsIterator(func(types.ConsumedAction, error) bool) {}

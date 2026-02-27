@@ -17,13 +17,10 @@ packages:
   github.com/stackforger/agent/internal/cloudproviders/aws:
     interfaces:
       S3Client:
-      SQSClient:
   github.com/stackforger/agent/internal/types:
     interfaces:
-      ActionEnqueuer:
-      ActionHandler:
-      ActionConsumer:
       APIClient:
       CloudProvider:
-      StackProvider:
+      CommandHandler:
       HTTPClient:
+      StackProvider:

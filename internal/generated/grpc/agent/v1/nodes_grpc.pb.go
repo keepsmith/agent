@@ -20,11 +20,8 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	NodeService_ValidateNode_FullMethodName         = "/agent.v1.NodeService/ValidateNode"
-	NodeService_RegisterNode_FullMethodName         = "/agent.v1.NodeService/RegisterNode"
-	NodeService_ClaimActionTrigger_FullMethodName   = "/agent.v1.NodeService/ClaimActionTrigger"
-	NodeService_UnclaimActionTrigger_FullMethodName = "/agent.v1.NodeService/UnclaimActionTrigger"
-	NodeService_RecordActionOutcome_FullMethodName  = "/agent.v1.NodeService/RecordActionOutcome"
+	NodeService_ValidateNode_FullMethodName = "/agent.v1.NodeService/ValidateNode"
+	NodeService_RegisterNode_FullMethodName = "/agent.v1.NodeService/RegisterNode"
 )
 
 // NodeServiceClient is the client API for NodeService service.
@@ -33,9 +30,6 @@ const (
 type NodeServiceClient interface {
 	ValidateNode(ctx context.Context, in *ValidateNodeRequest, opts ...grpc.CallOption) (*ValidateNodeResponse, error)
 	RegisterNode(ctx context.Context, in *RegisterNodeRequest, opts ...grpc.CallOption) (*RegisterNodeResponse, error)
-	ClaimActionTrigger(ctx context.Context, in *ClaimActionTriggerRequest, opts ...grpc.CallOption) (*ClaimActionTriggerResponse, error)
-	UnclaimActionTrigger(ctx context.Context, in *UnclaimActionTriggerRequest, opts ...grpc.CallOption) (*UnclaimActionTriggerResponse, error)
-	RecordActionOutcome(ctx context.Context, in *RecordActionOutcomeRequest, opts ...grpc.CallOption) (*RecordActionOutcomeResponse, error)
 }
 
 type nodeServiceClient struct {
@@ -66,45 +60,12 @@ func (c *nodeServiceClient) RegisterNode(ctx context.Context, in *RegisterNodeRe
 	return out, nil
 }
 
-func (c *nodeServiceClient) ClaimActionTrigger(ctx context.Context, in *ClaimActionTriggerRequest, opts ...grpc.CallOption) (*ClaimActionTriggerResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ClaimActionTriggerResponse)
-	err := c.cc.Invoke(ctx, NodeService_ClaimActionTrigger_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *nodeServiceClient) UnclaimActionTrigger(ctx context.Context, in *UnclaimActionTriggerRequest, opts ...grpc.CallOption) (*UnclaimActionTriggerResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(UnclaimActionTriggerResponse)
-	err := c.cc.Invoke(ctx, NodeService_UnclaimActionTrigger_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *nodeServiceClient) RecordActionOutcome(ctx context.Context, in *RecordActionOutcomeRequest, opts ...grpc.CallOption) (*RecordActionOutcomeResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(RecordActionOutcomeResponse)
-	err := c.cc.Invoke(ctx, NodeService_RecordActionOutcome_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 // NodeServiceServer is the server API for NodeService service.
 // All implementations must embed UnimplementedNodeServiceServer
 // for forward compatibility.
 type NodeServiceServer interface {
 	ValidateNode(context.Context, *ValidateNodeRequest) (*ValidateNodeResponse, error)
 	RegisterNode(context.Context, *RegisterNodeRequest) (*RegisterNodeResponse, error)
-	ClaimActionTrigger(context.Context, *ClaimActionTriggerRequest) (*ClaimActionTriggerResponse, error)
-	UnclaimActionTrigger(context.Context, *UnclaimActionTriggerRequest) (*UnclaimActionTriggerResponse, error)
-	RecordActionOutcome(context.Context, *RecordActionOutcomeRequest) (*RecordActionOutcomeResponse, error)
 	mustEmbedUnimplementedNodeServiceServer()
 }
 
@@ -120,15 +81,6 @@ func (UnimplementedNodeServiceServer) ValidateNode(context.Context, *ValidateNod
 }
 func (UnimplementedNodeServiceServer) RegisterNode(context.Context, *RegisterNodeRequest) (*RegisterNodeResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method RegisterNode not implemented")
-}
-func (UnimplementedNodeServiceServer) ClaimActionTrigger(context.Context, *ClaimActionTriggerRequest) (*ClaimActionTriggerResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method ClaimActionTrigger not implemented")
-}
-func (UnimplementedNodeServiceServer) UnclaimActionTrigger(context.Context, *UnclaimActionTriggerRequest) (*UnclaimActionTriggerResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method UnclaimActionTrigger not implemented")
-}
-func (UnimplementedNodeServiceServer) RecordActionOutcome(context.Context, *RecordActionOutcomeRequest) (*RecordActionOutcomeResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method RecordActionOutcome not implemented")
 }
 func (UnimplementedNodeServiceServer) mustEmbedUnimplementedNodeServiceServer() {}
 func (UnimplementedNodeServiceServer) testEmbeddedByValue()                     {}
@@ -187,60 +139,6 @@ func _NodeService_RegisterNode_Handler(srv interface{}, ctx context.Context, dec
 	return interceptor(ctx, in, info, handler)
 }
 
-func _NodeService_ClaimActionTrigger_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ClaimActionTriggerRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(NodeServiceServer).ClaimActionTrigger(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: NodeService_ClaimActionTrigger_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(NodeServiceServer).ClaimActionTrigger(ctx, req.(*ClaimActionTriggerRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _NodeService_UnclaimActionTrigger_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(UnclaimActionTriggerRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(NodeServiceServer).UnclaimActionTrigger(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: NodeService_UnclaimActionTrigger_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(NodeServiceServer).UnclaimActionTrigger(ctx, req.(*UnclaimActionTriggerRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _NodeService_RecordActionOutcome_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(RecordActionOutcomeRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(NodeServiceServer).RecordActionOutcome(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: NodeService_RecordActionOutcome_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(NodeServiceServer).RecordActionOutcome(ctx, req.(*RecordActionOutcomeRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 // NodeService_ServiceDesc is the grpc.ServiceDesc for NodeService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -255,18 +153,6 @@ var NodeService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "RegisterNode",
 			Handler:    _NodeService_RegisterNode_Handler,
-		},
-		{
-			MethodName: "ClaimActionTrigger",
-			Handler:    _NodeService_ClaimActionTrigger_Handler,
-		},
-		{
-			MethodName: "UnclaimActionTrigger",
-			Handler:    _NodeService_UnclaimActionTrigger_Handler,
-		},
-		{
-			MethodName: "RecordActionOutcome",
-			Handler:    _NodeService_RecordActionOutcome_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -4,7 +4,6 @@ package types
 import (
 	"context"
 	"errors"
-	"iter"
 	"net/http"
 
 	"google.golang.org/protobuf/proto"
@@ -25,6 +24,7 @@ type OpenBaoHTTPClient = HTTPClient
 type APIClient interface {
 	agentv1.NodeServiceClient
 	agentv1.MetricsServiceClient
+	agentv1.CommandServiceClient
 }
 
 // NodeConfig holds dynamic node configuration retrieved from the API.
@@ -32,45 +32,9 @@ type NodeConfig struct {
 	StackConfig proto.Message
 }
 
-// ActionType is the type of an action.
-type ActionType string
-
-// ActionTrigger is the trigger for an intended action.
-type ActionTrigger struct {
-	ID   string // ID is the ID of the ActionTrigger, not the action itself.
-	Type ActionType
-	Body []byte
-}
-
-// Action is an action which the agent is expected to run.
-type Action interface {
-	ID() string
-	Type() ActionType
-	Body() string
-}
-
-// ConsumedAction is an action that has been consumed and is pending running.
-type ConsumedAction struct {
-	Action
-
-	// Done provides an interface for the consumer to commit message processing,
-	// and must be called after the consumer has processed the message.
-	Done func(ctx context.Context, done bool)
-}
-
-// ActionConsumer consumes actions for handling.
-type ActionConsumer interface {
-	Actions(ctx context.Context) iter.Seq2[ConsumedAction, error]
-}
-
-// ActionHandler handles actions.
-type ActionHandler interface {
-	Handle(ctx context.Context, nodeCfg NodeConfig, action Action) (map[string]any, error)
-}
-
-// ActionEnqueuer enqueues actions for later processing.
-type ActionEnqueuer interface {
-	EnqueueAction(ctx context.Context, actionType ActionType, body []byte) error
+// CommandHandler handles commands.
+type CommandHandler interface {
+	Handle(ctx context.Context, cmd *agentv1.Command, nodeCfg NodeConfig) (map[string]any, error)
 }
 
 // CloudProvider is a cloud provider, such as AWS.
@@ -78,14 +42,12 @@ type CloudProvider interface {
 	Name() string
 	GetInstanceID() string
 	GetRegion() string
-	GetActionConsumer() ActionConsumer
-	GetActionEnqueuer() ActionEnqueuer
 }
 
 // StackProvider is a stack provider for a particular stack, such as OpenBao.
 type StackProvider interface {
 	GetMetrics(ctx context.Context) (map[string]any, error)
-	GetActionHandler() ActionHandler
+	GetCommandHandler() CommandHandler
 	IsReady(ctx context.Context) (bool, error)
 	Run(ctx context.Context) error
 }

@@ -15,6 +15,7 @@ import (
 
 	"github.com/stackforger/agent/internal/buildinfo"
 	agentv1 "github.com/stackforger/agent/internal/generated/grpc/agent/v1"
+	sharedv1 "github.com/stackforger/agent/internal/generated/grpc/shared/v1"
 	"github.com/stackforger/agent/internal/types"
 )
 
@@ -22,9 +23,7 @@ import (
 type Agent struct {
 	cloudProvider  types.CloudProvider
 	stackProvider  types.StackProvider
-	actionConsumer types.ActionConsumer
-	actionHandler  types.ActionHandler
-	actionEnqueuer types.ActionEnqueuer
+	commandHandler types.CommandHandler
 	collector      MetricsCollector
 	apiClient      types.APIClient
 	cfg            Config
@@ -58,9 +57,7 @@ func New(
 	a := &Agent{
 		cloudProvider:  cloudProvider,
 		stackProvider:  stackProvider,
-		actionConsumer: cloudProvider.GetActionConsumer(),
-		actionHandler:  stackProvider.GetActionHandler(),
-		actionEnqueuer: cloudProvider.GetActionEnqueuer(),
+		commandHandler: stackProvider.GetCommandHandler(),
 		collector:      NewCollector(cloudProvider, stackProvider),
 		apiClient:      apiClient,
 		cfg:            cfg,
@@ -94,12 +91,13 @@ func (a *Agent) Run(ctx context.Context) error {
 	registerNodeTicker := time.NewTimer(cmp.Or(a.cfg.UpdateNodeConfigInterval, DefaultUpdateNodeConfigInterval))
 	defer registerNodeTicker.Stop()
 
-	claimActionTriggerTicker := time.NewTicker(cmp.Or(a.cfg.PollActionTriggersInterval, DefaultPollActionTriggersInterval))
-	defer registerNodeTicker.Stop()
-
 	checkStackReadyTicker := time.NewTicker(cmp.Or(a.cfg.CheckStackReadyInterval, DefaultCheckStackReadyInterval))
 	defer checkStackReadyTicker.Stop()
 
+	pollCommandTicker := time.NewTicker(cmp.Or(a.cfg.PollCommandInterval, DefaultPollCommandInterval))
+	defer registerNodeTicker.Stop()
+
+	var stackReady bool
 	for {
 		select {
 		case <-ctx.Done():
@@ -112,24 +110,27 @@ func (a *Agent) Run(ctx context.Context) error {
 			if err := a.registerNode(ctx); err != nil {
 				a.logger.Error("Failed to register node", "err", err)
 			}
-		case <-claimActionTriggerTicker.C:
-			if err := a.claimActionTrigger(ctx); err != nil {
-				a.logger.Error("Failed to claim action trigger", "err", err)
-			}
 		case <-checkStackReadyTicker.C:
 			if ready, err := a.stackProvider.IsReady(ctx); err != nil {
 				a.logger.Error("Failed to check stack ready", "err", err)
 			} else if ready {
-				a.logger.Info("Stack is ready. Starting actions consumer")
+				a.logger.Info("Stack is ready")
+				stackReady = true
 				checkStackReadyTicker.Stop()
-				go a.handleActions(ctx)
 
-				// TODO: should handleActions be refactored to be called from run?
 				go func() {
 					if runErr := a.stackProvider.Run(ctx); runErr != nil && !errors.Is(runErr, context.Canceled) {
 						a.logger.Error("StackProvider.Run returned an error", "err", err)
 					}
 				}()
+			}
+		case <-pollCommandTicker.C:
+			if !stackReady {
+				continue
+			}
+
+			if err := a.pollCommand(ctx); err != nil {
+				a.logger.Error("Failed to poll command", "err", err)
 			}
 		}
 	}
@@ -164,35 +165,69 @@ func (a *Agent) registerNode(ctx context.Context) error {
 	return nil
 }
 
-func (a *Agent) claimActionTrigger(ctx context.Context) error {
-	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
-	defer cancel()
-
-	resp, err := a.apiClient.ClaimActionTrigger(ctx, buildClaimActionTriggerRequest(a.cloudProvider))
+func (a *Agent) pollCommand(ctx context.Context) error {
+	resp, err := a.apiClient.PollCommand(ctx, &agentv1.PollCommandRequest{
+		NodeIdentity: &sharedv1.NodeIdentity{
+			CloudProvider:   buildCloudProvider(a.cloudProvider.Name()),
+			CloudInstanceId: a.cloudProvider.GetInstanceID(),
+		},
+	})
 	if err != nil {
-		return fmt.Errorf("claim action trigger: %w", err)
+		return fmt.Errorf("poll command: %w", err)
 	}
-	if resp.GetActionTrigger() == nil {
+	if resp.GetCommand() == nil {
 		return nil
 	}
 
-	actionTrigger := resp.GetActionTrigger()
-	actionType := types.ActionType(actionTrigger.GetActionType())
-
-	if enqueueErr := a.actionEnqueuer.EnqueueAction(ctx, actionType, actionTrigger.GetBody()); enqueueErr != nil {
-		if _, err = a.apiClient.UnclaimActionTrigger(ctx, buildUnclaimActionTriggerRequest(a.cloudProvider, actionTrigger.GetId(), enqueueErr)); err != nil {
-			a.logger.Error("Failed to unclaim action trigger", "err", err)
-		}
-		return fmt.Errorf("enqueue action: %w", enqueueErr)
-	}
-
-	a.logger.Info("Enqueued action trigger", "type", actionTrigger.GetActionType())
-
-	if _, err = a.apiClient.UnclaimActionTrigger(ctx, buildUnclaimActionTriggerRequest(a.cloudProvider, actionTrigger.GetId(), nil)); err != nil {
-		return fmt.Errorf("unclaim action: %w", err)
-	}
+	go a.dispatchCommand(ctx, resp.GetCommand())
 
 	return nil
+}
+
+const dispatchCommandTimeout = 5 * time.Minute
+
+func (a *Agent) dispatchCommand(ctx context.Context, cmd *agentv1.Command) {
+	ctx, cancel := context.WithTimeout(ctx, dispatchCommandTimeout)
+	defer cancel()
+
+	done := make(chan struct{})
+	defer close(done)
+
+	defer func() {
+		if _, err := a.apiClient.CompleteCommand(context.WithoutCancel(ctx), &agentv1.CompleteCommandRequest{CommandId: cmd.GetId()}); err != nil {
+			a.logger.Error("Error marking command as completed", "err", err)
+		}
+	}()
+
+	go func() {
+		ticker := time.NewTicker(10 * time.Second)
+		for {
+			select {
+			case <-ticker.C:
+				if _, err := a.apiClient.Heartbeat(ctx, &agentv1.HeartbeatRequest{CommandId: cmd.GetId()}); err != nil {
+					a.logger.Error("Failed to update command heartbeat", "err", err)
+				}
+			case <-done:
+				return
+			case <-ctx.Done():
+				return
+			}
+		}
+	}()
+
+	switch cmd.GetPayload().(type) {
+	case *agentv1.Command_Nop:
+		a.logger.Info("Received no-op command")
+	default:
+		var nodeCfg types.NodeConfig
+		a.mu.Lock()
+		nodeCfg = a.nodeCfg
+		a.mu.Unlock()
+
+		if _, err := a.commandHandler.Handle(ctx, cmd, nodeCfg); err != nil {
+			a.logger.Info("Failed to process command", "err", err)
+		}
+	}
 }
 
 func (a *Agent) nextBackoff() time.Duration {
@@ -264,48 +299,4 @@ func (a *Agent) sendPostMetricsRequest(ctx context.Context, payload MetricsPaylo
 	}
 
 	return nil
-}
-
-func (a *Agent) handleActions(ctx context.Context) {
-	defer a.logger.Info("Exiting actions handler")
-
-	recordOutcome := func(act types.Action, labels map[string]any, actionErr error) {
-		req, err := buildRecordActionOutcomeRequest(a.cloudProvider, act.ID(), act.Type(), labels, actionErr)
-		if err != nil {
-			a.logger.Error("Error marshalling record action outcome request", "err", err)
-			return
-		}
-		if _, err := a.apiClient.RecordActionOutcome(ctx, req); err != nil {
-			a.logger.Error("Error recording action outcome", "err", err)
-		}
-	}
-
-	for act, err := range a.actionConsumer.Actions(ctx) {
-		if err != nil {
-			if errors.Is(err, context.Canceled) {
-				break
-			}
-			a.logger.Error("Error consuming action", "err", err)
-			continue
-		}
-
-		a.logger.Info("Consumed action to process", "id", act.ID(), "type", act.Type())
-
-		var nodeCfg types.NodeConfig
-		a.mu.Lock()
-		nodeCfg = a.nodeCfg
-		a.mu.Unlock()
-
-		labels, err := a.actionHandler.Handle(ctx, nodeCfg, act)
-		if err != nil {
-			a.logger.Error("Error handling action", "err", err)
-			recordOutcome(act, labels, err)
-			act.Done(ctx, false)
-
-			continue
-		}
-
-		recordOutcome(act, labels, nil)
-		act.Done(ctx, true)
-	}
 }

@@ -40,8 +40,8 @@ func (_m *APIClient) EXPECT() *APIClient_Expecter {
 	return &APIClient_Expecter{mock: &_m.Mock}
 }
 
-// ClaimActionTrigger provides a mock function for the type APIClient
-func (_mock *APIClient) ClaimActionTrigger(ctx context.Context, in *agentv1.ClaimActionTriggerRequest, opts ...grpc.CallOption) (*agentv1.ClaimActionTriggerResponse, error) {
+// CompleteCommand provides a mock function for the type APIClient
+func (_mock *APIClient) CompleteCommand(ctx context.Context, in *agentv1.CompleteCommandRequest, opts ...grpc.CallOption) (*agentv1.CompleteCommandResponse, error) {
 	var tmpRet mock.Arguments
 	if len(opts) > 0 {
 		tmpRet = _mock.Called(ctx, in, opts)
@@ -51,22 +51,22 @@ func (_mock *APIClient) ClaimActionTrigger(ctx context.Context, in *agentv1.Clai
 	ret := tmpRet
 
 	if len(ret) == 0 {
-		panic("no return value specified for ClaimActionTrigger")
+		panic("no return value specified for CompleteCommand")
 	}
 
-	var r0 *agentv1.ClaimActionTriggerResponse
+	var r0 *agentv1.CompleteCommandResponse
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *agentv1.ClaimActionTriggerRequest, ...grpc.CallOption) (*agentv1.ClaimActionTriggerResponse, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *agentv1.CompleteCommandRequest, ...grpc.CallOption) (*agentv1.CompleteCommandResponse, error)); ok {
 		return returnFunc(ctx, in, opts...)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *agentv1.ClaimActionTriggerRequest, ...grpc.CallOption) *agentv1.ClaimActionTriggerResponse); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *agentv1.CompleteCommandRequest, ...grpc.CallOption) *agentv1.CompleteCommandResponse); ok {
 		r0 = returnFunc(ctx, in, opts...)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*agentv1.ClaimActionTriggerResponse)
+			r0 = ret.Get(0).(*agentv1.CompleteCommandResponse)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *agentv1.ClaimActionTriggerRequest, ...grpc.CallOption) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *agentv1.CompleteCommandRequest, ...grpc.CallOption) error); ok {
 		r1 = returnFunc(ctx, in, opts...)
 	} else {
 		r1 = ret.Error(1)
@@ -74,29 +74,29 @@ func (_mock *APIClient) ClaimActionTrigger(ctx context.Context, in *agentv1.Clai
 	return r0, r1
 }
 
-// APIClient_ClaimActionTrigger_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ClaimActionTrigger'
-type APIClient_ClaimActionTrigger_Call struct {
+// APIClient_CompleteCommand_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CompleteCommand'
+type APIClient_CompleteCommand_Call struct {
 	*mock.Call
 }
 
-// ClaimActionTrigger is a helper method to define mock.On call
+// CompleteCommand is a helper method to define mock.On call
 //   - ctx context.Context
-//   - in *agentv1.ClaimActionTriggerRequest
+//   - in *agentv1.CompleteCommandRequest
 //   - opts ...grpc.CallOption
-func (_e *APIClient_Expecter) ClaimActionTrigger(ctx interface{}, in interface{}, opts ...interface{}) *APIClient_ClaimActionTrigger_Call {
-	return &APIClient_ClaimActionTrigger_Call{Call: _e.mock.On("ClaimActionTrigger",
+func (_e *APIClient_Expecter) CompleteCommand(ctx interface{}, in interface{}, opts ...interface{}) *APIClient_CompleteCommand_Call {
+	return &APIClient_CompleteCommand_Call{Call: _e.mock.On("CompleteCommand",
 		append([]interface{}{ctx, in}, opts...)...)}
 }
 
-func (_c *APIClient_ClaimActionTrigger_Call) Run(run func(ctx context.Context, in *agentv1.ClaimActionTriggerRequest, opts ...grpc.CallOption)) *APIClient_ClaimActionTrigger_Call {
+func (_c *APIClient_CompleteCommand_Call) Run(run func(ctx context.Context, in *agentv1.CompleteCommandRequest, opts ...grpc.CallOption)) *APIClient_CompleteCommand_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 *agentv1.ClaimActionTriggerRequest
+		var arg1 *agentv1.CompleteCommandRequest
 		if args[1] != nil {
-			arg1 = args[1].(*agentv1.ClaimActionTriggerRequest)
+			arg1 = args[1].(*agentv1.CompleteCommandRequest)
 		}
 		var arg2 []grpc.CallOption
 		var variadicArgs []grpc.CallOption
@@ -113,12 +113,178 @@ func (_c *APIClient_ClaimActionTrigger_Call) Run(run func(ctx context.Context, i
 	return _c
 }
 
-func (_c *APIClient_ClaimActionTrigger_Call) Return(claimActionTriggerResponse *agentv1.ClaimActionTriggerResponse, err error) *APIClient_ClaimActionTrigger_Call {
-	_c.Call.Return(claimActionTriggerResponse, err)
+func (_c *APIClient_CompleteCommand_Call) Return(completeCommandResponse *agentv1.CompleteCommandResponse, err error) *APIClient_CompleteCommand_Call {
+	_c.Call.Return(completeCommandResponse, err)
 	return _c
 }
 
-func (_c *APIClient_ClaimActionTrigger_Call) RunAndReturn(run func(ctx context.Context, in *agentv1.ClaimActionTriggerRequest, opts ...grpc.CallOption) (*agentv1.ClaimActionTriggerResponse, error)) *APIClient_ClaimActionTrigger_Call {
+func (_c *APIClient_CompleteCommand_Call) RunAndReturn(run func(ctx context.Context, in *agentv1.CompleteCommandRequest, opts ...grpc.CallOption) (*agentv1.CompleteCommandResponse, error)) *APIClient_CompleteCommand_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Heartbeat provides a mock function for the type APIClient
+func (_mock *APIClient) Heartbeat(ctx context.Context, in *agentv1.HeartbeatRequest, opts ...grpc.CallOption) (*agentv1.HeartbeatResponse, error) {
+	var tmpRet mock.Arguments
+	if len(opts) > 0 {
+		tmpRet = _mock.Called(ctx, in, opts)
+	} else {
+		tmpRet = _mock.Called(ctx, in)
+	}
+	ret := tmpRet
+
+	if len(ret) == 0 {
+		panic("no return value specified for Heartbeat")
+	}
+
+	var r0 *agentv1.HeartbeatResponse
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *agentv1.HeartbeatRequest, ...grpc.CallOption) (*agentv1.HeartbeatResponse, error)); ok {
+		return returnFunc(ctx, in, opts...)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *agentv1.HeartbeatRequest, ...grpc.CallOption) *agentv1.HeartbeatResponse); ok {
+		r0 = returnFunc(ctx, in, opts...)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*agentv1.HeartbeatResponse)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *agentv1.HeartbeatRequest, ...grpc.CallOption) error); ok {
+		r1 = returnFunc(ctx, in, opts...)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// APIClient_Heartbeat_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Heartbeat'
+type APIClient_Heartbeat_Call struct {
+	*mock.Call
+}
+
+// Heartbeat is a helper method to define mock.On call
+//   - ctx context.Context
+//   - in *agentv1.HeartbeatRequest
+//   - opts ...grpc.CallOption
+func (_e *APIClient_Expecter) Heartbeat(ctx interface{}, in interface{}, opts ...interface{}) *APIClient_Heartbeat_Call {
+	return &APIClient_Heartbeat_Call{Call: _e.mock.On("Heartbeat",
+		append([]interface{}{ctx, in}, opts...)...)}
+}
+
+func (_c *APIClient_Heartbeat_Call) Run(run func(ctx context.Context, in *agentv1.HeartbeatRequest, opts ...grpc.CallOption)) *APIClient_Heartbeat_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *agentv1.HeartbeatRequest
+		if args[1] != nil {
+			arg1 = args[1].(*agentv1.HeartbeatRequest)
+		}
+		var arg2 []grpc.CallOption
+		var variadicArgs []grpc.CallOption
+		if len(args) > 2 {
+			variadicArgs = args[2].([]grpc.CallOption)
+		}
+		arg2 = variadicArgs
+		run(
+			arg0,
+			arg1,
+			arg2...,
+		)
+	})
+	return _c
+}
+
+func (_c *APIClient_Heartbeat_Call) Return(heartbeatResponse *agentv1.HeartbeatResponse, err error) *APIClient_Heartbeat_Call {
+	_c.Call.Return(heartbeatResponse, err)
+	return _c
+}
+
+func (_c *APIClient_Heartbeat_Call) RunAndReturn(run func(ctx context.Context, in *agentv1.HeartbeatRequest, opts ...grpc.CallOption) (*agentv1.HeartbeatResponse, error)) *APIClient_Heartbeat_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// PollCommand provides a mock function for the type APIClient
+func (_mock *APIClient) PollCommand(ctx context.Context, in *agentv1.PollCommandRequest, opts ...grpc.CallOption) (*agentv1.PollCommandResponse, error) {
+	var tmpRet mock.Arguments
+	if len(opts) > 0 {
+		tmpRet = _mock.Called(ctx, in, opts)
+	} else {
+		tmpRet = _mock.Called(ctx, in)
+	}
+	ret := tmpRet
+
+	if len(ret) == 0 {
+		panic("no return value specified for PollCommand")
+	}
+
+	var r0 *agentv1.PollCommandResponse
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *agentv1.PollCommandRequest, ...grpc.CallOption) (*agentv1.PollCommandResponse, error)); ok {
+		return returnFunc(ctx, in, opts...)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *agentv1.PollCommandRequest, ...grpc.CallOption) *agentv1.PollCommandResponse); ok {
+		r0 = returnFunc(ctx, in, opts...)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*agentv1.PollCommandResponse)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *agentv1.PollCommandRequest, ...grpc.CallOption) error); ok {
+		r1 = returnFunc(ctx, in, opts...)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// APIClient_PollCommand_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'PollCommand'
+type APIClient_PollCommand_Call struct {
+	*mock.Call
+}
+
+// PollCommand is a helper method to define mock.On call
+//   - ctx context.Context
+//   - in *agentv1.PollCommandRequest
+//   - opts ...grpc.CallOption
+func (_e *APIClient_Expecter) PollCommand(ctx interface{}, in interface{}, opts ...interface{}) *APIClient_PollCommand_Call {
+	return &APIClient_PollCommand_Call{Call: _e.mock.On("PollCommand",
+		append([]interface{}{ctx, in}, opts...)...)}
+}
+
+func (_c *APIClient_PollCommand_Call) Run(run func(ctx context.Context, in *agentv1.PollCommandRequest, opts ...grpc.CallOption)) *APIClient_PollCommand_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *agentv1.PollCommandRequest
+		if args[1] != nil {
+			arg1 = args[1].(*agentv1.PollCommandRequest)
+		}
+		var arg2 []grpc.CallOption
+		var variadicArgs []grpc.CallOption
+		if len(args) > 2 {
+			variadicArgs = args[2].([]grpc.CallOption)
+		}
+		arg2 = variadicArgs
+		run(
+			arg0,
+			arg1,
+			arg2...,
+		)
+	})
+	return _c
+}
+
+func (_c *APIClient_PollCommand_Call) Return(pollCommandResponse *agentv1.PollCommandResponse, err error) *APIClient_PollCommand_Call {
+	_c.Call.Return(pollCommandResponse, err)
+	return _c
+}
+
+func (_c *APIClient_PollCommand_Call) RunAndReturn(run func(ctx context.Context, in *agentv1.PollCommandRequest, opts ...grpc.CallOption) (*agentv1.PollCommandResponse, error)) *APIClient_PollCommand_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -206,89 +372,6 @@ func (_c *APIClient_PostMetrics_Call) RunAndReturn(run func(ctx context.Context,
 	return _c
 }
 
-// RecordActionOutcome provides a mock function for the type APIClient
-func (_mock *APIClient) RecordActionOutcome(ctx context.Context, in *agentv1.RecordActionOutcomeRequest, opts ...grpc.CallOption) (*agentv1.RecordActionOutcomeResponse, error) {
-	var tmpRet mock.Arguments
-	if len(opts) > 0 {
-		tmpRet = _mock.Called(ctx, in, opts)
-	} else {
-		tmpRet = _mock.Called(ctx, in)
-	}
-	ret := tmpRet
-
-	if len(ret) == 0 {
-		panic("no return value specified for RecordActionOutcome")
-	}
-
-	var r0 *agentv1.RecordActionOutcomeResponse
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *agentv1.RecordActionOutcomeRequest, ...grpc.CallOption) (*agentv1.RecordActionOutcomeResponse, error)); ok {
-		return returnFunc(ctx, in, opts...)
-	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *agentv1.RecordActionOutcomeRequest, ...grpc.CallOption) *agentv1.RecordActionOutcomeResponse); ok {
-		r0 = returnFunc(ctx, in, opts...)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*agentv1.RecordActionOutcomeResponse)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *agentv1.RecordActionOutcomeRequest, ...grpc.CallOption) error); ok {
-		r1 = returnFunc(ctx, in, opts...)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// APIClient_RecordActionOutcome_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RecordActionOutcome'
-type APIClient_RecordActionOutcome_Call struct {
-	*mock.Call
-}
-
-// RecordActionOutcome is a helper method to define mock.On call
-//   - ctx context.Context
-//   - in *agentv1.RecordActionOutcomeRequest
-//   - opts ...grpc.CallOption
-func (_e *APIClient_Expecter) RecordActionOutcome(ctx interface{}, in interface{}, opts ...interface{}) *APIClient_RecordActionOutcome_Call {
-	return &APIClient_RecordActionOutcome_Call{Call: _e.mock.On("RecordActionOutcome",
-		append([]interface{}{ctx, in}, opts...)...)}
-}
-
-func (_c *APIClient_RecordActionOutcome_Call) Run(run func(ctx context.Context, in *agentv1.RecordActionOutcomeRequest, opts ...grpc.CallOption)) *APIClient_RecordActionOutcome_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 *agentv1.RecordActionOutcomeRequest
-		if args[1] != nil {
-			arg1 = args[1].(*agentv1.RecordActionOutcomeRequest)
-		}
-		var arg2 []grpc.CallOption
-		var variadicArgs []grpc.CallOption
-		if len(args) > 2 {
-			variadicArgs = args[2].([]grpc.CallOption)
-		}
-		arg2 = variadicArgs
-		run(
-			arg0,
-			arg1,
-			arg2...,
-		)
-	})
-	return _c
-}
-
-func (_c *APIClient_RecordActionOutcome_Call) Return(recordActionOutcomeResponse *agentv1.RecordActionOutcomeResponse, err error) *APIClient_RecordActionOutcome_Call {
-	_c.Call.Return(recordActionOutcomeResponse, err)
-	return _c
-}
-
-func (_c *APIClient_RecordActionOutcome_Call) RunAndReturn(run func(ctx context.Context, in *agentv1.RecordActionOutcomeRequest, opts ...grpc.CallOption) (*agentv1.RecordActionOutcomeResponse, error)) *APIClient_RecordActionOutcome_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
 // RegisterNode provides a mock function for the type APIClient
 func (_mock *APIClient) RegisterNode(ctx context.Context, in *agentv1.RegisterNodeRequest, opts ...grpc.CallOption) (*agentv1.RegisterNodeResponse, error) {
 	var tmpRet mock.Arguments
@@ -368,89 +451,6 @@ func (_c *APIClient_RegisterNode_Call) Return(registerNodeResponse *agentv1.Regi
 }
 
 func (_c *APIClient_RegisterNode_Call) RunAndReturn(run func(ctx context.Context, in *agentv1.RegisterNodeRequest, opts ...grpc.CallOption) (*agentv1.RegisterNodeResponse, error)) *APIClient_RegisterNode_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// UnclaimActionTrigger provides a mock function for the type APIClient
-func (_mock *APIClient) UnclaimActionTrigger(ctx context.Context, in *agentv1.UnclaimActionTriggerRequest, opts ...grpc.CallOption) (*agentv1.UnclaimActionTriggerResponse, error) {
-	var tmpRet mock.Arguments
-	if len(opts) > 0 {
-		tmpRet = _mock.Called(ctx, in, opts)
-	} else {
-		tmpRet = _mock.Called(ctx, in)
-	}
-	ret := tmpRet
-
-	if len(ret) == 0 {
-		panic("no return value specified for UnclaimActionTrigger")
-	}
-
-	var r0 *agentv1.UnclaimActionTriggerResponse
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *agentv1.UnclaimActionTriggerRequest, ...grpc.CallOption) (*agentv1.UnclaimActionTriggerResponse, error)); ok {
-		return returnFunc(ctx, in, opts...)
-	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *agentv1.UnclaimActionTriggerRequest, ...grpc.CallOption) *agentv1.UnclaimActionTriggerResponse); ok {
-		r0 = returnFunc(ctx, in, opts...)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*agentv1.UnclaimActionTriggerResponse)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *agentv1.UnclaimActionTriggerRequest, ...grpc.CallOption) error); ok {
-		r1 = returnFunc(ctx, in, opts...)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// APIClient_UnclaimActionTrigger_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UnclaimActionTrigger'
-type APIClient_UnclaimActionTrigger_Call struct {
-	*mock.Call
-}
-
-// UnclaimActionTrigger is a helper method to define mock.On call
-//   - ctx context.Context
-//   - in *agentv1.UnclaimActionTriggerRequest
-//   - opts ...grpc.CallOption
-func (_e *APIClient_Expecter) UnclaimActionTrigger(ctx interface{}, in interface{}, opts ...interface{}) *APIClient_UnclaimActionTrigger_Call {
-	return &APIClient_UnclaimActionTrigger_Call{Call: _e.mock.On("UnclaimActionTrigger",
-		append([]interface{}{ctx, in}, opts...)...)}
-}
-
-func (_c *APIClient_UnclaimActionTrigger_Call) Run(run func(ctx context.Context, in *agentv1.UnclaimActionTriggerRequest, opts ...grpc.CallOption)) *APIClient_UnclaimActionTrigger_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 *agentv1.UnclaimActionTriggerRequest
-		if args[1] != nil {
-			arg1 = args[1].(*agentv1.UnclaimActionTriggerRequest)
-		}
-		var arg2 []grpc.CallOption
-		var variadicArgs []grpc.CallOption
-		if len(args) > 2 {
-			variadicArgs = args[2].([]grpc.CallOption)
-		}
-		arg2 = variadicArgs
-		run(
-			arg0,
-			arg1,
-			arg2...,
-		)
-	})
-	return _c
-}
-
-func (_c *APIClient_UnclaimActionTrigger_Call) Return(unclaimActionTriggerResponse *agentv1.UnclaimActionTriggerResponse, err error) *APIClient_UnclaimActionTrigger_Call {
-	_c.Call.Return(unclaimActionTriggerResponse, err)
-	return _c
-}
-
-func (_c *APIClient_UnclaimActionTrigger_Call) RunAndReturn(run func(ctx context.Context, in *agentv1.UnclaimActionTriggerRequest, opts ...grpc.CallOption) (*agentv1.UnclaimActionTriggerResponse, error)) *APIClient_UnclaimActionTrigger_Call {
 	_c.Call.Return(run)
 	return _c
 }
