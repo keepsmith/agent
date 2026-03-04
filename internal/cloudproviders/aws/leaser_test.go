@@ -208,3 +208,151 @@ func TestLeaseLock(t *testing.T) {
 		})
 	}
 }
+
+func TestForceReleaseIfOwner(t *testing.T) {
+	testCases := []struct {
+		name       string
+		staleOwner string
+		mockFunc   func(t *testing.T, s3Client *mocks.S3Client)
+		wantErr    string
+	}{
+		{
+			name:       "lock does not exist",
+			staleOwner: "i-stale",
+			mockFunc: func(_ *testing.T, s3Client *mocks.S3Client) {
+				s3Client.EXPECT().GetObject(
+					mock.Anything,
+					&s3.GetObjectInput{
+						Bucket: awssdk.String("bucket"),
+						Key:    awssdk.String("leases/key.json"),
+					},
+				).Return(nil, &smithy.GenericAPIError{Code: "NoSuchKey"})
+			},
+		},
+		{
+			name:       "lock held by different owner",
+			staleOwner: "i-stale",
+			mockFunc: func(_ *testing.T, s3Client *mocks.S3Client) {
+				s3Client.EXPECT().GetObject(
+					mock.Anything,
+					&s3.GetObjectInput{
+						Bucket: awssdk.String("bucket"),
+						Key:    awssdk.String("leases/key.json"),
+					},
+				).Return(&s3.GetObjectOutput{
+					ETag: awssdk.String("etag"),
+					Body: io.NopCloser(bytes.NewBuffer([]byte(`{"owner": "i-other", "expires_at": "2046-01-25T05:36:43.348+01:00"}`))),
+				}, nil)
+			},
+		},
+		{
+			name:       "lock held by stale owner, delete succeeds",
+			staleOwner: "i-stale",
+			mockFunc: func(_ *testing.T, s3Client *mocks.S3Client) {
+				s3Client.EXPECT().GetObject(
+					mock.Anything,
+					&s3.GetObjectInput{
+						Bucket: awssdk.String("bucket"),
+						Key:    awssdk.String("leases/key.json"),
+					},
+				).Return(&s3.GetObjectOutput{
+					ETag: awssdk.String("stale-etag"),
+					Body: io.NopCloser(bytes.NewBuffer([]byte(`{"owner": "i-stale", "expires_at": "2046-01-25T05:36:43.348+01:00"}`))),
+				}, nil)
+
+				s3Client.EXPECT().DeleteObject(
+					mock.Anything,
+					&s3.DeleteObjectInput{
+						Bucket:  awssdk.String("bucket"),
+						Key:     awssdk.String("leases/key.json"),
+						IfMatch: awssdk.String("stale-etag"),
+					},
+				).Return(&s3.DeleteObjectOutput{}, nil)
+			},
+		},
+		{
+			name:       "lock held by stale owner, delete fails with PreconditionFailed",
+			staleOwner: "i-stale",
+			mockFunc: func(_ *testing.T, s3Client *mocks.S3Client) {
+				s3Client.EXPECT().GetObject(mock.Anything, mock.Anything).
+					Return(&s3.GetObjectOutput{
+						ETag: awssdk.String("stale-etag"),
+						Body: io.NopCloser(bytes.NewBuffer([]byte(`{"owner": "i-stale", "expires_at": "2046-01-25T05:36:43.348+01:00"}`))),
+					}, nil)
+
+				s3Client.EXPECT().DeleteObject(mock.Anything, mock.Anything).
+					Return(nil, &smithy.GenericAPIError{Code: "PreconditionFailed"})
+			},
+		},
+		{
+			name:       "lock held by stale owner, delete fails with ConditionalRequestConflict",
+			staleOwner: "i-stale",
+			mockFunc: func(_ *testing.T, s3Client *mocks.S3Client) {
+				s3Client.EXPECT().GetObject(mock.Anything, mock.Anything).
+					Return(&s3.GetObjectOutput{
+						ETag: awssdk.String("stale-etag"),
+						Body: io.NopCloser(bytes.NewBuffer([]byte(`{"owner": "i-stale", "expires_at": "2046-01-25T05:36:43.348+01:00"}`))),
+					}, nil)
+
+				s3Client.EXPECT().DeleteObject(mock.Anything, mock.Anything).
+					Return(nil, &smithy.GenericAPIError{Code: "ConditionalRequestConflict"})
+			},
+		},
+		{
+			name:       "lock held by stale owner, delete fails with NoSuchKey",
+			staleOwner: "i-stale",
+			mockFunc: func(_ *testing.T, s3Client *mocks.S3Client) {
+				s3Client.EXPECT().GetObject(mock.Anything, mock.Anything).
+					Return(&s3.GetObjectOutput{
+						ETag: awssdk.String("stale-etag"),
+						Body: io.NopCloser(bytes.NewBuffer([]byte(`{"owner": "i-stale", "expires_at": "2046-01-25T05:36:43.348+01:00"}`))),
+					}, nil)
+
+				s3Client.EXPECT().DeleteObject(mock.Anything, mock.Anything).
+					Return(nil, &smithy.GenericAPIError{Code: "NoSuchKey"})
+			},
+		},
+		{
+			name:       "lock held by stale owner, delete fails with unexpected error",
+			staleOwner: "i-stale",
+			mockFunc: func(_ *testing.T, s3Client *mocks.S3Client) {
+				s3Client.EXPECT().GetObject(mock.Anything, mock.Anything).
+					Return(&s3.GetObjectOutput{
+						ETag: awssdk.String("stale-etag"),
+						Body: io.NopCloser(bytes.NewBuffer([]byte(`{"owner": "i-stale", "expires_at": "2046-01-25T05:36:43.348+01:00"}`))),
+					}, nil)
+
+				s3Client.EXPECT().DeleteObject(mock.Anything, mock.Anything).
+					Return(nil, errors.New("boom"))
+			},
+			wantErr: "delete object: boom",
+		},
+		{
+			name:       "GET returns unexpected error",
+			staleOwner: "i-stale",
+			mockFunc: func(_ *testing.T, s3Client *mocks.S3Client) {
+				s3Client.EXPECT().GetObject(mock.Anything, mock.Anything).
+					Return(nil, errors.New("boom"))
+			},
+			wantErr: "check lease: get object: boom",
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			logger := slog.New(slog.DiscardHandler)
+
+			s3Client := mocks.NewS3Client(t)
+			tc.mockFunc(t, s3Client)
+
+			leaser := aws.NewLeaser("bucket", s3Client, logger)
+
+			err := leaser.ForceReleaseIfOwner(t.Context(), "key", tc.staleOwner)
+			if tc.wantErr == "" {
+				require.NoError(t, err)
+			} else {
+				require.EqualError(t, err, tc.wantErr)
+			}
+		})
+	}
+}

@@ -185,26 +185,39 @@ func (l *Leaser) Release(ctx context.Context, lease types.Lease) error {
 	return nil
 }
 
-// ForceRelease force releases a lease.
-func (l *Leaser) ForceRelease(ctx context.Context, key string) error {
-	l.logger.Info("Force-releasing lease", "key", key)
+// ForceReleaseIfOwner force releases a lease only if it is still owned by staleOwner.
+// It uses a conditional delete (IfMatch on the ETag) to avoid accidentally removing a
+// lock that has been re-acquired by a different owner since the stale check was performed.
+// Concurrent modification (PreconditionFailed, ConditionalRequestConflict, NoSuchKey) is
+// treated as a no-op: another caller already handled the stale lock.
+func (l *Leaser) ForceReleaseIfOwner(ctx context.Context, key, staleOwner string) error {
+	payload, etag, err := l.checkIfLeaseHeld(ctx, key)
+	if err != nil {
+		return fmt.Errorf("check lease: %w", err)
+	}
 
-	_, err := l.s3Client.DeleteObject(ctx, &s3.DeleteObjectInput{
-		Bucket: aws.String(l.bucketName),
-		Key:    aws.String(l.buildS3Key(key)),
+	if etag == nil || payload.Owner != staleOwner {
+		return nil
+	}
+
+	l.logger.Info("Force-releasing lease", "key", key, "owner", staleOwner)
+
+	_, err = l.s3Client.DeleteObject(ctx, &s3.DeleteObjectInput{
+		Bucket:  aws.String(l.bucketName),
+		Key:     aws.String(l.buildS3Key(key)),
+		IfMatch: etag,
 	})
 	if err != nil {
 		var apiErr smithy.APIError
 		if errors.As(err, &apiErr) {
 			switch apiErr.ErrorCode() {
-			case "NoSuchKey":
+			case "NoSuchKey", "PreconditionFailed", "ConditionalRequestConflict":
 				return nil
 			default:
 				return fmt.Errorf("received %q from API request: %w", apiErr.ErrorCode(), err)
 			}
-		} else {
-			return fmt.Errorf("delete object: %w", err)
 		}
+		return fmt.Errorf("delete object: %w", err)
 	}
 
 	return nil

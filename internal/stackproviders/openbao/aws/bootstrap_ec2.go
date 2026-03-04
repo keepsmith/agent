@@ -591,7 +591,7 @@ func (b *EC2Bootstrapper) initCluster(ctx context.Context, instanceID string) er
 
 		if isInstanceTerminated(output) {
 			b.logger.Warn("Stale lock detected, removing", "owner", owner)
-			if err := b.removeLock(ctx); err != nil {
+			if err := b.removeLock(ctx, owner); err != nil {
 				return fmt.Errorf("remove lock: %w", err)
 			}
 			isHeld = false
@@ -614,6 +614,10 @@ func (b *EC2Bootstrapper) initCluster(ctx context.Context, instanceID string) er
 				attempts++
 				time.Sleep(2 * time.Second)
 				continue
+			}
+			if errors.Is(err, types.ErrLeaseUnavailable) {
+				b.logger.Info("Another instance holds the init lock. This instance will join via retry_join")
+				return nil
 			}
 			return fmt.Errorf("lease init key: %w", err)
 		}
@@ -766,8 +770,8 @@ func (b *EC2Bootstrapper) configureIAM(ctx context.Context, rootToken RootToken)
 	return nil
 }
 
-func (b *EC2Bootstrapper) removeLock(ctx context.Context) error {
-	if err := b.leaser.ForceRelease(ctx, initLockKey); err != nil {
+func (b *EC2Bootstrapper) removeLock(ctx context.Context, owner string) error {
+	if err := b.leaser.ForceReleaseIfOwner(ctx, initLockKey, owner); err != nil {
 		return fmt.Errorf("force release %s: %w", initLockKey, err)
 	}
 

@@ -62,7 +62,7 @@ type Lease struct {
 type Leaser interface {
 	Lease(ctx context.Context, key string, owner string) (Lease, error)
 	Release(ctx context.Context, lease Lease) error
-	ForceRelease(ctx context.Context, key string) error
+	ForceReleaseIfOwner(ctx context.Context, key, staleOwner string) error
 	IsHeld(ctx context.Context, key string) (string, bool, error)
 }
 
