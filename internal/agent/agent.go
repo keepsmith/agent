@@ -193,8 +193,13 @@ func (a *Agent) dispatchCommand(ctx context.Context, cmd *agentv1.Command) {
 	done := make(chan struct{})
 	defer close(done)
 
+	var labels map[string]string
+
 	defer func() {
-		if _, err := a.apiClient.CompleteCommand(context.WithoutCancel(ctx), &agentv1.CompleteCommandRequest{CommandId: cmd.GetId()}); err != nil {
+		if _, err := a.apiClient.CompleteCommand(context.WithoutCancel(ctx), &agentv1.CompleteCommandRequest{
+			CommandId: cmd.GetId(),
+			Labels:    labels,
+		}); err != nil {
 			a.logger.Error("Error marking command as completed", "err", err)
 		}
 	}()
@@ -224,7 +229,9 @@ func (a *Agent) dispatchCommand(ctx context.Context, cmd *agentv1.Command) {
 		nodeCfg = a.nodeCfg
 		a.mu.Unlock()
 
-		if _, err := a.commandHandler.Handle(ctx, cmd, nodeCfg); err != nil {
+		var err error
+		labels, err = a.commandHandler.Handle(ctx, cmd, nodeCfg)
+		if err != nil {
 			a.logger.Info("Failed to process command", "err", err)
 		}
 	}

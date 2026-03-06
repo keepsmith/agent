@@ -41,23 +41,23 @@ func (_m *CommandHandler) EXPECT() *CommandHandler_Expecter {
 }
 
 // Handle provides a mock function for the type CommandHandler
-func (_mock *CommandHandler) Handle(ctx context.Context, cmd *agentv1.Command, nodeCfg types.NodeConfig) (map[string]any, error) {
+func (_mock *CommandHandler) Handle(ctx context.Context, cmd *agentv1.Command, nodeCfg types.NodeConfig) (map[string]string, error) {
 	ret := _mock.Called(ctx, cmd, nodeCfg)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Handle")
 	}
 
-	var r0 map[string]any
+	var r0 map[string]string
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *agentv1.Command, types.NodeConfig) (map[string]any, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *agentv1.Command, types.NodeConfig) (map[string]string, error)); ok {
 		return returnFunc(ctx, cmd, nodeCfg)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *agentv1.Command, types.NodeConfig) map[string]any); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *agentv1.Command, types.NodeConfig) map[string]string); ok {
 		r0 = returnFunc(ctx, cmd, nodeCfg)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(map[string]any)
+			r0 = ret.Get(0).(map[string]string)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, *agentv1.Command, types.NodeConfig) error); ok {
@@ -104,12 +104,12 @@ func (_c *CommandHandler_Handle_Call) Run(run func(ctx context.Context, cmd *age
 	return _c
 }
 
-func (_c *CommandHandler_Handle_Call) Return(stringToV map[string]any, err error) *CommandHandler_Handle_Call {
-	_c.Call.Return(stringToV, err)
+func (_c *CommandHandler_Handle_Call) Return(stringToString map[string]string, err error) *CommandHandler_Handle_Call {
+	_c.Call.Return(stringToString, err)
 	return _c
 }
 
-func (_c *CommandHandler_Handle_Call) RunAndReturn(run func(ctx context.Context, cmd *agentv1.Command, nodeCfg types.NodeConfig) (map[string]any, error)) *CommandHandler_Handle_Call {
+func (_c *CommandHandler_Handle_Call) RunAndReturn(run func(ctx context.Context, cmd *agentv1.Command, nodeCfg types.NodeConfig) (map[string]string, error)) *CommandHandler_Handle_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -35,7 +35,7 @@ type NodeConfig struct {
 
 // CommandHandler handles commands.
 type CommandHandler interface {
-	Handle(ctx context.Context, cmd *agentv1.Command, nodeCfg NodeConfig) (map[string]any, error)
+	Handle(ctx context.Context, cmd *agentv1.Command, nodeCfg NodeConfig) (map[string]string, error)
 }
 
 // CloudProvider is a cloud provider, such as AWS.

@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"net/http"
 	"os/exec"
+	"strconv"
 	"time"
 
 	"github.com/google/uuid"
@@ -67,7 +68,7 @@ const (
 )
 
 // Handle handles an incoming command.
-func (h *CommandHandler) Handle(ctx context.Context, cmd *agentv1.Command, nodeCfg types.NodeConfig) (map[string]any, error) {
+func (h *CommandHandler) Handle(ctx context.Context, cmd *agentv1.Command, nodeCfg types.NodeConfig) (map[string]string, error) {
 	h.logger.Info("Handling OpenBao command", "type", fmt.Sprintf("%T", cmd.GetPayload()))
 
 	switch p := cmd.GetPayload().(type) {
@@ -88,7 +89,7 @@ func (h *CommandHandler) Handle(ctx context.Context, cmd *agentv1.Command, nodeC
 	}
 }
 
-func (h *CommandHandler) handleSnapshotsCreate(ctx context.Context, cmd *openbaov1.CreateSnapshotCommand, nodeCfg types.NodeConfig) (map[string]any, error) {
+func (h *CommandHandler) handleSnapshotsCreate(ctx context.Context, cmd *openbaov1.CreateSnapshotCommand, nodeCfg types.NodeConfig) (map[string]string, error) {
 	if cmd.GetScheduled() {
 		if recentScheduledSnapshotExists, err := h.recentScheduledSnapshotExists(ctx, nodeCfg); err != nil {
 			return nil, fmt.Errorf("check snapshot exists: %w", err)
@@ -136,10 +137,10 @@ func (h *CommandHandler) handleSnapshotsCreate(ctx context.Context, cmd *openbao
 		return nil, fmt.Errorf("register snapshot: %w", err)
 	}
 
-	return map[string]any{
+	return map[string]string{
 		"uri":            result.URI,
-		"snapshot_bytes": result.Bytes,
-		"scheduled":      cmd.GetScheduled(),
+		"snapshot_bytes": strconv.FormatInt(result.Bytes, 10),
+		"scheduled":      strconv.FormatBool(cmd.GetScheduled()),
 	}, nil
 }
 
@@ -175,7 +176,7 @@ func (h *CommandHandler) recentScheduledSnapshotExists(ctx context.Context, node
 	return false, nil
 }
 
-func (h *CommandHandler) handleSnapshotsRestore(ctx context.Context, cmd *openbaov1.RestoreSnapshotCommand) (_ map[string]any, err error) {
+func (h *CommandHandler) handleSnapshotsRestore(ctx context.Context, cmd *openbaov1.RestoreSnapshotCommand) (_ map[string]string, err error) {
 	if cmd.GetUri() == "" {
 		return nil, fmt.Errorf("missing URI")
 	}
@@ -237,10 +238,10 @@ func (h *CommandHandler) handleSnapshotsRestore(ctx context.Context, cmd *openba
 
 	h.logger.Info("Restored snapshot successfully", "key", cmd.GetUri())
 
-	return map[string]any{"snapshot_id": cmd.GetSnapshotId(), "uri": cmd.GetUri()}, nil
+	return map[string]string{"snapshot_id": cmd.GetSnapshotId(), "uri": cmd.GetUri()}, nil
 }
 
-func (h *CommandHandler) handleRemovePeer(ctx context.Context, cmd *openbaov1.RemovePeerCommand) (map[string]any, error) {
+func (h *CommandHandler) handleRemovePeer(ctx context.Context, cmd *openbaov1.RemovePeerCommand) (map[string]string, error) {
 	token, err := h.authenticator(ctx, authenticatorRoleClusterOperator, authenticatorMountClusterOperator)
 	if err != nil {
 		return nil, fmt.Errorf("authenticate: %w", err)
@@ -251,7 +252,7 @@ func (h *CommandHandler) handleRemovePeer(ctx context.Context, cmd *openbaov1.Re
 		return nil, fmt.Errorf("missing server ID")
 	}
 
-	payload, err := json.Marshal(map[string]any{"server_id": serverID})
+	payload, err := json.Marshal(map[string]string{"server_id": serverID})
 	if err != nil {
 		return nil, fmt.Errorf("marshal payload: %w", err)
 	}
@@ -280,7 +281,7 @@ func (h *CommandHandler) handleRemovePeer(ctx context.Context, cmd *openbaov1.Re
 	return nil, nil
 }
 
-func (h *CommandHandler) handlePrepareForShutdown(ctx context.Context, _ *openbaov1.PrepareForShutdownCommand) (map[string]any, error) {
+func (h *CommandHandler) handlePrepareForShutdown(ctx context.Context, _ *openbaov1.PrepareForShutdownCommand) (map[string]string, error) {
 	cmd := h.commandFunc(ctx, "systemctl", "stop", "openbao")
 	if err := h.runCmd(cmd); err != nil {
 		return nil, fmt.Errorf("stop service: %w", err)

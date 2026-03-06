@@ -415,6 +415,7 @@ func (*HeartbeatResponse) Descriptor() ([]byte, []int) {
 type CompleteCommandRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	CommandId     string                 `protobuf:"bytes,1,opt,name=command_id,json=commandId,proto3" json:"command_id,omitempty"`
+	Labels        map[string]string      `protobuf:"bytes,2,rep,name=labels,proto3" json:"labels,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -454,6 +455,13 @@ func (x *CompleteCommandRequest) GetCommandId() string {
 		return x.CommandId
 	}
 	return ""
+}
+
+func (x *CompleteCommandRequest) GetLabels() map[string]string {
+	if x != nil {
+		return x.Labels
+	}
+	return nil
 }
 
 type CompleteCommandResponse struct {
@@ -520,10 +528,14 @@ const file_agent_v1_commands_proto_rawDesc = "" +
 	"\x10HeartbeatRequest\x12\x1d\n" +
 	"\n" +
 	"command_id\x18\x01 \x01(\tR\tcommandId\"\x13\n" +
-	"\x11HeartbeatResponse\"7\n" +
+	"\x11HeartbeatResponse\"\xb8\x01\n" +
 	"\x16CompleteCommandRequest\x12\x1d\n" +
 	"\n" +
-	"command_id\x18\x01 \x01(\tR\tcommandId\"\x19\n" +
+	"command_id\x18\x01 \x01(\tR\tcommandId\x12D\n" +
+	"\x06labels\x18\x02 \x03(\v2,.agent.v1.CompleteCommandRequest.LabelsEntryR\x06labels\x1a9\n" +
+	"\vLabelsEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x19\n" +
 	"\x17CompleteCommandResponse2\x80\x02\n" +
 	"\x0eCommandService\x12L\n" +
 	"\vPollCommand\x12\x1c.agent.v1.PollCommandRequest\x1a\x1d.agent.v1.PollCommandResponse\"\x00\x12F\n" +
@@ -543,7 +555,7 @@ func file_agent_v1_commands_proto_rawDescGZIP() []byte {
 	return file_agent_v1_commands_proto_rawDescData
 }
 
-var file_agent_v1_commands_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_agent_v1_commands_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_agent_v1_commands_proto_goTypes = []any{
 	(*Command)(nil),                      // 0: agent.v1.Command
 	(*NopCommand)(nil),                   // 1: agent.v1.NopCommand
@@ -554,33 +566,35 @@ var file_agent_v1_commands_proto_goTypes = []any{
 	(*HeartbeatResponse)(nil),            // 6: agent.v1.HeartbeatResponse
 	(*CompleteCommandRequest)(nil),       // 7: agent.v1.CompleteCommandRequest
 	(*CompleteCommandResponse)(nil),      // 8: agent.v1.CompleteCommandResponse
-	(*timestamppb.Timestamp)(nil),        // 9: google.protobuf.Timestamp
-	(*v1.CreateSnapshotCommand)(nil),     // 10: openbao.v1.CreateSnapshotCommand
-	(*v1.RestoreSnapshotCommand)(nil),    // 11: openbao.v1.RestoreSnapshotCommand
-	(*v1.RemovePeerCommand)(nil),         // 12: openbao.v1.RemovePeerCommand
-	(*v1.PrepareForShutdownCommand)(nil), // 13: openbao.v1.PrepareForShutdownCommand
-	(*v11.NodeIdentity)(nil),             // 14: shared.v1.NodeIdentity
+	nil,                                  // 9: agent.v1.CompleteCommandRequest.LabelsEntry
+	(*timestamppb.Timestamp)(nil),        // 10: google.protobuf.Timestamp
+	(*v1.CreateSnapshotCommand)(nil),     // 11: openbao.v1.CreateSnapshotCommand
+	(*v1.RestoreSnapshotCommand)(nil),    // 12: openbao.v1.RestoreSnapshotCommand
+	(*v1.RemovePeerCommand)(nil),         // 13: openbao.v1.RemovePeerCommand
+	(*v1.PrepareForShutdownCommand)(nil), // 14: openbao.v1.PrepareForShutdownCommand
+	(*v11.NodeIdentity)(nil),             // 15: shared.v1.NodeIdentity
 }
 var file_agent_v1_commands_proto_depIdxs = []int32{
-	9,  // 0: agent.v1.Command.created_at:type_name -> google.protobuf.Timestamp
+	10, // 0: agent.v1.Command.created_at:type_name -> google.protobuf.Timestamp
 	1,  // 1: agent.v1.Command.nop:type_name -> agent.v1.NopCommand
-	10, // 2: agent.v1.Command.openbao_create_snapshot:type_name -> openbao.v1.CreateSnapshotCommand
-	11, // 3: agent.v1.Command.openbao_restore_snapshot:type_name -> openbao.v1.RestoreSnapshotCommand
-	12, // 4: agent.v1.Command.openbao_remove_peer:type_name -> openbao.v1.RemovePeerCommand
-	13, // 5: agent.v1.Command.openbao_prepare_for_shutdown:type_name -> openbao.v1.PrepareForShutdownCommand
-	14, // 6: agent.v1.PollCommandRequest.node_identity:type_name -> shared.v1.NodeIdentity
+	11, // 2: agent.v1.Command.openbao_create_snapshot:type_name -> openbao.v1.CreateSnapshotCommand
+	12, // 3: agent.v1.Command.openbao_restore_snapshot:type_name -> openbao.v1.RestoreSnapshotCommand
+	13, // 4: agent.v1.Command.openbao_remove_peer:type_name -> openbao.v1.RemovePeerCommand
+	14, // 5: agent.v1.Command.openbao_prepare_for_shutdown:type_name -> openbao.v1.PrepareForShutdownCommand
+	15, // 6: agent.v1.PollCommandRequest.node_identity:type_name -> shared.v1.NodeIdentity
 	0,  // 7: agent.v1.PollCommandResponse.command:type_name -> agent.v1.Command
-	3,  // 8: agent.v1.CommandService.PollCommand:input_type -> agent.v1.PollCommandRequest
-	5,  // 9: agent.v1.CommandService.Heartbeat:input_type -> agent.v1.HeartbeatRequest
-	7,  // 10: agent.v1.CommandService.CompleteCommand:input_type -> agent.v1.CompleteCommandRequest
-	4,  // 11: agent.v1.CommandService.PollCommand:output_type -> agent.v1.PollCommandResponse
-	6,  // 12: agent.v1.CommandService.Heartbeat:output_type -> agent.v1.HeartbeatResponse
-	8,  // 13: agent.v1.CommandService.CompleteCommand:output_type -> agent.v1.CompleteCommandResponse
-	11, // [11:14] is the sub-list for method output_type
-	8,  // [8:11] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	9,  // 8: agent.v1.CompleteCommandRequest.labels:type_name -> agent.v1.CompleteCommandRequest.LabelsEntry
+	3,  // 9: agent.v1.CommandService.PollCommand:input_type -> agent.v1.PollCommandRequest
+	5,  // 10: agent.v1.CommandService.Heartbeat:input_type -> agent.v1.HeartbeatRequest
+	7,  // 11: agent.v1.CommandService.CompleteCommand:input_type -> agent.v1.CompleteCommandRequest
+	4,  // 12: agent.v1.CommandService.PollCommand:output_type -> agent.v1.PollCommandResponse
+	6,  // 13: agent.v1.CommandService.Heartbeat:output_type -> agent.v1.HeartbeatResponse
+	8,  // 14: agent.v1.CommandService.CompleteCommand:output_type -> agent.v1.CompleteCommandResponse
+	12, // [12:15] is the sub-list for method output_type
+	9,  // [9:12] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_agent_v1_commands_proto_init() }
@@ -602,7 +616,7 @@ func file_agent_v1_commands_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_agent_v1_commands_proto_rawDesc), len(file_agent_v1_commands_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   9,
+			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
