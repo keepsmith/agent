@@ -5,10 +5,12 @@ package openbao
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
+	"os/exec"
 	"time"
 
 	"github.com/google/uuid"
@@ -31,6 +33,7 @@ type CommandHandler struct {
 	snapshotClient openbaotypes.SnapshotClient
 	apiClient      openbaotypes.APIClient
 	httpClient     openbaotypes.OpenBaoHTTPClient
+	commandFunc    types.CommandFunc
 	cfg            openbaotypes.Config
 	logger         *slog.Logger
 }
@@ -42,6 +45,7 @@ func NewCommandHandler(
 	snapshotClient openbaotypes.SnapshotClient,
 	apiClient openbaotypes.APIClient,
 	httpClient openbaotypes.OpenBaoHTTPClient,
+	commandFunc types.CommandFunc,
 	cfg openbaotypes.Config,
 	logger *slog.Logger,
 ) (*CommandHandler, error) {
@@ -51,12 +55,16 @@ func NewCommandHandler(
 		snapshotClient: snapshotClient,
 		apiClient:      apiClient,
 		httpClient:     httpClient,
+		commandFunc:    commandFunc,
 		cfg:            cfg,
 		logger:         logger,
 	}, nil
 }
 
-const snapshotPath = "/v1/sys/storage/raft/snapshot"
+const (
+	snapshotPath   = "/v1/sys/storage/raft/snapshot"
+	removePeerPath = "/v1/sys/storage/raft/remove-peer"
+)
 
 // Handle handles an incoming command.
 func (h *CommandHandler) Handle(ctx context.Context, cmd *agentv1.Command, nodeCfg types.NodeConfig) (map[string]any, error) {
@@ -69,9 +77,12 @@ func (h *CommandHandler) Handle(ctx context.Context, cmd *agentv1.Command, nodeC
 	case *agentv1.Command_OpenbaoRestoreSnapshot:
 		h.logger.Info("Received restore snapshot command")
 		return h.handleSnapshotsRestore(ctx, p.OpenbaoRestoreSnapshot)
-	case *agentv1.Command_OpenbaoRemoveSelf:
-		h.logger.Info("Received remove self command")
-		return nil, nil
+	case *agentv1.Command_OpenbaoRemovePeer:
+		h.logger.Info("Received remove peer command", "server_id", p.OpenbaoRemovePeer.GetServerId())
+		return h.handleRemovePeer(ctx, p.OpenbaoRemovePeer)
+	case *agentv1.Command_OpenbaoPrepareForShutdown:
+		h.logger.Info("Received prepare for shutdown command")
+		return h.handlePrepareForShutdown(ctx, p.OpenbaoPrepareForShutdown)
 	default:
 		return nil, fmt.Errorf("unknown action type: %T", cmd.GetPayload())
 	}
@@ -79,9 +90,9 @@ func (h *CommandHandler) Handle(ctx context.Context, cmd *agentv1.Command, nodeC
 
 func (h *CommandHandler) handleSnapshotsCreate(ctx context.Context, cmd *openbaov1.CreateSnapshotCommand, nodeCfg types.NodeConfig) (map[string]any, error) {
 	if cmd.GetScheduled() {
-		if recentSceheduledSnapshotExists, err := h.recentScheduledSnapshotExists(ctx, nodeCfg); err != nil {
+		if recentScheduledSnapshotExists, err := h.recentScheduledSnapshotExists(ctx, nodeCfg); err != nil {
 			return nil, fmt.Errorf("check snapshot exists: %w", err)
-		} else if recentSceheduledSnapshotExists {
+		} else if recentScheduledSnapshotExists {
 			return nil, fmt.Errorf("snapshot already created within threshold period")
 		}
 	}
@@ -227,4 +238,69 @@ func (h *CommandHandler) handleSnapshotsRestore(ctx context.Context, cmd *openba
 	h.logger.Info("Restored snapshot successfully", "key", cmd.GetUri())
 
 	return map[string]any{"snapshot_id": cmd.GetSnapshotId(), "uri": cmd.GetUri()}, nil
+}
+
+func (h *CommandHandler) handleRemovePeer(ctx context.Context, cmd *openbaov1.RemovePeerCommand) (map[string]any, error) {
+	token, err := h.authenticator(ctx, authenticatorRoleClusterOperator, authenticatorMountClusterOperator)
+	if err != nil {
+		return nil, fmt.Errorf("authenticate: %w", err)
+	}
+
+	serverID := cmd.GetServerId()
+	if serverID == "" {
+		return nil, fmt.Errorf("missing server ID")
+	}
+
+	payload, err := json.Marshal(map[string]any{"server_id": serverID})
+	if err != nil {
+		return nil, fmt.Errorf("marshal payload: %w", err)
+	}
+
+	req, err := http.NewRequestWithContext(
+		ctx,
+		"POST",
+		h.cfg.ServerAddr+removePeerPath,
+		bytes.NewReader(payload),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("new request: %w", err)
+	}
+	req.Header.Add("X-Vault-Token", token)
+
+	resp, err := h.httpClient.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("do request: %w", err)
+	}
+	defer resp.Body.Close() //nolint:errcheck
+
+	if resp.StatusCode != http.StatusNoContent {
+		return nil, fmt.Errorf("unexpected status code, want %d got %d", http.StatusNoContent, resp.StatusCode)
+	}
+
+	return nil, nil
+}
+
+func (h *CommandHandler) handlePrepareForShutdown(ctx context.Context, _ *openbaov1.PrepareForShutdownCommand) (map[string]any, error) {
+	cmd := h.commandFunc(ctx, "systemctl", "stop", "openbao")
+	if err := h.runCmd(cmd); err != nil {
+		return nil, fmt.Errorf("stop service: %w", err)
+	}
+
+	// TODO: delete openbao data directory
+
+	return nil, nil
+}
+
+func (h *CommandHandler) runCmd(cmd *exec.Cmd) error {
+	if output, err := cmd.CombinedOutput(); err != nil {
+		var exitCode *int
+		if cmd.ProcessState != nil {
+			exitCodeVal := cmd.ProcessState.ExitCode()
+			exitCode = &exitCodeVal
+		}
+		h.logger.Error("Command failed", "name", cmd.Path, "args", cmd.Args, "exit_code", exitCode, "output", string(output))
+		return fmt.Errorf("run command: %w", err)
+	}
+
+	return nil
 }

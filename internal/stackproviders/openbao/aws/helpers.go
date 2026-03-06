@@ -11,13 +11,11 @@ import (
 	"os/exec"
 	"slices"
 	"time"
+
+	"github.com/stackforger/agent/internal/types"
 )
 
-// CommandFunc is a function that returns an [*exec.Cmd], like
-// [exec.CommandContext].
-type CommandFunc func(context.Context, string, ...string) *exec.Cmd
-
-func workDirCommandFunc(commandFunc CommandFunc) CommandFunc {
+func workDirCommandFunc(commandFunc types.CommandFunc) types.CommandFunc {
 	return func(ctx context.Context, name string, args ...string) *exec.Cmd {
 		cmd := commandFunc(ctx, name, args...)
 		cmd.Dir = workDir

@@ -76,7 +76,7 @@ type EC2Bootstrapper struct {
 	ec2Client            EC2Client
 	secretsManagerClient SecretsManagerClient
 	apiClient            agentv1.NodeServiceClient
-	buildCmd             CommandFunc // commandFunc builds commands to execute in the workDir
+	buildCmd             types.CommandFunc // commandFunc builds commands to execute in the workDir
 	logger               *slog.Logger
 }
 
@@ -309,7 +309,7 @@ func (b *EC2Bootstrapper) generateOpenBaoCerts(ctx context.Context, privateIPv4 
 		return fmt.Errorf("generate server.key: %w", err)
 	}
 
-	if err := os.WriteFile(filepath.Join(workDir, "openssl.cnf"), []byte(fmt.Sprintf(openSSLConfig, privateIPv4)), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(workDir, "openssl.cnf"), fmt.Appendf(nil, openSSLConfig, privateIPv4), 0600); err != nil {
 		return fmt.Errorf("write openssl.cnf: %w", err)
 	}
 

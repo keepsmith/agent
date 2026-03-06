@@ -128,27 +128,28 @@ func (x *RestoreSnapshotCommand) GetUri() string {
 	return ""
 }
 
-// RemoveSelfCommand instructs a node to remove itself from the Raft cluster.
-type RemoveSelfCommand struct {
+// RemovePeerCommand instructs a node to remove a peer from the Raft cluster.
+type RemovePeerCommand struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
+	ServerId      string                 `protobuf:"bytes,1,opt,name=server_id,json=serverId,proto3" json:"server_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *RemoveSelfCommand) Reset() {
-	*x = RemoveSelfCommand{}
+func (x *RemovePeerCommand) Reset() {
+	*x = RemovePeerCommand{}
 	mi := &file_openbao_v1_commands_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *RemoveSelfCommand) String() string {
+func (x *RemovePeerCommand) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*RemoveSelfCommand) ProtoMessage() {}
+func (*RemovePeerCommand) ProtoMessage() {}
 
-func (x *RemoveSelfCommand) ProtoReflect() protoreflect.Message {
+func (x *RemovePeerCommand) ProtoReflect() protoreflect.Message {
 	mi := &file_openbao_v1_commands_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -160,9 +161,53 @@ func (x *RemoveSelfCommand) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use RemoveSelfCommand.ProtoReflect.Descriptor instead.
-func (*RemoveSelfCommand) Descriptor() ([]byte, []int) {
+// Deprecated: Use RemovePeerCommand.ProtoReflect.Descriptor instead.
+func (*RemovePeerCommand) Descriptor() ([]byte, []int) {
 	return file_openbao_v1_commands_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *RemovePeerCommand) GetServerId() string {
+	if x != nil {
+		return x.ServerId
+	}
+	return ""
+}
+
+// PrepareForShutdownCommand instructs a node to prepare for shutdown.
+type PrepareForShutdownCommand struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PrepareForShutdownCommand) Reset() {
+	*x = PrepareForShutdownCommand{}
+	mi := &file_openbao_v1_commands_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PrepareForShutdownCommand) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PrepareForShutdownCommand) ProtoMessage() {}
+
+func (x *PrepareForShutdownCommand) ProtoReflect() protoreflect.Message {
+	mi := &file_openbao_v1_commands_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PrepareForShutdownCommand.ProtoReflect.Descriptor instead.
+func (*PrepareForShutdownCommand) Descriptor() ([]byte, []int) {
+	return file_openbao_v1_commands_proto_rawDescGZIP(), []int{3}
 }
 
 var File_openbao_v1_commands_proto protoreflect.FileDescriptor
@@ -178,8 +223,10 @@ const file_openbao_v1_commands_proto_rawDesc = "" +
 	"snapshotId\x12\x1d\n" +
 	"\n" +
 	"restore_id\x18\x02 \x01(\tR\trestoreId\x12\x10\n" +
-	"\x03uri\x18\x03 \x01(\tR\x03uri\"\x13\n" +
-	"\x11RemoveSelfCommandB\xb3\x01\n" +
+	"\x03uri\x18\x03 \x01(\tR\x03uri\"0\n" +
+	"\x11RemovePeerCommand\x12\x1b\n" +
+	"\tserver_id\x18\x01 \x01(\tR\bserverId\"\x1b\n" +
+	"\x19PrepareForShutdownCommandB\xb3\x01\n" +
 	"\x0ecom.openbao.v1B\rCommandsProtoP\x01ZIgithub.com/stackforger/agent/internal/generated/grpc/openbao/v1;openbaov1\xa2\x02\x03OXX\xaa\x02\n" +
 	"Openbao.V1\xca\x02\n" +
 	"Openbao\\V1\xe2\x02\x16Openbao\\V1\\GPBMetadata\xea\x02\vOpenbao::V1b\x06proto3"
@@ -196,11 +243,12 @@ func file_openbao_v1_commands_proto_rawDescGZIP() []byte {
 	return file_openbao_v1_commands_proto_rawDescData
 }
 
-var file_openbao_v1_commands_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_openbao_v1_commands_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_openbao_v1_commands_proto_goTypes = []any{
-	(*CreateSnapshotCommand)(nil),  // 0: openbao.v1.CreateSnapshotCommand
-	(*RestoreSnapshotCommand)(nil), // 1: openbao.v1.RestoreSnapshotCommand
-	(*RemoveSelfCommand)(nil),      // 2: openbao.v1.RemoveSelfCommand
+	(*CreateSnapshotCommand)(nil),     // 0: openbao.v1.CreateSnapshotCommand
+	(*RestoreSnapshotCommand)(nil),    // 1: openbao.v1.RestoreSnapshotCommand
+	(*RemovePeerCommand)(nil),         // 2: openbao.v1.RemovePeerCommand
+	(*PrepareForShutdownCommand)(nil), // 3: openbao.v1.PrepareForShutdownCommand
 }
 var file_openbao_v1_commands_proto_depIdxs = []int32{
 	0, // [0:0] is the sub-list for method output_type
@@ -221,7 +269,7 @@ func file_openbao_v1_commands_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_openbao_v1_commands_proto_rawDesc), len(file_openbao_v1_commands_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   3,
+			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

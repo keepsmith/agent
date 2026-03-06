@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"os/exec"
 
 	"google.golang.org/protobuf/proto"
 
@@ -72,3 +73,7 @@ var ErrLeaseUnavailable = errors.New("lease unavailable")
 // ErrLeaseRetriable is returned when a lease failed to be allocated due to a
 // conflict, but may be retried.
 var ErrLeaseRetriable = errors.New("lease retriable")
+
+// CommandFunc is a function that returns an [*exec.Cmd], like
+// [exec.CommandContext].
+type CommandFunc func(context.Context, string, ...string) *exec.Cmd

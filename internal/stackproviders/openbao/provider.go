@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"os/exec"
 	"time"
 
 	"google.golang.org/grpc"
@@ -31,6 +32,7 @@ type Provider struct {
 	httpClient     openbaotypes.OpenBaoHTTPClient
 	apiClient      openbaotypes.APIClient
 	upgradeClient  openbaotypes.UpgradeClient
+	authenticator  openbaotypes.Authenticator
 	cloudProvider  types.CloudProvider
 	commandHandler types.CommandHandler
 	logger         *slog.Logger
@@ -73,12 +75,14 @@ func NewProvider(
 		UpgradesServiceClient:  openbaov1.NewUpgradesServiceClient(apiConn),
 	}
 
+	authenticator := openBaoCloudProvider.GetAuthenticator(httpClient, cfg)
 	commandHandler, err := NewCommandHandler(
 		stackID,
-		openBaoCloudProvider.GetAuthenticator(httpClient, cfg),
+		authenticator,
 		openBaoCloudProvider.GetSnapshotClient(),
 		apiClient,
 		httpClient,
+		exec.CommandContext,
 		cfg,
 		logger,
 	)
@@ -91,6 +95,7 @@ func NewProvider(
 		httpClient:     httpClient,
 		apiClient:      apiClient,
 		upgradeClient:  openBaoCloudProvider.GetUpgradeClient(),
+		authenticator:  authenticator,
 		commandHandler: commandHandler,
 		cloudProvider:  cloudProvider,
 		logger:         logger,
@@ -117,12 +122,31 @@ func (p *Provider) IsReady(ctx context.Context) (bool, error) {
 
 // GetMetrics implements [types.StackProvider].
 func (p *Provider) GetMetrics(ctx context.Context) (map[string]any, error) {
-	healthBytes, err := httpclient.GetHealthBytes(ctx, p.cfg.ServerAddr, p.httpClient)
-	if err != nil {
-		return nil, fmt.Errorf("get health endpoint: %w", err)
+	metrics := make(map[string]any)
+
+	if healthBytes, err := httpclient.GetHealthBytes(ctx, p.cfg.ServerAddr, p.httpClient); err != nil {
+		// Fail-open, in case the OpenBao server is unavailable.
+		p.logger.Info("Failed to fetch OpenBao metrics", "err", err)
+		metrics["health_error"] = err.Error()
+	} else {
+		metrics["health"] = json.RawMessage(healthBytes)
 	}
 
-	return map[string]any{"health": json.RawMessage(healthBytes)}, nil
+	token, err := p.authenticator(ctx, authenticatorRoleClusterOperator, authenticatorMountClusterOperator)
+	if err != nil {
+		metrics["raft_state_error"] = fmt.Sprintf("authenticator: %s", err.Error())
+		return metrics, nil
+	}
+
+	if raftStateBytes, err := httpclient.GetRaftStateBytes(ctx, p.cfg.ServerAddr, token, p.httpClient); err != nil {
+		// Fail-open, in case the OpenBao server is unavailable.
+		p.logger.Info("Failed to fetch OpenBao raft state", "err", err)
+		metrics["raft_state_error"] = err.Error()
+	} else {
+		metrics["raft_state"] = json.RawMessage(raftStateBytes)
+	}
+
+	return metrics, nil
 }
 
 // Run provides an interface for the agent to run the provider's run loop.

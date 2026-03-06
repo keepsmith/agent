@@ -15,6 +15,7 @@ import (
 
 	"github.com/stackforger/agent/internal/stackproviders/openbao/httpclient"
 	openbaotypes "github.com/stackforger/agent/internal/stackproviders/openbao/types"
+	"github.com/stackforger/agent/internal/types"
 )
 
 const (
@@ -27,7 +28,7 @@ const (
 type UpgradeClient struct {
 	httpClient  openbaotypes.OpenBaoHTTPClient
 	cfg         openbaotypes.Config
-	commandFunc CommandFunc
+	commandFunc types.CommandFunc
 	logger      *slog.Logger
 }
 
@@ -35,7 +36,7 @@ type UpgradeClient struct {
 func NewUpgradeClient(
 	httpClient openbaotypes.OpenBaoHTTPClient,
 	cfg openbaotypes.Config,
-	buildCmd CommandFunc,
+	buildCmd types.CommandFunc,
 	logger *slog.Logger,
 ) *UpgradeClient {
 	return &UpgradeClient{

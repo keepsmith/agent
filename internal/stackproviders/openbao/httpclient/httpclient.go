@@ -66,6 +66,40 @@ func GetHealthBytes(ctx context.Context, serverAddr string, httpClient openbaoty
 	}
 	defer resp.Body.Close() //nolint:errcheck
 
+	// The health endpoint returns both 200 and 429 for successful requests, and
+	// possibly others. Keeping the acceptable check intentionally loose.
+	// https://openbao.org/api-docs/
+	if resp.StatusCode >= 500 {
+		return nil, fmt.Errorf("unexpected status code: %d", resp.StatusCode)
+	}
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, fmt.Errorf("read body: %w", err)
+	}
+
+	return body, nil
+}
+
+// GetRaftStateBytes is a helper function that fetches the
+// /v1/sys/storage/raft/autopilot/state endpoint.
+func GetRaftStateBytes(ctx context.Context, serverAddr, token string, httpClient openbaotypes.OpenBaoHTTPClient) ([]byte, error) {
+	req, err := http.NewRequestWithContext(ctx, "GET", serverAddr+"/v1/sys/storage/raft/autopilot/state", nil)
+	if err != nil {
+		return nil, fmt.Errorf("new request: %w", err)
+	}
+	req.Header.Set("X-Vault-Token", token)
+
+	resp, err := httpClient.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("fetch sys/storage/raft/autopilot/state bytes: %w", err)
+	}
+	defer resp.Body.Close() //nolint:errcheck
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("unexpected status code: %d", resp.StatusCode)
+	}
+
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return nil, fmt.Errorf("read body: %w", err)
