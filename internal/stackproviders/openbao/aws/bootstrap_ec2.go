@@ -202,7 +202,7 @@ func (b *EC2Bootstrapper) installOpenBao(ctx context.Context) error {
 
 	cmd := b.buildCmd(ctx,
 		"curl",
-		"--retry", "5",
+		"--retry", "24",
 		"--retry-delay", "5",
 		"--retry-all-errors",
 		"--fail",
@@ -234,7 +234,7 @@ func (b *EC2Bootstrapper) installTailscale(ctx context.Context) error {
 	cmd := b.buildCmd(ctx,
 		"sh",
 		"-c",
-		`curl --retry 5 --retry-delay 5 --retry-all-errors --fail --silent --show-error --location "https://tailscale.com/install.sh" | sh`,
+		`curl --retry 24 --retry-delay 5 --retry-all-errors --fail --silent --show-error --location "https://tailscale.com/install.sh" | sh`,
 	)
 	if err := b.runCmd(cmd); err != nil {
 		return fmt.Errorf("install: %w", err)
@@ -475,7 +475,7 @@ func (b *EC2Bootstrapper) startOpenBao(ctx context.Context, instanceID string, p
 func (b *EC2Bootstrapper) installAgent(ctx context.Context, instanceID string) error {
 	cmd := b.buildCmd(ctx,
 		"curl",
-		"--retry", "5",
+		"--retry", "24",
 		"--retry-delay", "5",
 		"--retry-all-errors",
 		"--fail",
