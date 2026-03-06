@@ -216,7 +216,7 @@ func (b *EC2Bootstrapper) installOpenBao(ctx context.Context) error {
 		return fmt.Errorf("fetch deb: %w", err)
 	}
 
-	cmd = b.buildCmd(ctx, "dpkg", "-i", debFilename)
+	cmd = b.buildCmd(ctx, "apt-get", "-o", "DPkg::Lock::Timeout=300", "install", "-y", "./"+debFilename)
 	if err := b.runCmd(cmd); err != nil {
 		return fmt.Errorf("install deb: %w", err)
 	}
