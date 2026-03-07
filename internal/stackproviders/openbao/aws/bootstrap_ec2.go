@@ -82,27 +82,28 @@ type EC2Bootstrapper struct {
 
 // EC2BootstrapperParams are the parameters required to bootstrap an EC2 instance.
 type EC2BootstrapperParams struct {
-	AgentURL                 string `env:"AGENT_URL"`
-	APICACertPEM             string `env:"API_CA_CERT_PEM" optional:"true"`
-	APIEndpoint              string `env:"API_ENDPOINT"`
-	APIInsecureTLSNone       bool   `env:"API_INSECURE_TLS_NONE"`
-	APIMTLSClientCertPEM     string `env:"API_MTLS_CLIENT_CERT_PEM"`
-	APIMTLSClientKeyPEM      string `env:"API_MTLS_CLIENT_KEY_PEM"`
-	AWSRegion                string `env:"AWS_REGION"`
-	Home                     string `env:"HOME"`
-	KMSSealKeyARN            string `env:"KMS_SEAL_KEY_ARN"`
-	OpenBaoCACertPEM         string `env:"OPENBAO_CA_CERT_PEM"`
-	OpenBaoCAPrivateKeyPEM   string `env:"OPENBAO_CA_PRIVATE_KEY_PEM"`
-	OpenBaoGithubDebPath     string `env:"OPENBAO_GITHUB_DEB_PATH"`
-	OpenBaoDNSName           string `env:"OPENBAO_DNS_NAME"`
-	OpenBaoInstanceRoleARN   string `env:"OPENBAO_INSTANCE_ROLE_ARN"`
-	OpenBaoRecoveryShares    string `env:"OPENBAO_RECOVERY_SHARES"`
-	OpenBaoRecoveryThreshold string `env:"OPENBAO_RECOVERY_THRESHOLD"`
-	OpenBaoVersion           string `env:"OPENBAO_VERSION"`
-	StackID                  string `env:"STACK_ID"`
-	StackIDShort             string `env:"STACK_ID_SHORT"`
-	SnapshotsBucketName      string `env:"SNAPSHOTS_BUCKET_NAME"`
-	StateBucketName          string `env:"STATE_BUCKET_NAME"`
+	AgentURL                         string `env:"AGENT_URL"`
+	APICACertPEM                     string `env:"API_CA_CERT_PEM" optional:"true"`
+	APIEndpoint                      string `env:"API_ENDPOINT"`
+	APIInsecureTLSNone               bool   `env:"API_INSECURE_TLS_NONE"`
+	APIMTLSClientCertPEM             string `env:"API_MTLS_CLIENT_CERT_PEM"`
+	APIMTLSClientKeyPEM              string `env:"API_MTLS_CLIENT_KEY_PEM"`
+	AWSRegion                        string `env:"AWS_REGION"`
+	Home                             string `env:"HOME"`
+	KMSSealKeyARN                    string `env:"KMS_SEAL_KEY_ARN"`
+	OpenBaoCACertPEM                 string `env:"OPENBAO_CA_CERT_PEM"`
+	OpenBaoCAPrivateKeyPEM           string `env:"OPENBAO_CA_PRIVATE_KEY_PEM"`
+	OpenBaoGithubDebPath             string `env:"OPENBAO_GITHUB_DEB_PATH"`
+	OpenBaoDNSName                   string `env:"OPENBAO_DNS_NAME"`
+	OpenBaoInstanceRoleARN           string `env:"OPENBAO_INSTANCE_ROLE_ARN"`
+	OpenBaoRecoveryShares            string `env:"OPENBAO_RECOVERY_SHARES"`
+	OpenBaoRecoveryThreshold         string `env:"OPENBAO_RECOVERY_THRESHOLD"`
+	OpenBaoRootCredentialsSecretName string `env:"OPENBAO_ROOT_CREDENTIALS_SECRET_NAME"`
+	OpenBaoVersion                   string `env:"OPENBAO_VERSION"`
+	StackID                          string `env:"STACK_ID"`
+	StackIDShort                     string `env:"STACK_ID_SHORT"`
+	SnapshotsBucketName              string `env:"SNAPSHOTS_BUCKET_NAME"`
+	StateBucketName                  string `env:"STATE_BUCKET_NAME"`
 
 	// TailscaleInstall installs a Tailscale agent for development purposes only.
 	//
@@ -681,7 +682,7 @@ func (b *EC2Bootstrapper) storeCredentials(ctx context.Context, initResp initOpe
 		return fmt.Errorf("marshal secret: %w", err)
 	}
 
-	secretName := fmt.Sprintf("openbao-root-credentials-%s", b.params.StackIDShort)
+	secretName := b.params.OpenBaoRootCredentialsSecretName
 	b.logger.Info("Storing root credentials in AWS secrets manager", "secret_name", secretName)
 
 	describeSecretOutput, err := b.secretsManagerClient.DescribeSecret(ctx, &secretsmanager.DescribeSecretInput{SecretId: aws.String(secretName)})
