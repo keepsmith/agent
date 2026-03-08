@@ -792,7 +792,7 @@ func (b *EC2Bootstrapper) configureIAM(ctx context.Context, rootToken RootToken)
 		"set-config",
 		"-cleanup-dead-servers=true",
 		"-min-quorum=3",
-		"-dead-server-last-contact-threshold=60m",
+		"-dead-server-last-contact-threshold=10m",
 	)
 	cmd.Env = append(cmd.Env, "BAO_TOKEN="+string(rootToken))
 	if err := b.runCmd(cmd); err != nil {
