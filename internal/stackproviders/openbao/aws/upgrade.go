@@ -87,7 +87,7 @@ func (c *UpgradeClient) stopOpenBao(ctx context.Context, logger *slog.Logger) er
 
 	logger.Info("Stopping OpenBao service", "port", uri.Port())
 
-	cmd := c.commandFunc(ctx, "systemctl", "stop", "openbao")
+	cmd := c.commandFunc(ctx, "sudo", "systemctl", "stop", "openbao")
 	if err := c.runCmd(cmd); err != nil {
 		return fmt.Errorf("stop service: %w", err)
 	}
@@ -116,7 +116,7 @@ func (c *UpgradeClient) stopOpenBao(ctx context.Context, logger *slog.Logger) er
 func (c *UpgradeClient) startOpenBao(ctx context.Context, logger *slog.Logger) error {
 	logger.Info("Starting OpenBao service")
 
-	cmd := c.commandFunc(ctx, "systemctl", "start", "openbao")
+	cmd := c.commandFunc(ctx, "sudo", "systemctl", "start", "openbao")
 	if err := c.runCmd(cmd); err != nil {
 		return fmt.Errorf("start service: %w", err)
 	}
@@ -146,13 +146,13 @@ func (c *UpgradeClient) upgradeOpenBao(ctx context.Context, params openbaotypes.
 
 	// Remove the old bao installation, if it exists.
 	// Probably only required due to the package naming change in v2.5.0.
-	cmd = c.commandFunc(ctx, "dpkg", "-r", "bao")
+	cmd = c.commandFunc(ctx, "sudo", "dpkg", "-r", "bao")
 	if err := c.runCmd(cmd); err != nil {
 		logger.Warn("Error removing package", "err", err)
 	}
 
 	// Installing the deb restarts the OpenBao service with the new version.
-	cmd = c.commandFunc(ctx, "dpkg", "-i", debFilename)
+	cmd = c.commandFunc(ctx, "sudo", "dpkg", "-i", debFilename)
 	if err := c.runCmd(cmd); err != nil {
 		return fmt.Errorf("install deb: %w", err)
 	}

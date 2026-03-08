@@ -4,6 +4,8 @@ After=network.target
 
 [Service]
 Type=simple
+User=stackforger
+Group=stackforger
 EnvironmentFile=/etc/stackforger/agent.env
 ExecStart=/usr/local/bin/stackforger-agent
 Restart=always

@@ -282,7 +282,7 @@ func (h *CommandHandler) handleRemovePeer(ctx context.Context, cmd *openbaov1.Re
 }
 
 func (h *CommandHandler) handlePrepareForShutdown(ctx context.Context, _ *openbaov1.PrepareForShutdownCommand) (map[string]string, error) {
-	cmd := h.commandFunc(ctx, "systemctl", "stop", "openbao")
+	cmd := h.commandFunc(ctx, "sudo", "systemctl", "stop", "openbao")
 	if err := h.runCmd(cmd); err != nil {
 		return nil, fmt.Errorf("stop service: %w", err)
 	}

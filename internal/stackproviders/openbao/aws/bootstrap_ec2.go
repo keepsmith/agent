@@ -67,6 +67,9 @@ var (
 
 	//go:embed templates/agent.env
 	stackforgerAgentEnvFile string
+
+	//go:embed templates/sudoers-stackforger
+	stackforgerSudoers []byte
 )
 
 // EC2Bootstrapper bootstraps an EC2 instance with a Stackforger OpenBao installation.
@@ -475,6 +478,32 @@ func (b *EC2Bootstrapper) startOpenBao(ctx context.Context, instanceID string, p
 
 func (b *EC2Bootstrapper) installAgent(ctx context.Context, instanceID string) error {
 	cmd := b.buildCmd(ctx,
+		"useradd",
+		"--system",
+		"--no-create-home",
+		"--shell", "/usr/sbin/nologin",
+		"stackforger",
+	)
+	if err := b.runCmd(cmd); err != nil {
+		return fmt.Errorf("create stackforger user: %w", err)
+	}
+
+	if err := os.WriteFile(filepath.Join(workDir, "sudoers-stackforger"), stackforgerSudoers, 0600); err != nil {
+		return fmt.Errorf("write sudoers: %w", err)
+	}
+	cmd = b.buildCmd(ctx,
+		"install",
+		"-o", "root",
+		"-g", "root",
+		"-m", "0440",
+		"sudoers-stackforger",
+		"/etc/sudoers.d/stackforger",
+	)
+	if err := b.runCmd(cmd); err != nil {
+		return fmt.Errorf("install sudoers: %w", err)
+	}
+
+	cmd = b.buildCmd(ctx,
 		"curl",
 		"--retry", "24",
 		"--retry-delay", "5",
@@ -492,7 +521,7 @@ func (b *EC2Bootstrapper) installAgent(ctx context.Context, instanceID string) e
 
 	cmd = b.buildCmd(ctx,
 		"install",
-		"-m", "0744",
+		"-m", "0755",
 		"stackforger-agent",
 		"/usr/local/bin/stackforger-agent",
 	)
@@ -536,6 +565,8 @@ func (b *EC2Bootstrapper) installAgent(ctx context.Context, instanceID string) e
 	cmd = b.buildCmd(ctx,
 		"install",
 		"-D",
+		"-o", "stackforger",
+		"-g", "stackforger",
 		"-m", "0600",
 		"agent.env",
 		"/etc/stackforger/agent.env",
