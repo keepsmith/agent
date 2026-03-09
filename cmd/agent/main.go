@@ -32,7 +32,6 @@ func run(ctx context.Context) error {
 	apiCACertPEM := os.Getenv("STACKFORGER_API_CA_CERT_PEM")
 	apiMTLSClientCertPEM := os.Getenv("STACKFORGER_API_MTLS_CLIENT_CERT_PEM")
 	apiMTLSClientKeyPEM := os.Getenv("STACKFORGER_API_MTLS_CLIENT_KEY_PEM")
-	tlsNone := envBool("STACKFORGER_API_INSECURE_TLS_NONE")
 	stackIDArg := os.Getenv("STACKFORGER_STACK_ID")
 	interval := envDurationOrDefault("STACKFORGER_INTERVAL", agent.DefaultSendInterval)
 	debug := envBool("STACKFORGER_DEBUG")
@@ -53,7 +52,7 @@ func run(ctx context.Context) error {
 		}
 	}
 
-	if !tlsNone && (apiMTLSClientCertPEM == "" || apiMTLSClientKeyPEM == "") {
+	if apiMTLSClientCertPEM == "" || apiMTLSClientKeyPEM == "" {
 		return fmt.Errorf("TLS enabled but missing mTLS client cert and/or key")
 	}
 
@@ -71,7 +70,6 @@ func run(ctx context.Context) error {
 		APIEndpoint:          apiEndpoint,
 		APIMTLSClientCertPEM: apiMTLSClientCertPEM,
 		APIMTLSClientKeyPEM:  apiMTLSClientKeyPEM,
-		APITLSNone:           tlsNone,
 	}, logger)
 	if err != nil {
 		return fmt.Errorf("build API connection: %w", err)

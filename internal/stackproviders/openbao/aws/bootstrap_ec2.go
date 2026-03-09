@@ -13,7 +13,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"strconv"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -88,7 +87,6 @@ type EC2BootstrapperParams struct {
 	AgentURL                         string `env:"AGENT_URL"`
 	APICACertPEM                     string `env:"API_CA_CERT_PEM" optional:"true"`
 	APIEndpoint                      string `env:"API_ENDPOINT"`
-	APIInsecureTLSNone               bool   `env:"API_INSECURE_TLS_NONE"`
 	APIMTLSClientCertPEM             string `env:"API_MTLS_CLIENT_CERT_PEM"`
 	APIMTLSClientKeyPEM              string `env:"API_MTLS_CLIENT_KEY_PEM"`
 	AWSRegion                        string `env:"AWS_REGION"`
@@ -545,7 +543,6 @@ func (b *EC2Bootstrapper) installAgent(ctx context.Context, instanceID string) e
 	vars := map[string]string{
 		"api_ca_cert_pem":          b.params.APICACertPEM,
 		"api_endpoint":             b.params.APIEndpoint,
-		"api_insecure_tls_none":    strconv.FormatBool(b.params.APIInsecureTLSNone),
 		"api_mtls_client_cert_pem": b.params.APIMTLSClientCertPEM,
 		"api_mtls_client_key_pem":  b.params.APIMTLSClientKeyPEM,
 		"aws_region":               b.params.AWSRegion,
