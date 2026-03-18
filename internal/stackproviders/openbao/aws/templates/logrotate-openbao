@@ -1,0 +1,11 @@
+/var/log/openbao/*.log /var/log/openbao-secondary/*.log {
+    daily
+    maxsize 100M
+    rotate 30
+    compress
+    missingok
+    notifempty
+    postrotate
+        systemctl reload openbao
+    endscript
+}

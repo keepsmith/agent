@@ -33,3 +33,21 @@ plugin "auth" "aws" {
   sha256sum   = "7a77057e62973c1aae6035f52110e3302605a47b622756d954915b7b55eca10c"
   binary_name = "openbao-plugin-auth-aws"
 }
+
+audit "file" "primary" {
+  description = "Primary audit log destination"
+  options {
+    file_path = "/var/log/openbao/audit.log"
+    mode = "0640" // group read for agent to upload
+    log_raw = "false"
+  }
+}
+
+audit "file" "secondary" {
+  description = "Secondary audit log destination"
+  options {
+    file_path = "/var/log/openbao-secondary/audit.log"
+    mode = "0640" // group read for agent to upload
+    log_raw = "false"
+  }
+}

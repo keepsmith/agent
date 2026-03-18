@@ -3,6 +3,7 @@
 package local
 
 import (
+	"context"
 	"log/slog"
 
 	"github.com/stackforger/agent/internal/cloudproviders/local"
@@ -37,3 +38,12 @@ func (p *Provider) GetSnapshotClient() openbaotypes.SnapshotClient {
 func (p *Provider) GetUpgradeClient() openbaotypes.UpgradeClient {
 	return NewUpgradeClient(p.logger)
 }
+
+// GetAuditLogsUploader implements [openbaotypes.OpenBaoCloudProvider].
+func (p *Provider) GetAuditLogsUploader() openbaotypes.AuditLogsUploader {
+	return &noopAuditLogsUploader{}
+}
+
+type noopAuditLogsUploader struct{}
+
+func (n *noopAuditLogsUploader) UploadRotatedLogs(_ context.Context) error { return nil }

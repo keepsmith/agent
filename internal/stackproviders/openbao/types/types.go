@@ -18,6 +18,7 @@ type OpenBaoCloudProvider interface {
 	GetAuthenticator(OpenBaoHTTPClient, Config) Authenticator
 	GetSnapshotClient() SnapshotClient
 	GetUpgradeClient() UpgradeClient
+	GetAuditLogsUploader() AuditLogsUploader
 }
 
 // Config holds OpenBao configuration.
@@ -70,6 +71,12 @@ type UpgradeParams struct {
 // installation.
 type UpgradeClient interface {
 	Upgrade(ctx context.Context, params UpgradeParams) error
+}
+
+// AuditLogsUploader uploads rotated audit log files and deletes them locally
+// after a successful upload.
+type AuditLogsUploader interface {
+	UploadRotatedLogs(ctx context.Context) error
 }
 
 // OpenBaoHTTPClient is an HTTP client configured to communicate with the

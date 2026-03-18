@@ -69,6 +69,9 @@ var (
 
 	//go:embed templates/sudoers-stackforger
 	stackforgerSudoers []byte
+
+	//go:embed templates/logrotate-openbao
+	logrotateOpenBao []byte
 )
 
 // EC2Bootstrapper bootstraps an EC2 instance with a Stackforger OpenBao installation.
@@ -84,26 +87,27 @@ type EC2Bootstrapper struct {
 
 // EC2BootstrapperParams are the parameters required to bootstrap an EC2 instance.
 type EC2BootstrapperParams struct {
-	AgentURL                         string `env:"AGENT_URL"`
 	APICACertPEM                     string `env:"API_CA_CERT_PEM" optional:"true"`
 	APIEndpoint                      string `env:"API_ENDPOINT"`
 	APIMTLSClientCertPEM             string `env:"API_MTLS_CLIENT_CERT_PEM"`
 	APIMTLSClientKeyPEM              string `env:"API_MTLS_CLIENT_KEY_PEM"`
 	AWSRegion                        string `env:"AWS_REGION"`
+	AgentURL                         string `env:"AGENT_URL"`
 	Home                             string `env:"HOME"`
 	KMSSealKeyARN                    string `env:"KMS_SEAL_KEY_ARN"`
+	OpenBaoAuditLogsBucketName       string `env:"OPENBAO_AUDIT_LOGS_BUCKET_NAME"`
 	OpenBaoCACertPEM                 string `env:"OPENBAO_CA_CERT_PEM"`
 	OpenBaoCAPrivateKeyPEM           string `env:"OPENBAO_CA_PRIVATE_KEY_PEM"`
-	OpenBaoGithubDebPath             string `env:"OPENBAO_GITHUB_DEB_PATH"`
 	OpenBaoDNSName                   string `env:"OPENBAO_DNS_NAME"`
+	OpenBaoGithubDebPath             string `env:"OPENBAO_GITHUB_DEB_PATH"`
 	OpenBaoInstanceRoleARN           string `env:"OPENBAO_INSTANCE_ROLE_ARN"`
 	OpenBaoRecoveryShares            string `env:"OPENBAO_RECOVERY_SHARES"`
 	OpenBaoRecoveryThreshold         string `env:"OPENBAO_RECOVERY_THRESHOLD"`
 	OpenBaoRootCredentialsSecretName string `env:"OPENBAO_ROOT_CREDENTIALS_SECRET_NAME"`
+	OpenBaoSnapshotsBucketName       string `env:"OPENBAO_SNAPSHOTS_BUCKET_NAME"`
 	OpenBaoVersion                   string `env:"OPENBAO_VERSION"`
 	StackID                          string `env:"STACK_ID"`
 	StackIDShort                     string `env:"STACK_ID_SHORT"`
-	SnapshotsBucketName              string `env:"SNAPSHOTS_BUCKET_NAME"`
 	StateBucketName                  string `env:"STATE_BUCKET_NAME"`
 
 	// TailscaleInstall installs a Tailscale agent for development purposes only.
@@ -227,6 +231,42 @@ func (b *EC2Bootstrapper) installOpenBao(ctx context.Context) error {
 	cmd = b.buildCmd(ctx, "systemctl", "stop", "openbao")
 	if err := b.runCmd(cmd); err != nil {
 		return fmt.Errorf("install deb: %w", err)
+	}
+
+	if err := b.installLogrotate(ctx); err != nil {
+		return fmt.Errorf("install logrotate: %w", err)
+	}
+
+	return nil
+}
+
+func (b *EC2Bootstrapper) installLogrotate(ctx context.Context) error {
+	cmd := b.buildCmd(ctx, "apt-get", "-o", "DPkg::Lock::Timeout=300", "install", "-y", "logrotate")
+	if err := b.runCmd(cmd); err != nil {
+		return fmt.Errorf("install logrotate package: %w", err)
+	}
+
+	if err := os.WriteFile(filepath.Join(workDir, "logrotate-openbao"), logrotateOpenBao, 0600); err != nil {
+		return fmt.Errorf("write logrotate config: %w", err)
+	}
+
+	cmd = b.buildCmd(ctx,
+		"install",
+		"-o", "root",
+		"-g", "root",
+		"-m", "0644",
+		"logrotate-openbao",
+		"/etc/logrotate.d/openbao",
+	)
+	if err := b.runCmd(cmd); err != nil {
+		return fmt.Errorf("install logrotate config: %w", err)
+	}
+
+	if err := os.MkdirAll("/etc/cron.hourly", 0755); err != nil { //nolint:gosec // Conventional to set /etc/cron.* to 0755 in Debian
+		return fmt.Errorf("create cron.hourly dir: %w", err)
+	}
+	if err := os.Symlink("/etc/cron.daily/logrotate", "/etc/cron.hourly/logrotate"); err != nil {
+		return fmt.Errorf("symlink hourly logrotate: %w", err)
 	}
 
 	return nil
@@ -427,15 +467,35 @@ func (b *EC2Bootstrapper) validateNode(ctx context.Context, instanceID string) e
 	)
 }
 
+const (
+	primaryAuditLogsDir   = "/var/log/openbao"           // dedicated volume
+	secondaryAuditLogsDir = "/var/log/openbao-secondary" // root volume
+	auditLogsDirMode      = 0750                         // allow traversal by group for agent to upload
+	pluginsDir            = "/opt/openbao/plugins"
+)
+
 func (b *EC2Bootstrapper) startOpenBao(ctx context.Context, instanceID string, privateIPv4 string) error {
-	if err := os.MkdirAll("/opt/openbao/plugins", 0740); err != nil {
+	cmd := b.buildCmd(ctx, "chown", "openbao:openbao", primaryAuditLogsDir)
+	if err := b.runCmd(cmd); err != nil {
+		return fmt.Errorf("chown primary audit log dir: %w", err)
+	}
+	cmd = b.buildCmd(ctx, "chmod", fmt.Sprintf("%04o", auditLogsDirMode), primaryAuditLogsDir)
+	if err := b.runCmd(cmd); err != nil {
+		return fmt.Errorf("chmod primary audit log dir: %w", err)
+	}
+
+	if err := os.MkdirAll(secondaryAuditLogsDir, auditLogsDirMode); err != nil {
+		return fmt.Errorf("make secondary audit log dir: %w", err)
+	}
+	cmd = b.buildCmd(ctx, "chown", "openbao:openbao", secondaryAuditLogsDir)
+	if err := b.runCmd(cmd); err != nil {
+		return fmt.Errorf("chown secondary audit log dir: %w", err)
+	}
+
+	if err := os.MkdirAll(pluginsDir, 0740); err != nil {
 		return fmt.Errorf("make plugins dir: %w", err)
 	}
-	cmd := b.buildCmd(ctx,
-		"chown",
-		"openbao:openbao",
-		"/opt/openbao/plugins",
-	)
+	cmd = b.buildCmd(ctx, "chown", "openbao:openbao", pluginsDir)
 	if err := b.runCmd(cmd); err != nil {
 		return fmt.Errorf("chown plugins dir: %w", err)
 	}
@@ -480,6 +540,7 @@ func (b *EC2Bootstrapper) installAgent(ctx context.Context, instanceID string) e
 		"--system",
 		"--no-create-home",
 		"--shell", "/usr/sbin/nologin",
+		"--groups", "openbao",
 		"stackforger",
 	)
 	if err := b.runCmd(cmd); err != nil {
@@ -545,9 +606,10 @@ func (b *EC2Bootstrapper) installAgent(ctx context.Context, instanceID string) e
 		"api_endpoint":             b.params.APIEndpoint,
 		"api_mtls_client_cert_pem": b.params.APIMTLSClientCertPEM,
 		"api_mtls_client_key_pem":  b.params.APIMTLSClientKeyPEM,
+		"audit_logs_bucket_name":   b.params.OpenBaoAuditLogsBucketName,
 		"aws_region":               b.params.AWSRegion,
 		"ec2_instance_id":          instanceID,
-		"snapshots_bucket_name":    b.params.SnapshotsBucketName,
+		"snapshots_bucket_name":    b.params.OpenBaoSnapshotsBucketName,
 		"stackforger_cloud_region": b.params.AWSRegion,
 		"stack_id":                 b.params.StackID,
 		"state_bucket_name":        b.params.StateBucketName,

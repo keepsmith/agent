@@ -28,14 +28,15 @@ type Authenticator func(ctx context.Context, role string, mount string) (string,
 
 // Provider is an OpenBao provider.
 type Provider struct {
-	cfg            openbaotypes.Config
-	httpClient     openbaotypes.OpenBaoHTTPClient
-	apiClient      openbaotypes.APIClient
-	upgradeClient  openbaotypes.UpgradeClient
-	authenticator  openbaotypes.Authenticator
-	cloudProvider  types.CloudProvider
-	commandHandler types.CommandHandler
-	logger         *slog.Logger
+	cfg               openbaotypes.Config
+	httpClient        openbaotypes.OpenBaoHTTPClient
+	apiClient         openbaotypes.APIClient
+	upgradeClient     openbaotypes.UpgradeClient
+	auditLogsUploader openbaotypes.AuditLogsUploader
+	authenticator     openbaotypes.Authenticator
+	cloudProvider     types.CloudProvider
+	commandHandler    types.CommandHandler
+	logger            *slog.Logger
 }
 
 // NewProvider builds a new *Provider.
@@ -91,14 +92,15 @@ func NewProvider(
 	}
 
 	return &Provider{
-		cfg:            cfg,
-		httpClient:     httpClient,
-		apiClient:      apiClient,
-		upgradeClient:  openBaoCloudProvider.GetUpgradeClient(),
-		authenticator:  authenticator,
-		commandHandler: commandHandler,
-		cloudProvider:  cloudProvider,
-		logger:         logger,
+		cfg:               cfg,
+		httpClient:        httpClient,
+		apiClient:         apiClient,
+		upgradeClient:     openBaoCloudProvider.GetUpgradeClient(),
+		auditLogsUploader: openBaoCloudProvider.GetAuditLogsUploader(),
+		authenticator:     authenticator,
+		commandHandler:    commandHandler,
+		cloudProvider:     cloudProvider,
+		logger:            logger,
 	}, nil
 }
 
@@ -152,18 +154,23 @@ func (p *Provider) GetMetrics(ctx context.Context) (map[string]any, error) {
 // Run provides an interface for the agent to run the provider's run loop.
 // TODO: panic handling?
 func (p *Provider) Run(ctx context.Context) error {
-	const timeout = 10 * time.Second
-	ticker := time.NewTimer(timeout)
-	defer ticker.Stop()
+	const upgradeInterval = 10 * time.Second
+	const auditLogInterval = time.Hour
+
+	upgradeTicker := time.NewTimer(upgradeInterval)
+	defer upgradeTicker.Stop()
+
+	auditLogTicker := time.NewTimer(auditLogInterval)
+	defer auditLogTicker.Stop()
 
 	for {
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
-		case <-ticker.C:
-			ticker.Stop()
+		case <-upgradeTicker.C:
+			upgradeTicker.Stop()
 
-			// checUpgrade can block for arbitrarily long periods. This is fine for
+			// checkUpgrade can block for arbitrarily long periods. This is fine for
 			// now but must be made async before more dependencies are added to this
 			// for/select loop.
 			if err := p.checkUpgrade(ctx); err != nil {
@@ -173,7 +180,18 @@ func (p *Provider) Run(ctx context.Context) error {
 				}
 			}
 
-			ticker.Reset(timeout)
+			upgradeTicker.Reset(upgradeInterval)
+		case <-auditLogTicker.C:
+			auditLogTicker.Stop()
+
+			if err := p.auditLogsUploader.UploadRotatedLogs(ctx); err != nil {
+				p.logger.Error("Audit log upload failed", "err", err)
+				if errors.Is(err, context.Canceled) {
+					return err
+				}
+			}
+
+			auditLogTicker.Reset(auditLogInterval)
 		}
 	}
 }
