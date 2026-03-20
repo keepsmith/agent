@@ -46,11 +46,17 @@ func TestSTSAuthenticator(t *testing.T) {
 		}).
 		Return(&http.Response{
 			StatusCode: http.StatusOK,
-			Body:       io.NopCloser(strings.NewReader(`{"auth":{"client_token":"s3cr3t"}}`)),
-		}, nil)
+			Body:       io.NopCloser(strings.NewReader(`{"auth":{"client_token":"s3cr3t", "lease_duration": 65}}`)),
+		}, nil).
+		Once()
 
 	authenticator := aws.NewSTSAuthenticator(retrieveCredentials, addr, httpClient)
-	token, err := authenticator(t.Context(), "my-role", "auth-mount")
+	token, err := authenticator.Authenticate(t.Context(), "my-role", "auth-mount")
+	require.NoError(t, err)
+	assert.Equal(t, "s3cr3t", token)
+
+	// Second request is cached, requires no call to OpenBao
+	token, err = authenticator.Authenticate(t.Context(), "my-role", "auth-mount")
 	require.NoError(t, err)
 	assert.Equal(t, "s3cr3t", token)
 }

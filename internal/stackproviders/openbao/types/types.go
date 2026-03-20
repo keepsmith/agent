@@ -29,7 +29,9 @@ type Config struct {
 }
 
 // Authenticator authenticates using ambient cloud credentials.
-type Authenticator func(ctx context.Context, role string, mount string) (string, error)
+type Authenticator interface {
+	Authenticate(ctx context.Context, role string, mount string) (string, error)
+}
 
 // SnapshotMetadata holds metadata about the current snapshot state.
 type SnapshotMetadata struct {
