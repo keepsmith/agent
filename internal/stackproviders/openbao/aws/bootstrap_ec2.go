@@ -25,6 +25,7 @@ import (
 	agentv1 "github.com/stackforger/agent/internal/generated/grpc/agent/v1"
 	openbaov1 "github.com/stackforger/agent/internal/generated/grpc/openbao/v1"
 	sharedv1 "github.com/stackforger/agent/internal/generated/grpc/shared/v1"
+	"github.com/stackforger/agent/internal/stackproviders/openbao/release"
 	"github.com/stackforger/agent/internal/types"
 )
 
@@ -202,10 +203,11 @@ func (b *EC2Bootstrapper) Bootstrap(ctx context.Context) (err error) {
 
 func (b *EC2Bootstrapper) installOpenBao(ctx context.Context) error {
 	debURL := openBaoGithubBaseURL + b.params.OpenBaoGithubDebPath
-	debFilename := fmt.Sprintf("openbao_%s.deb", b.params.OpenBaoVersion)
+	sigURL := debURL + ".gpgsig"
 
 	b.logger.Info("Downloading OpenBao", "url", debURL)
 
+	debFilename := fmt.Sprintf("openbao_%s.deb", b.params.OpenBaoVersion)
 	cmd := b.buildCmd(ctx,
 		"curl",
 		"--retry", "24",
@@ -220,6 +222,10 @@ func (b *EC2Bootstrapper) installOpenBao(ctx context.Context) error {
 	)
 	if err := b.runCmd(cmd); err != nil {
 		return fmt.Errorf("fetch deb: %w", err)
+	}
+
+	if err := release.VerifyDeb(ctx, b.buildCmd, b.logger, workDir, debFilename, sigURL); err != nil {
+		return fmt.Errorf("verify deb: %w", err)
 	}
 
 	cmd = b.buildCmd(ctx, "apt-get", "-o", "DPkg::Lock::Timeout=300", "install", "-y", "./"+debFilename)

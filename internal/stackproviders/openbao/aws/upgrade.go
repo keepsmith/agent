@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/stackforger/agent/internal/stackproviders/openbao/httpclient"
+	"github.com/stackforger/agent/internal/stackproviders/openbao/release"
 	openbaotypes "github.com/stackforger/agent/internal/stackproviders/openbao/types"
 	"github.com/stackforger/agent/internal/types"
 )
@@ -142,6 +143,11 @@ func (c *UpgradeClient) upgradeOpenBao(ctx context.Context, params openbaotypes.
 	)
 	if err := c.runCmd(cmd); err != nil {
 		return fmt.Errorf("fetch deb: %w", err)
+	}
+
+	sigURL := openBaoGithubBaseURL + params.GitHubDownloadPath + ".gpgsig"
+	if err := release.VerifyDeb(ctx, c.commandFunc, logger, workDir, debFilename, sigURL); err != nil {
+		return fmt.Errorf("verify deb: %w", err)
 	}
 
 	// Remove the old bao installation, if it exists.
