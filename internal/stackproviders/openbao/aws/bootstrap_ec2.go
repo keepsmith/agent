@@ -25,7 +25,8 @@ import (
 	agentv1 "github.com/stackforger/agent/internal/generated/grpc/agent/v1"
 	openbaov1 "github.com/stackforger/agent/internal/generated/grpc/openbao/v1"
 	sharedv1 "github.com/stackforger/agent/internal/generated/grpc/shared/v1"
-	"github.com/stackforger/agent/internal/stackproviders/openbao/release"
+	"github.com/stackforger/agent/internal/signing"
+	openbaosigning "github.com/stackforger/agent/internal/stackproviders/openbao/signing"
 	"github.com/stackforger/agent/internal/types"
 )
 
@@ -149,7 +150,7 @@ func (b *EC2Bootstrapper) Bootstrap(ctx context.Context) (err error) {
 		return errors.New("bootstrap file exists")
 	}
 
-	if err = os.MkdirAll(workDir, 0740); err != nil {
+	if err = os.MkdirAll(workDir, 0700); err != nil {
 		return fmt.Errorf("make work dir: %w", err)
 	}
 
@@ -224,7 +225,7 @@ func (b *EC2Bootstrapper) installOpenBao(ctx context.Context) error {
 		return fmt.Errorf("fetch deb: %w", err)
 	}
 
-	if err := release.VerifyDeb(ctx, b.buildCmd, b.logger, workDir, debFilename, sigURL); err != nil {
+	if err := openbaosigning.VerifyDeb(ctx, b.buildCmd, b.logger, workDir, debFilename, sigURL); err != nil {
 		return fmt.Errorf("verify deb: %w", err)
 	}
 
@@ -582,6 +583,11 @@ func (b *EC2Bootstrapper) installAgent(ctx context.Context, instanceID string) e
 	)
 	if err := b.runCmd(cmd); err != nil {
 		return fmt.Errorf("download agent: %w", err)
+	}
+
+	sigURL := b.params.AgentURL + ".sig"
+	if err := signing.VerifyBinary(ctx, b.buildCmd, b.logger, workDir, "stackforger-agent", sigURL); err != nil {
+		return fmt.Errorf("verify agent: %w", err)
 	}
 
 	cmd = b.buildCmd(ctx,

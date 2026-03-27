@@ -14,7 +14,7 @@ import (
 	"time"
 
 	"github.com/stackforger/agent/internal/stackproviders/openbao/httpclient"
-	"github.com/stackforger/agent/internal/stackproviders/openbao/release"
+	openbaosigning "github.com/stackforger/agent/internal/stackproviders/openbao/signing"
 	openbaotypes "github.com/stackforger/agent/internal/stackproviders/openbao/types"
 	"github.com/stackforger/agent/internal/types"
 )
@@ -146,7 +146,7 @@ func (c *UpgradeClient) upgradeOpenBao(ctx context.Context, params openbaotypes.
 	}
 
 	sigURL := openBaoGithubBaseURL + params.GitHubDownloadPath + ".gpgsig"
-	if err := release.VerifyDeb(ctx, c.commandFunc, logger, workDir, debFilename, sigURL); err != nil {
+	if err := openbaosigning.VerifyDeb(ctx, c.commandFunc, logger, workDir, debFilename, sigURL); err != nil {
 		return fmt.Errorf("verify deb: %w", err)
 	}
 

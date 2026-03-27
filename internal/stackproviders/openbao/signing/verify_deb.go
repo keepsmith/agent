@@ -1,7 +1,7 @@
 //go:build openbao
 
-// Package release provides utilities for working with OpenBao release artifacts.
-package release
+// Package signing provides utilities for verifying OpenBao release artifacts.
+package signing
 
 import (
 	"context"
@@ -15,7 +15,7 @@ import (
 )
 
 //go:embed keys/openbao.asc
-var pubKey []byte
+var openbaoPubKey []byte
 
 // VerifyDeb downloads the GPG signature for a downloaded OpenBao .deb file and
 // verifies it against the embedded OpenBao public key. workDir is used as the GPG
@@ -23,7 +23,7 @@ var pubKey []byte
 // debFile is the local filename of the .deb relative to workDir.
 func VerifyDeb(ctx context.Context, commandFunc types.CommandFunc, logger *slog.Logger, workDir, debFile, sigURL string) error {
 	keyFile := filepath.Join(workDir, "openbao.asc")
-	if err := os.WriteFile(keyFile, pubKey, 0600); err != nil {
+	if err := os.WriteFile(keyFile, openbaoPubKey, 0600); err != nil {
 		return fmt.Errorf("write public key: %w", err)
 	}
 
