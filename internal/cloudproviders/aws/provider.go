@@ -61,9 +61,9 @@ func NewProvider(
 		return nil, errors.New("missing STACKFORGER_AWS_EC2_INSTANCE_ID")
 	}
 
-	stateBucketName := getEnv("STACKFORGER_AWS_STATE_BUCKET_NAME")
+	stateBucketName := getEnv("STACKFORGER_AGENT_STATE_BUCKET_NAME")
 	if stateBucketName == "" {
-		return nil, errors.New("missing STACKFORGER_AWS_STATE_BUCKET_NAME")
+		return nil, errors.New("missing STACKFORGER_AGENT_STATE_BUCKET_NAME")
 	}
 
 	return &Provider{

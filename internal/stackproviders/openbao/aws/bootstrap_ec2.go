@@ -94,6 +94,7 @@ type EC2BootstrapperParams struct {
 	APIMTLSClientCertPEM             string `env:"API_MTLS_CLIENT_CERT_PEM"`
 	APIMTLSClientKeyPEM              string `env:"API_MTLS_CLIENT_KEY_PEM"`
 	AWSRegion                        string `env:"AWS_REGION"`
+	AgentStateBucketName             string `env:"AGENT_STATE_BUCKET_NAME"`
 	AgentURL                         string `env:"AGENT_URL"`
 	Home                             string `env:"HOME"`
 	KMSSealKeyARN                    string `env:"KMS_SEAL_KEY_ARN"`
@@ -110,7 +111,6 @@ type EC2BootstrapperParams struct {
 	OpenBaoVersion                   string `env:"OPENBAO_VERSION"`
 	StackID                          string `env:"STACK_ID"`
 	StackIDShort                     string `env:"STACK_ID_SHORT"`
-	StateBucketName                  string `env:"STATE_BUCKET_NAME"`
 
 	// TailscaleInstall installs a Tailscale agent for development purposes only.
 	//
@@ -614,6 +614,7 @@ func (b *EC2Bootstrapper) installAgent(ctx context.Context, instanceID string) e
 	}
 
 	vars := map[string]string{
+		"agent_state_bucket_name":  b.params.AgentStateBucketName,
 		"api_ca_cert_pem":          b.params.APICACertPEM,
 		"api_endpoint":             b.params.APIEndpoint,
 		"api_mtls_client_cert_pem": b.params.APIMTLSClientCertPEM,
@@ -622,9 +623,8 @@ func (b *EC2Bootstrapper) installAgent(ctx context.Context, instanceID string) e
 		"aws_region":               b.params.AWSRegion,
 		"ec2_instance_id":          instanceID,
 		"snapshots_bucket_name":    b.params.OpenBaoSnapshotsBucketName,
-		"stackforger_cloud_region": b.params.AWSRegion,
 		"stack_id":                 b.params.StackID,
-		"state_bucket_name":        b.params.StateBucketName,
+		"stackforger_cloud_region": b.params.AWSRegion,
 	}
 	envFile := os.Expand(stackforgerAgentEnvFile, func(key string) string {
 		return vars[key]

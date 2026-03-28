@@ -45,9 +45,9 @@ func run(ctx context.Context) error {
 		return fmt.Errorf("load AWS config: %w", err)
 	}
 
-	stateBucketName := os.Getenv("STATE_BUCKET_NAME")
-	if stateBucketName == "" {
-		return errors.New("missing STATE_BUCKET_NAME")
+	agentStateBucketName := os.Getenv("AGENT_STATE_BUCKET_NAME")
+	if agentStateBucketName == "" {
+		return errors.New("missing AGENT_STATE_BUCKET_NAME")
 	}
 
 	apiConn, err := agent.NewAPIConn(agent.NewAPIConnParams{
@@ -63,7 +63,7 @@ func run(ctx context.Context) error {
 
 	bootstrapper := aws.NewEC2Bootstrapper(
 		params,
-		cloudprovidersaws.NewLeaser(stateBucketName, s3.NewFromConfig(awsCfg), logger),
+		cloudprovidersaws.NewLeaser(agentStateBucketName, s3.NewFromConfig(awsCfg), logger),
 		ec2.NewFromConfig(awsCfg),
 		secretsmanager.NewFromConfig(awsCfg),
 		agentv1.NewNodeServiceClient(apiConn),
