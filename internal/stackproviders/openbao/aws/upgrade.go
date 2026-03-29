@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"time"
 
+	"github.com/stackforger/agent/internal/curlargs"
 	"github.com/stackforger/agent/internal/stackproviders/openbao/httpclient"
 	openbaosigning "github.com/stackforger/agent/internal/stackproviders/openbao/signing"
 	openbaotypes "github.com/stackforger/agent/internal/stackproviders/openbao/types"
@@ -131,15 +132,10 @@ func (c *UpgradeClient) upgradeOpenBao(ctx context.Context, params openbaotypes.
 	debFilename := fmt.Sprintf("openbao_%s.deb", params.TargetVersion)
 	cmd := c.commandFunc(ctx,
 		"curl",
-		"--retry", "5",
-		"--retry-delay", "5",
-		"--retry-all-errors",
-		"--fail",
-		"--silent",
-		"--show-error",
-		"--location",
-		"--output", debFilename,
-		openBaoGithubBaseURL+params.GitHubDownloadPath,
+		curlargs.New(
+			openBaoGithubBaseURL+params.GitHubDownloadPath,
+			curlargs.WithOutput(debFilename),
+		)...,
 	)
 	if err := c.runCmd(cmd); err != nil {
 		return fmt.Errorf("fetch deb: %w", err)

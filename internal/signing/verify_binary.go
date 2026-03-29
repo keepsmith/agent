@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/stackforger/agent/internal/curlargs"
 	"github.com/stackforger/agent/internal/types"
 )
 
@@ -29,15 +30,7 @@ func VerifyBinary(ctx context.Context, commandFunc types.CommandFunc, logger *sl
 	sigFile := binaryFile + ".sig"
 	if out, err := commandFunc(ctx,
 		"curl",
-		"--retry", "5",
-		"--retry-delay", "5",
-		"--retry-all-errors",
-		"--fail",
-		"--silent",
-		"--show-error",
-		"--location",
-		"--output", sigFile,
-		sigURL,
+		curlargs.New(sigURL, curlargs.WithOutput(sigFile))...,
 	).CombinedOutput(); err != nil {
 		return fmt.Errorf("fetch signature: %w: %s", err, out)
 	}

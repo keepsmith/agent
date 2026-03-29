@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/stackforger/agent/internal/curlargs"
 	"github.com/stackforger/agent/internal/types"
 )
 
@@ -32,18 +33,16 @@ func VerifyDeb(ctx context.Context, commandFunc types.CommandFunc, logger *slog.
 	}
 
 	sigFile := debFile + ".gpgsig"
-	if out, err := commandFunc(ctx,
+
+	curlCmd := commandFunc(
+		ctx,
 		"curl",
-		"--retry", "5",
-		"--retry-delay", "5",
-		"--retry-all-errors",
-		"--fail",
-		"--silent",
-		"--show-error",
-		"--location",
-		"--output", sigFile,
-		sigURL,
-	).CombinedOutput(); err != nil {
+		curlargs.New(
+			sigURL,
+			curlargs.WithOutput(sigFile),
+		)...,
+	)
+	if out, err := curlCmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("fetch signature: %w: %s", err, out)
 	}
 

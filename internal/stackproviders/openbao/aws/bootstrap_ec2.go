@@ -22,6 +22,7 @@ import (
 	"github.com/carlmjohnson/requests"
 
 	"github.com/stackforger/agent/internal/buildinfo"
+	"github.com/stackforger/agent/internal/curlargs"
 	agentv1 "github.com/stackforger/agent/internal/generated/grpc/agent/v1"
 	openbaov1 "github.com/stackforger/agent/internal/generated/grpc/openbao/v1"
 	sharedv1 "github.com/stackforger/agent/internal/generated/grpc/shared/v1"
@@ -207,15 +208,11 @@ func (b *EC2Bootstrapper) installOpenBao(ctx context.Context) error {
 	debFilename := fmt.Sprintf("openbao_%s.deb", b.params.OpenBaoVersion)
 	cmd := b.buildCmd(ctx,
 		"curl",
-		"--retry", "24",
-		"--retry-delay", "5",
-		"--retry-all-errors",
-		"--fail",
-		"--silent",
-		"--show-error",
-		"--location",
-		"--output", debFilename,
-		debURL,
+		curlargs.New(
+			debURL,
+			curlargs.WithRetryCount(24),
+			curlargs.WithOutput(debFilename),
+		)...,
 	)
 	if err := b.runCmd(cmd); err != nil {
 		return fmt.Errorf("fetch deb: %w", err)
@@ -544,15 +541,11 @@ func (b *EC2Bootstrapper) installAgent(ctx context.Context, instanceID string) e
 
 	cmd = b.buildCmd(ctx,
 		"curl",
-		"--retry", "24",
-		"--retry-delay", "5",
-		"--retry-all-errors",
-		"--fail",
-		"--silent",
-		"--show-error",
-		"--location",
-		"--output", "stackforger-agent",
-		b.params.AgentURL,
+		curlargs.New(
+			b.params.AgentURL,
+			curlargs.WithRetryCount(24),
+			curlargs.WithOutput("stackforger-agent"),
+		)...,
 	)
 	if err := b.runCmd(cmd); err != nil {
 		return fmt.Errorf("download agent: %w", err)
