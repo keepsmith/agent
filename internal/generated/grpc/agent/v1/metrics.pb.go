@@ -94,8 +94,8 @@ type Metrics struct {
 	LoadAvg_1M           float64                `protobuf:"fixed64,5,opt,name=load_avg_1m,json=loadAvg1m,proto3" json:"load_avg_1m,omitempty"`
 	LoadAvg_5M           float64                `protobuf:"fixed64,6,opt,name=load_avg_5m,json=loadAvg5m,proto3" json:"load_avg_5m,omitempty"`
 	LoadAvg_15M          float64                `protobuf:"fixed64,7,opt,name=load_avg_15m,json=loadAvg15m,proto3" json:"load_avg_15m,omitempty"`
-	NetworkBytesSent     uint64                 `protobuf:"varint,8,opt,name=network_bytes_sent,json=networkBytesSent,proto3" json:"network_bytes_sent,omitempty"`
-	NetworkBytesReceived uint64                 `protobuf:"varint,9,opt,name=network_bytes_received,json=networkBytesReceived,proto3" json:"network_bytes_received,omitempty"`
+	NetworkTxBytesPerSec float64                `protobuf:"fixed64,8,opt,name=network_tx_bytes_per_sec,json=networkTxBytesPerSec,proto3" json:"network_tx_bytes_per_sec,omitempty"`
+	NetworkRxBytesPerSec float64                `protobuf:"fixed64,9,opt,name=network_rx_bytes_per_sec,json=networkRxBytesPerSec,proto3" json:"network_rx_bytes_per_sec,omitempty"`
 	CustomMetricsJson    string                 `protobuf:"bytes,10,opt,name=custom_metrics_json,json=customMetricsJson,proto3" json:"custom_metrics_json,omitempty"`
 	Timestamp            *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=timestamp,proto3" json:"timestamp,omitempty"`
 	unknownFields        protoimpl.UnknownFields
@@ -181,16 +181,16 @@ func (x *Metrics) GetLoadAvg_15M() float64 {
 	return 0
 }
 
-func (x *Metrics) GetNetworkBytesSent() uint64 {
+func (x *Metrics) GetNetworkTxBytesPerSec() float64 {
 	if x != nil {
-		return x.NetworkBytesSent
+		return x.NetworkTxBytesPerSec
 	}
 	return 0
 }
 
-func (x *Metrics) GetNetworkBytesReceived() uint64 {
+func (x *Metrics) GetNetworkRxBytesPerSec() float64 {
 	if x != nil {
-		return x.NetworkBytesReceived
+		return x.NetworkRxBytesPerSec
 	}
 	return 0
 }
@@ -313,7 +313,7 @@ const file_agent_v1_metrics_proto_rawDesc = "" +
 	"\tDiskUsage\x12\x12\n" +
 	"\x04path\x18\x01 \x01(\tR\x04path\x12\x14\n" +
 	"\x05total\x18\x02 \x01(\x04R\x05total\x12\x12\n" +
-	"\x04used\x18\x03 \x01(\x04R\x04used\"\xea\x03\n" +
+	"\x04used\x18\x03 \x01(\x04R\x04used\"\xf6\x03\n" +
 	"\aMetrics\x12\x1f\n" +
 	"\vcpu_percent\x18\x01 \x01(\x01R\n" +
 	"cpuPercent\x12*\n" +
@@ -324,9 +324,9 @@ const file_agent_v1_metrics_proto_rawDesc = "" +
 	"\vload_avg_1m\x18\x05 \x01(\x01R\tloadAvg1m\x12\x1e\n" +
 	"\vload_avg_5m\x18\x06 \x01(\x01R\tloadAvg5m\x12 \n" +
 	"\fload_avg_15m\x18\a \x01(\x01R\n" +
-	"loadAvg15m\x12,\n" +
-	"\x12network_bytes_sent\x18\b \x01(\x04R\x10networkBytesSent\x124\n" +
-	"\x16network_bytes_received\x18\t \x01(\x04R\x14networkBytesReceived\x12.\n" +
+	"loadAvg15m\x126\n" +
+	"\x18network_tx_bytes_per_sec\x18\b \x01(\x01R\x14networkTxBytesPerSec\x126\n" +
+	"\x18network_rx_bytes_per_sec\x18\t \x01(\x01R\x14networkRxBytesPerSec\x12.\n" +
 	"\x13custom_metrics_json\x18\n" +
 	" \x01(\tR\x11customMetricsJson\x128\n" +
 	"\ttimestamp\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\ttimestamp\"\xa4\x01\n" +

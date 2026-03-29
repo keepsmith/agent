@@ -36,17 +36,17 @@ type DiskUsage struct {
 
 // Metrics holds system metrics.
 type Metrics struct {
-	Timestamp        time.Time
-	CPUPercent       float64
-	MemoryUsedBytes  uint64
-	MemoryTotalBytes uint64
-	DiskUsage        []DiskUsage
-	LoadAverage1m    float64
-	LoadAverage5m    float64
-	LoadAverage15m   float64
-	NetworkBytesSent uint64
-	NetworkBytesRecv uint64
-	CustomMetrics    map[string]any
+	Timestamp            time.Time
+	CPUPercent           float64
+	MemoryUsedBytes      uint64
+	MemoryTotalBytes     uint64
+	DiskUsage            []DiskUsage
+	LoadAverage1m        float64
+	LoadAverage5m        float64
+	LoadAverage15m       float64
+	NetworkTxBytesPerSec float64
+	NetworkRxBytesPerSec float64
+	CustomMetrics        map[string]any
 }
 
 // MetricsPayload wraps all metrics data for transport.
@@ -62,10 +62,17 @@ type MetricsCollector interface {
 	CollectMetrics(ctx context.Context) (Metrics, error)
 }
 
+type netIOSnapshot struct {
+	bytesSent uint64
+	bytesRecv uint64
+	at        time.Time
+}
+
 // Collector collects metrics.
 type Collector struct {
 	cloudInfoProvider CloudInfoProvider
 	metricsGetter     MetricsGetter
+	prevNetIO         *netIOSnapshot
 }
 
 // MetricsGetter gets metrics, probably for some specific stack.
@@ -135,8 +142,16 @@ func (c *Collector) CollectMetrics(ctx context.Context) (Metrics, error) {
 
 	netIO, err := gopsnet.IOCounters(false)
 	if err == nil && len(netIO) > 0 {
-		m.NetworkBytesSent = netIO[0].BytesSent
-		m.NetworkBytesRecv = netIO[0].BytesRecv
+		now := time.Now()
+		cur := netIO[0]
+		if c.prevNetIO != nil {
+			elapsed := now.Sub(c.prevNetIO.at).Seconds()
+			if elapsed > 0 {
+				m.NetworkTxBytesPerSec = float64(cur.BytesSent-c.prevNetIO.bytesSent) / elapsed
+				m.NetworkRxBytesPerSec = float64(cur.BytesRecv-c.prevNetIO.bytesRecv) / elapsed
+			}
+		}
+		c.prevNetIO = &netIOSnapshot{bytesSent: cur.BytesSent, bytesRecv: cur.BytesRecv, at: now}
 	}
 
 	customMetrics, err := c.metricsGetter.GetMetrics(ctx)

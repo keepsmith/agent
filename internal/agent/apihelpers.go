@@ -71,8 +71,8 @@ func buildMetrics(inMetrics []Metrics) ([]*agentv1.Metrics, error) {
 			LoadAvg_1M:           m.LoadAverage1m,
 			LoadAvg_5M:           m.LoadAverage5m,
 			LoadAvg_15M:          m.LoadAverage15m,
-			NetworkBytesSent:     m.NetworkBytesSent,
-			NetworkBytesReceived: m.NetworkBytesRecv,
+			NetworkTxBytesPerSec: m.NetworkTxBytesPerSec,
+			NetworkRxBytesPerSec: m.NetworkRxBytesPerSec,
 			CustomMetricsJson:    string(customMetricsJSON),
 			Timestamp:            timestamppb.New(m.Timestamp),
 		})
