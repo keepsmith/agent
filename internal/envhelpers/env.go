@@ -18,12 +18,21 @@ import (
 //	}
 //
 // All fields with env tags are required. If any are missing, an error will be
-// returned.
+// returned. Embedded structs are traversed recursively.
 func Load(dst any) error {
-	v := reflect.ValueOf(dst).Elem()
+	return loadValue(reflect.ValueOf(dst).Elem())
+}
+
+func loadValue(v reflect.Value) error {
 	t := v.Type()
 	for i := 0; i < t.NumField(); i++ {
 		field := t.Field(i)
+		if field.Anonymous && field.Type.Kind() == reflect.Struct {
+			if err := loadValue(v.Field(i)); err != nil {
+				return err
+			}
+			continue
+		}
 		envTag := field.Tag.Get("env")
 		if envTag == "" {
 			continue

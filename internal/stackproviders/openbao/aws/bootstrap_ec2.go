@@ -112,11 +112,9 @@ type EC2BootstrapperParams struct {
 	StackID                          string `env:"STACK_ID"`
 	StackIDShort                     string `env:"STACK_ID_SHORT"`
 
-	// TailscaleInstall installs a Tailscale agent for development purposes only.
-	//
-	// TODO: extract to separate dev build.
-	TailscaleInstall bool   `env:"TAILSCALE_INSTALL" optional:"true"`
-	TailscaleAuthKey string `env:"TAILSCALE_AUTH_KEY" optional:"true"`
+	// developmentBuildParams holds parameters required only by development
+	// builds.
+	developmentBuildParams //nolint:unused
 }
 
 // NewEC2Bootstrapper returns a new EC2Bootstrapper.
@@ -168,10 +166,8 @@ func (b *EC2Bootstrapper) Bootstrap(ctx context.Context) (err error) {
 		return fmt.Errorf("install OpenBao: %w", err)
 	}
 
-	if b.params.TailscaleInstall {
-		if err = b.installTailscale(ctx); err != nil {
-			return fmt.Errorf("install Tailscale: %w", err)
-		}
+	if err = b.maybeInstallDevelopmentExtras(ctx); err != nil {
+		return fmt.Errorf("development extras: %w", err)
 	}
 
 	instanceID, privateIPv4, err := b.fetchEC2Metadata(ctx)
@@ -274,29 +270,6 @@ func (b *EC2Bootstrapper) installLogrotate(ctx context.Context) error {
 	}
 	if err := os.Symlink("/etc/cron.daily/logrotate", "/etc/cron.hourly/logrotate"); err != nil {
 		return fmt.Errorf("symlink hourly logrotate: %w", err)
-	}
-
-	return nil
-}
-
-func (b *EC2Bootstrapper) installTailscale(ctx context.Context) error {
-	cmd := b.buildCmd(ctx,
-		"sh",
-		"-c",
-		`curl --retry 24 --retry-delay 5 --retry-all-errors --fail --silent --show-error --location "https://tailscale.com/install.sh" | sh`,
-	)
-	if err := b.runCmd(cmd); err != nil {
-		return fmt.Errorf("install: %w", err)
-	}
-
-	cmd = b.buildCmd(ctx,
-		"tailscale",
-		"up",
-		"--auth-key",
-		b.params.TailscaleAuthKey,
-	)
-	if err := b.runCmd(cmd); err != nil {
-		return fmt.Errorf("tailscale up: %w", err)
 	}
 
 	return nil

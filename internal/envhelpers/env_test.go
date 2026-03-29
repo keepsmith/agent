@@ -15,6 +15,15 @@ type destination struct {
 	Bool   bool   `env:"my_bool"`
 }
 
+type embeddedFields struct {
+	Embedded string `env:"my_embedded"`
+}
+
+type destinationWithEmbedded struct {
+	String string `env:"my_string"`
+	embeddedFields
+}
+
 func TestLoad(t *testing.T) {
 	testCases := []struct {
 		name    string
@@ -85,4 +94,16 @@ func TestLoad(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestLoad_EmbeddedStruct(t *testing.T) {
+	t.Setenv("my_string", "foo")
+	t.Setenv("my_embedded", "bar")
+
+	var dest destinationWithEmbedded
+	require.NoError(t, env.Load(&dest))
+	assert.Equal(t, destinationWithEmbedded{
+		String:         "foo",
+		embeddedFields: embeddedFields{Embedded: "bar"},
+	}, dest)
 }
