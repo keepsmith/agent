@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"testing"
 	"time"
 
@@ -18,6 +19,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/stackforger/agent/internal/agent"
+	"github.com/stackforger/agent/internal/buildinfo"
 	agentv1 "github.com/stackforger/agent/internal/generated/grpc/agent/v1"
 	openbaov1 "github.com/stackforger/agent/internal/generated/grpc/openbao/v1"
 	sharedv1 "github.com/stackforger/agent/internal/generated/grpc/shared/v1"
@@ -113,7 +115,7 @@ func TestAgent(t *testing.T) {
 		ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
 		defer cancel()
 
-		a := agent.New(apiClient, cloudProvider, stackProvider, cfg, logger, agent.WithCollector(collector))
+		a := agent.New(apiClient, cloudProvider, stackProvider, exec.CommandContext, cfg, logger, agent.WithCollector(collector))
 		require.Equal(t, context.DeadlineExceeded, a.Run(ctx))
 	})
 
@@ -173,7 +175,7 @@ func TestAgent(t *testing.T) {
 			AgentVersion:            "test",
 		}
 
-		a := agent.New(apiClient, cloudProvider, stackProvider, cfg, logger, agent.WithCollector(collector))
+		a := agent.New(apiClient, cloudProvider, stackProvider, exec.CommandContext, cfg, logger, agent.WithCollector(collector))
 		_ = a.Run(ctx)
 
 		assert.Equal(t, 3, requestCount)
@@ -236,7 +238,7 @@ func TestAgent(t *testing.T) {
 
 		done := make(chan error, 1)
 		go func() {
-			a := agent.New(apiClient, cloudProvider, stackProvider, cfg, slog.New(slog.DiscardHandler), agent.WithCollector(collector))
+			a := agent.New(apiClient, cloudProvider, stackProvider, exec.CommandContext, cfg, slog.New(slog.DiscardHandler), agent.WithCollector(collector))
 			done <- a.Run(ctx)
 		}()
 
@@ -251,4 +253,59 @@ func TestAgent(t *testing.T) {
 			t.Fatal("agent did not shut down in time")
 		}
 	})
+}
+
+func TestAgentUpgrade(t *testing.T) {
+	cfg := agent.Config{
+		StackID:                 uuid.MustParse("7420da0d-5c58-440a-9f02-5d6e383eaea8"),
+		SendInterval:            time.Hour,
+		CheckStackReadyInterval: 10 * time.Millisecond,
+		PollCommandInterval:     10 * time.Millisecond,
+		AgentVersion:            "test",
+	}
+
+	const commandID = "9f991ca2-e1a4-4ecb-9011-b2a918ead52c"
+	t.Setenv("STACKFORGER_UPGRADE_COMPLETE_COMMAND_ID", commandID)
+
+	cloudProvider := mocks.NewCloudProvider(t)
+	cloudProvider.EXPECT().Name().Return("aws")
+	cloudProvider.EXPECT().GetInstanceID().Return("i-123")
+	cloudProvider.EXPECT().GetRegion().Return("eu-west-1")
+
+	stackProvider := mocks.NewStackProvider(t)
+	stackProvider.EXPECT().GetCommandHandler().Return(mocks.NewCommandHandler(t))
+	stackProvider.EXPECT().IsReady(mock.Anything).Return(true, nil).Maybe()
+	stackProvider.EXPECT().Run(mock.Anything).Return(nil)
+
+	collector := mocks.NewMetricsCollector(t)
+	collector.EXPECT().CollectNodeInfo(mock.Anything).Return(agent.NodeInfo{Hostname: "test-host"}, nil)
+	collector.EXPECT().CollectMetrics(mock.Anything).Return(agent.Metrics{}, nil).Maybe()
+
+	apiClient := mocks.NewAPIClient(t)
+	apiClient.EXPECT().RegisterNode(mock.Anything, mock.Anything).Return(&agentv1.RegisterNodeResponse{
+		NodeConfig: &agentv1.NodeConfig{
+			StackConfig: &agentv1.NodeConfig_Openbao{
+				Openbao: &openbaov1.Config{
+					SnapshotConfig: &openbaov1.SnapshotConfig{PeriodicIntervalSeconds: 3600},
+				},
+			},
+		},
+	}, nil)
+	apiClient.EXPECT().PostMetrics(mock.Anything, mock.Anything).Return(&agentv1.PostMetricsResponse{}, nil).Maybe()
+	apiClient.EXPECT().PollCommand(mock.Anything, mock.Anything).Return(&agentv1.PollCommandResponse{}, nil).Maybe()
+	apiClient.EXPECT().
+		CompleteCommand(mock.Anything, &agentv1.CompleteCommandRequest{
+			CommandId: commandID,
+			Labels:    map[string]string{"agent_version": buildinfo.String()},
+		}).
+		Return(&agentv1.CompleteCommandResponse{}, nil).
+		Once()
+
+	ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
+	defer cancel()
+
+	a := agent.New(apiClient, cloudProvider, stackProvider, exec.CommandContext, cfg, slog.New(slog.DiscardHandler), agent.WithCollector(collector))
+
+	// RegisterNode is called, startup was successful.
+	require.Equal(t, context.DeadlineExceeded, a.Run(ctx))
 }

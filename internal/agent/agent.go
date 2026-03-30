@@ -26,6 +26,7 @@ type Agent struct {
 	commandHandler types.CommandHandler
 	collector      MetricsCollector
 	apiClient      types.APIClient
+	commandFunc    types.CommandFunc
 	cfg            Config
 	logger         *slog.Logger
 
@@ -50,6 +51,7 @@ func New(
 	apiClient types.APIClient,
 	cloudProvider types.CloudProvider,
 	stackProvider types.StackProvider,
+	commandFunc types.CommandFunc,
 	cfg Config,
 	logger *slog.Logger,
 	opts ...Option,
@@ -60,6 +62,7 @@ func New(
 		commandHandler: stackProvider.GetCommandHandler(),
 		collector:      NewCollector(cloudProvider, stackProvider),
 		apiClient:      apiClient,
+		commandFunc:    commandFunc,
 		cfg:            cfg,
 		logger:         logger,
 	}
@@ -75,6 +78,8 @@ var ErrRetriable = errors.New("retriable")
 // Run runs the agent until the context terminates.
 func (a *Agent) Run(ctx context.Context) error {
 	a.logger.Info("Starting agent", "stack_id", a.cfg.StackID, "interval", a.cfg.SendInterval, "version", buildinfo.String())
+
+	completeUpgradeIfPending(ctx, a.apiClient, a.logger)
 
 	// Register the node with the collected node info.
 	// If this fails, it is intentionally a fatal error.
@@ -220,9 +225,18 @@ func (a *Agent) dispatchCommand(ctx context.Context, cmd *agentv1.Command) {
 		}
 	}()
 
-	switch cmd.GetPayload().(type) {
+	switch c := cmd.GetPayload().(type) {
 	case *agentv1.Command_Nop:
 		a.logger.Info("Received no-op command")
+	case *agentv1.Command_UpgradeAgent:
+		a.logger.Info("Received upgrade agent command")
+		// NOTE: if this call is successful, [syscall.Exec] replaces the current
+		// binary which means the defer functions, and especially CompleteCommand,
+		// will never be called. Instead, this will be handled in
+		// [completeUpgradeIfPending].
+		if err := upgradeAgent(ctx, c.UpgradeAgent.GetDownloadUrl(), cmd.GetId(), a.commandFunc, a.logger); err != nil {
+			a.logger.Info("Error upgrading agent", "err", err)
+		}
 	default:
 		var nodeCfg types.NodeConfig
 		a.mu.Lock()

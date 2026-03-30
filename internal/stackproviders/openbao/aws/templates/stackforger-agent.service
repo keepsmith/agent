@@ -7,10 +7,9 @@ Type=simple
 User=stackforger
 Group=stackforger
 EnvironmentFile=/etc/stackforger/agent.env
-ExecStart=/usr/local/bin/stackforger-agent
+ExecStart=/opt/stackforger/bin/stackforger-agent
 Restart=always
 RestartSec=5
 
 [Install]
 WantedBy=multi-user.target
-Alias=sf.service

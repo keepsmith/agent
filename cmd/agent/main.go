@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"os/exec"
 	"os/signal"
 	"syscall"
 	"time"
@@ -107,6 +108,7 @@ func run(ctx context.Context) error {
 		apiClient,
 		provider,
 		stackProvider,
+		exec.CommandContext,
 		cfg,
 		logger,
 	)

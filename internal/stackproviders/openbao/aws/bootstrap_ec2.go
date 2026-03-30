@@ -556,11 +556,22 @@ func (b *EC2Bootstrapper) installAgent(ctx context.Context, instanceID string) e
 		return fmt.Errorf("verify agent: %w", err)
 	}
 
+	const binDir = "/opt/stackforger/bin"
+	if err := os.MkdirAll(binDir, 0700); err != nil {
+		return fmt.Errorf("mkdir: %w", err)
+	}
+	cmd = b.buildCmd(ctx, "chown", "--recursive", "stackforger:stackforger", "/opt/stackforger")
+	if err := b.runCmd(cmd); err != nil {
+		return fmt.Errorf("chown: %w", err)
+	}
+
 	cmd = b.buildCmd(ctx,
 		"install",
 		"-m", "0755",
+		"-o", "stackforger",
+		"-g", "stackforger",
 		"stackforger-agent",
-		"/usr/local/bin/stackforger-agent",
+		binDir+"/stackforger-agent",
 	)
 	if err := b.runCmd(cmd); err != nil {
 		return fmt.Errorf("install agent binary: %w", err)
