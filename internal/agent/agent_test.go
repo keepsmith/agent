@@ -181,6 +181,106 @@ func TestAgent(t *testing.T) {
 		assert.Equal(t, 3, requestCount)
 	})
 
+	t.Run("handles a failing command, and sends the error", func(t *testing.T) {
+		collector := mocks.NewMetricsCollector(t)
+		collector.EXPECT().
+			CollectNodeInfo(mock.Anything).
+			Return(agent.NodeInfo{Hostname: "test-host"}, nil)
+		collector.EXPECT().
+			CollectMetrics(mock.Anything).
+			Return(agent.Metrics{CPUPercent: 50.0}, nil).
+			Once()
+
+		cmd := &agentv1.Command{
+			Id:        "e470c76f-9a7f-4fdc-97cd-77159d034e12",
+			CreatedAt: timestamppb.Now(),
+			Payload: &agentv1.Command_OpenbaoCreateSnapshot{
+				OpenbaoCreateSnapshot: &openbaov1.CreateSnapshotCommand{Scheduled: true},
+			},
+		}
+
+		apiClient := mocks.NewAPIClient(t)
+		apiClient.
+			EXPECT().
+			RegisterNode(mock.Anything, &agentv1.RegisterNodeRequest{
+				Node: &agentv1.Node{
+					Hostname: "test-host",
+					NodeIdentity: &sharedv1.NodeIdentity{
+						CloudProvider:   sharedv1.CloudProvider_CLOUD_PROVIDER_AWS,
+						CloudInstanceId: "i-123",
+					},
+					CloudRegion: "eu-west-1",
+				},
+			}).
+			Once().
+			Return(&agentv1.RegisterNodeResponse{
+				NodeConfig: &agentv1.NodeConfig{
+					StackConfig: &agentv1.NodeConfig_Openbao{
+						Openbao: &openbaov1.Config{
+							SnapshotConfig: &openbaov1.SnapshotConfig{
+								PeriodicIntervalSeconds: 3600,
+							},
+						},
+					},
+				},
+			}, nil)
+		apiClient.
+			EXPECT().
+			PostMetrics(mock.Anything, mock.Anything).
+			Once().
+			Return(&agentv1.PostMetricsResponse{}, nil)
+		apiClient.
+			EXPECT().
+			PollCommand(mock.Anything, &agentv1.PollCommandRequest{
+				NodeIdentity: &sharedv1.NodeIdentity{
+					CloudProvider:   sharedv1.CloudProvider_CLOUD_PROVIDER_AWS,
+					CloudInstanceId: "i-123",
+				},
+			}).
+			Return(&agentv1.PollCommandResponse{Command: cmd}, nil)
+		apiClient.
+			EXPECT().
+			CompleteCommand(
+				mock.Anything,
+				&agentv1.CompleteCommandRequest{
+					CommandId: "e470c76f-9a7f-4fdc-97cd-77159d034e12",
+					Labels:    map[string]string{"foo": "bar"},
+					Error:     new("command failed"),
+				},
+			).
+			Return(&agentv1.CompleteCommandResponse{}, nil)
+
+		commandHandler := mocks.NewCommandHandler(t)
+		commandHandler.
+			EXPECT().
+			Handle(mock.Anything, cmd, mock.Anything).
+			Return(map[string]string{"foo": "bar"}, errors.New("command failed"))
+
+		cloudProvider := mocks.NewCloudProvider(t)
+		cloudProvider.EXPECT().Name().Return("aws")
+		cloudProvider.EXPECT().GetInstanceID().Return("i-123")
+		cloudProvider.EXPECT().GetRegion().Return("eu-west-1")
+
+		stackProvider := mocks.NewStackProvider(t)
+		stackProvider.EXPECT().GetCommandHandler().Return(commandHandler)
+		stackProvider.EXPECT().IsReady(mock.Anything).Return(true, nil)
+		stackProvider.EXPECT().Run(mock.Anything).Return(nil)
+
+		cfg := agent.Config{
+			StackID:                 uuid.MustParse("7420da0d-5c58-440a-9f02-5d6e383eaea8"),
+			SendInterval:            time.Hour,
+			CheckStackReadyInterval: 10 * time.Millisecond,
+			PollCommandInterval:     20 * time.Millisecond,
+			AgentVersion:            "test",
+		}
+
+		ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
+		defer cancel()
+
+		a := agent.New(apiClient, cloudProvider, stackProvider, exec.CommandContext, cfg, logger, agent.WithCollector(collector))
+		require.Equal(t, context.DeadlineExceeded, a.Run(ctx))
+	})
+
 	t.Run("shuts down on context cancel", func(t *testing.T) {
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			w.WriteHeader(http.StatusOK)

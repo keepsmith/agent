@@ -184,26 +184,34 @@ func (a *Agent) pollCommand(ctx context.Context) error {
 		return nil
 	}
 
-	go a.dispatchCommand(ctx, resp.GetCommand())
+	go a.handleCommand(ctx, resp.GetCommand())
 
 	return nil
 }
 
 const dispatchCommandTimeout = 5 * time.Minute
 
-func (a *Agent) dispatchCommand(ctx context.Context, cmd *agentv1.Command) {
-	ctx, cancel := context.WithTimeout(ctx, dispatchCommandTimeout)
+func (a *Agent) handleCommand(ctx context.Context, cmd *agentv1.Command) {
+	cmdCtx, cancel := context.WithTimeout(ctx, dispatchCommandTimeout)
 	defer cancel()
 
 	done := make(chan struct{})
 	defer close(done)
 
+	// output of the command:
 	var labels map[string]string
+	var cmdErr error
 
 	defer func() {
+		var errPtr *string
+		if cmdErr != nil {
+			errPtr = new(cmdErr.Error())
+		}
+
 		if _, err := a.apiClient.CompleteCommand(context.WithoutCancel(ctx), &agentv1.CompleteCommandRequest{
 			CommandId: cmd.GetId(),
 			Labels:    labels,
+			Error:     errPtr,
 		}); err != nil {
 			a.logger.Error("Error marking command as completed", "err", err)
 		}
@@ -225,30 +233,36 @@ func (a *Agent) dispatchCommand(ctx context.Context, cmd *agentv1.Command) {
 		}
 	}()
 
+	labels, cmdErr = a.dispatchCommand(cmdCtx, cmd)
+}
+
+func (a *Agent) dispatchCommand(ctx context.Context, cmd *agentv1.Command) (labels map[string]string, err error) {
 	switch c := cmd.GetPayload().(type) {
 	case *agentv1.Command_Nop:
 		a.logger.Info("Received no-op command")
 	case *agentv1.Command_UpgradeAgent:
 		a.logger.Info("Received upgrade agent command")
-		// NOTE: if this call is successful, [syscall.Exec] replaces the current
+		// NOTE: if the upgrade is successful, [syscall.Exec] replaces the current
 		// binary which means the defer functions, and especially CompleteCommand,
 		// will never be called. Instead, this will be handled in
 		// [completeUpgradeIfPending].
 		if err := upgradeAgent(ctx, c.UpgradeAgent.GetDownloadUrl(), cmd.GetId(), a.commandFunc, a.logger); err != nil {
 			a.logger.Info("Error upgrading agent", "err", err)
+			return nil, err
 		}
 	default:
-		var nodeCfg types.NodeConfig
 		a.mu.Lock()
+		var nodeCfg types.NodeConfig
 		nodeCfg = a.nodeCfg
 		a.mu.Unlock()
 
-		var err error
-		labels, err = a.commandHandler.Handle(ctx, cmd, nodeCfg)
-		if err != nil {
+		if labels, err := a.commandHandler.Handle(ctx, cmd, nodeCfg); err != nil {
 			a.logger.Info("Failed to process command", "err", err)
+			return labels, err
 		}
 	}
+
+	return nil, nil
 }
 
 func (a *Agent) nextBackoff() time.Duration {

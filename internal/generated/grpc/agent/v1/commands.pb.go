@@ -432,6 +432,7 @@ type CompleteCommandRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	CommandId     string                 `protobuf:"bytes,1,opt,name=command_id,json=commandId,proto3" json:"command_id,omitempty"`
 	Labels        map[string]string      `protobuf:"bytes,2,rep,name=labels,proto3" json:"labels,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	Error         *string                `protobuf:"bytes,3,opt,name=error,proto3,oneof" json:"error,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -478,6 +479,13 @@ func (x *CompleteCommandRequest) GetLabels() map[string]string {
 		return x.Labels
 	}
 	return nil
+}
+
+func (x *CompleteCommandRequest) GetError() string {
+	if x != nil && x.Error != nil {
+		return *x.Error
+	}
+	return ""
 }
 
 type CompleteCommandResponse struct {
@@ -589,14 +597,16 @@ const file_agent_v1_commands_proto_rawDesc = "" +
 	"\x10HeartbeatRequest\x12\x1d\n" +
 	"\n" +
 	"command_id\x18\x01 \x01(\tR\tcommandId\"\x13\n" +
-	"\x11HeartbeatResponse\"\xb8\x01\n" +
+	"\x11HeartbeatResponse\"\xdd\x01\n" +
 	"\x16CompleteCommandRequest\x12\x1d\n" +
 	"\n" +
 	"command_id\x18\x01 \x01(\tR\tcommandId\x12D\n" +
-	"\x06labels\x18\x02 \x03(\v2,.agent.v1.CompleteCommandRequest.LabelsEntryR\x06labels\x1a9\n" +
+	"\x06labels\x18\x02 \x03(\v2,.agent.v1.CompleteCommandRequest.LabelsEntryR\x06labels\x12\x19\n" +
+	"\x05error\x18\x03 \x01(\tH\x00R\x05error\x88\x01\x01\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x19\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01B\b\n" +
+	"\x06_error\"\x19\n" +
 	"\x17CompleteCommandResponse\"8\n" +
 	"\x13UpgradeAgentCommand\x12!\n" +
 	"\fdownload_url\x18\x01 \x01(\tR\vdownloadUrl2\x80\x02\n" +
@@ -676,6 +686,7 @@ func file_agent_v1_commands_proto_init() {
 		(*Command_OpenbaoPrepareForShutdown)(nil),
 	}
 	file_agent_v1_commands_proto_msgTypes[4].OneofWrappers = []any{}
+	file_agent_v1_commands_proto_msgTypes[7].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
