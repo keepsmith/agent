@@ -33,8 +33,8 @@ func (b *EC2Bootstrapper) maybeInstallDevelopmentExtras(ctx context.Context) err
 	cmd = b.buildCmd(ctx,
 		"tailscale",
 		"up",
-		"--auth-key",
-		b.params.TailscaleAuthKey,
+		"--timeout", "5m",
+		"--auth-key", b.params.TailscaleAuthKey,
 	)
 	if err := b.runCmd(cmd); err != nil {
 		return fmt.Errorf("tailscale up: %w", err)
