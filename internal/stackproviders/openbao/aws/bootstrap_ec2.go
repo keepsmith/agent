@@ -421,6 +421,7 @@ func (b *EC2Bootstrapper) validateNode(ctx context.Context, instanceID string) e
 	// There is a race condition waiting for the TLS cert to become available in
 	// the control plane. Retry to workaround this.
 	return waitFor(
+		ctx,
 		func() error {
 			if _, err := b.apiClient.ValidateNode(ctx, &agentv1.ValidateNodeRequest{
 				NodeIdentity: &sharedv1.NodeIdentity{
@@ -643,8 +644,10 @@ type initOpenBaoResponse struct {
 
 func (b *EC2Bootstrapper) initCluster(ctx context.Context, instanceID string) error {
 	if err := waitForCommand(
-		b.baoCmd(ctx, "status", "-format", "json"),
+		ctx,
+		func() *exec.Cmd { return b.baoCmd(ctx, "status", "-format", "json") },
 		[]int{0, 2},
+		5*time.Second,
 		b.logger,
 	); err != nil {
 		return fmt.Errorf("wait for cluster: %w", err)
@@ -737,8 +740,10 @@ func (b *EC2Bootstrapper) initCluster(ctx context.Context, instanceID string) er
 
 	// Cluster must be unsealed before configuring authentication.
 	if err := waitForCommand(
-		b.baoCmd(ctx, "status", "-format", "json"),
+		ctx,
+		func() *exec.Cmd { return b.baoCmd(ctx, "status", "-format", "json") },
 		[]int{0},
+		5*time.Second,
 		b.logger,
 	); err != nil {
 		return fmt.Errorf("wait for command: %w", err)

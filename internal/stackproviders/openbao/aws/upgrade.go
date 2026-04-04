@@ -104,6 +104,7 @@ func (c *UpgradeClient) stopOpenBao(ctx context.Context, logger *slog.Logger) er
 		return nil
 	}
 	if err := waitFor(
+		ctx,
 		checkOpenBaoUnavailable,
 		5*time.Second,
 		12,
