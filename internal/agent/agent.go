@@ -142,9 +142,6 @@ func (a *Agent) Run(ctx context.Context) error {
 }
 
 func (a *Agent) registerNode(ctx context.Context) error {
-	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
-	defer cancel()
-
 	nodeInfo, err := a.collector.CollectNodeInfo(ctx)
 	if err != nil {
 		return fmt.Errorf("collect node info: %w", err)
@@ -288,9 +285,6 @@ func (a *Agent) increaseBackoff() {
 // sendMetrics attempts to send metrics, and updates internal state holding the
 // next retry interval if it fails for a retriable reason.
 func (a *Agent) sendMetrics(ctx context.Context) {
-	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
-	defer cancel()
-
 	metrics, err := a.collector.CollectMetrics(ctx)
 	if err != nil {
 		a.logger.Error("Failed to collect metrics", "error", err)
