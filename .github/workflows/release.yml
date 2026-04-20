@@ -1,0 +1,66 @@
+name: Release
+
+on:
+  push:
+    tags: ['v[0-9]*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      BUILD_TAGS: aws,openbao,production
+      S3_BUCKET: stackforger-downloads
+      AWS_DEFAULT_REGION: eu-central-1
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Checkout submodules
+        env:
+          SSH_KEY: ${{ secrets.PROTOBUF_SCHEMAS_DEPLOY_KEY }}
+        run: |
+          eval "$(ssh-agent -s)"
+          echo "$SSH_KEY" | ssh-add -
+          git submodule update --init --recursive
+
+      - name: Set up mise
+        uses: jdx/mise-action@v4
+        with:
+          install: true
+
+      - name: Import GPG signing key
+        env:
+          GPG_SIGNING_KEY: ${{ secrets.GPG_SIGNING_KEY }}
+        run: echo "$GPG_SIGNING_KEY" | gpg --batch --import
+
+      - name: Release
+        uses: goreleaser/goreleaser-action@v6
+        with:
+          version: "~> v2"
+          args: release --clean
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GPG_KEY_ID: ${{ secrets.GPG_SIGNING_KEY_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          GORELEASER_GITHUB_RELEASE: "true"
+          FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+      - name: Publish signatures
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        run: |
+          jq -r '.[] | select(.type == "Binary" and .extra.Format == "binary") | [.name, .path, .extra.Binary] | @tsv' dist/artifacts.json \
+            | while IFS=$'\t' read -r name path binary; do
+                s3dir="${binary#stackforger-}"
+                sig="${path%/*}/${binary}.sig"
+                aws s3 cp "$sig" "s3://${S3_BUCKET}/releases/${s3dir}/${name}.sig"
+              done
+

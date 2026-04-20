@@ -1,0 +1,78 @@
+version: 2
+
+project_name: stackforger-agent
+
+builds:
+  - id: agent
+    main: ./cmd/agent
+    binary: stackforger-agent
+    goos: [linux]
+    goarch: [amd64]
+    flags:
+      - -tags={{ .Env.BUILD_TAGS }}
+    ldflags:
+      - -X github.com/stackforger/agent/internal/buildinfo.GitSHA={{ .ShortCommit }}
+      - -X github.com/stackforger/agent/internal/buildinfo.Dirty=false
+
+  - id: bootstrap
+    main: ./cmd/openbao/aws-ec2/bootstrap
+    binary: stackforger-bootstrap
+    goos: [linux]
+    goarch: [amd64]
+    flags:
+      - -tags={{ .Env.BUILD_TAGS }}
+    ldflags:
+      - -X github.com/stackforger/agent/internal/buildinfo.GitSHA={{ .ShortCommit }}
+      - -X github.com/stackforger/agent/internal/buildinfo.Dirty=false
+
+archives:
+  - id: agent
+    ids: [agent]
+    formats: [binary]
+    name_template: "stackforger-agent-{{ .Os }}-{{ .Arch }}-{{ .Tag }}"
+
+  - id: bootstrap
+    ids: [bootstrap]
+    formats: [binary]
+    name_template: "stackforger-bootstrap-{{ .Os }}-{{ .Arch }}-{{ .Tag }}"
+
+signs:
+  - artifacts: all
+    args:
+      - --batch
+      - --yes
+      - --detach-sign
+      - --armor
+      - --local-user={{ .Env.GPG_KEY_ID }}
+      - --output=${signature}
+      - ${artifact}
+
+blobs:
+  - provider: s3
+    bucket: "{{ .Env.S3_BUCKET }}"
+    region: eu-central-1
+    ids: [agent]
+    directory: releases/agent
+
+  - provider: s3
+    bucket: "{{ .Env.S3_BUCKET }}"
+    region: eu-central-1
+    ids: [bootstrap]
+    directory: releases/bootstrap
+
+release:
+  disable: "{{ if ne .Env.GORELEASER_GITHUB_RELEASE \"true\" }}true{{ end }}"
+
+snapshot:
+  version_template: "{{ incpatch .Version }}-SNAPSHOT-{{ .ShortCommit }}"
+
+checksum:
+  disable: true
+
+changelog:
+  use: github
+  sort: asc
+  filters:
+    exclude:
+      - "^chore:"
+      - "^docs:"

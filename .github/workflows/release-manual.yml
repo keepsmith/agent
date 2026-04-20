@@ -1,0 +1,87 @@
+name: Release (manual)
+run-name: Release (${{ inputs.environment }}, manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        type: choice
+        options: [staging, development]
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    env:
+      AWS_DEFAULT_REGION: eu-central-1
+    steps:
+      - name: Check environment
+        run: |
+          if [ "${{ inputs.environment }}" = "production" ]; then
+            echo "Production releases must be triggered by pushing a git tag, not this workflow."
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Checkout submodules
+        env:
+          SSH_KEY: ${{ secrets.PROTOBUF_SCHEMAS_DEPLOY_KEY }}
+        run: |
+          eval "$(ssh-agent -s)"
+          echo "$SSH_KEY" | ssh-add -
+          git submodule update --init --recursive
+
+      - name: Set environment config
+        run: |
+          echo "S3_BUCKET=stackforger-downloads-${{ inputs.environment }}" >> "$GITHUB_ENV"
+          echo "BUILD_TAGS=aws,openbao,${{ inputs.environment }}" >> "$GITHUB_ENV"
+
+      - name: Set up mise
+        uses: jdx/mise-action@v4
+        with:
+          install: true
+
+      - name: Import GPG signing key
+        env:
+          GPG_SIGNING_KEY: ${{ secrets.GPG_SIGNING_KEY }}
+        run: echo "$GPG_SIGNING_KEY" | gpg --batch --import
+
+      - name: Release
+        uses: goreleaser/goreleaser-action@v6
+        with:
+          version: "~> v2"
+          args: release --skip=validate --clean
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GPG_KEY_ID: ${{ secrets.GPG_SIGNING_KEY_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          GORELEASER_CURRENT_TAG: "v0.0.0-${{ inputs.environment }}-${{ github.sha }}"
+          GORELEASER_GITHUB_RELEASE: "false"
+          FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+      - name: Publish signatures and latest
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        run: |
+          TAG=$(jq -r .tag dist/metadata.json)
+          jq -r '.[] | select(.type == "Binary" and .extra.Format == "binary") | [.name, .path, .extra.Binary] | @tsv' dist/artifacts.json \
+            | while IFS=$'\t' read -r name path binary; do
+                s3dir="${binary#stackforger-}"
+                sig="${path%/*}/${binary}.sig"
+                latest="${name/${TAG}/latest}"
+                aws s3 cp "$sig" "s3://${S3_BUCKET}/releases/${s3dir}/${name}.sig"
+                aws s3 cp "s3://${S3_BUCKET}/releases/${s3dir}/${name}" "s3://${S3_BUCKET}/releases/${s3dir}/${latest}"
+                aws s3 cp "s3://${S3_BUCKET}/releases/${s3dir}/${name}.sig" "s3://${S3_BUCKET}/releases/${s3dir}/${latest}.sig"
+              done
+
