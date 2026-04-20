@@ -17,7 +17,7 @@ jobs:
       AWS_DEFAULT_REGION: eu-central-1
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
         with:
           fetch-depth: 0
 
@@ -30,7 +30,7 @@ jobs:
           git submodule update --init --recursive
 
       - name: Set up mise
-        uses: jdx/mise-action@v4
+        uses: jdx/mise-action@1648a7812b9aeae629881980618f079932869151 # v4
         with:
           install: true
 
@@ -40,7 +40,7 @@ jobs:
         run: echo "$GPG_SIGNING_KEY" | gpg --batch --import
 
       - name: Release
-        uses: goreleaser/goreleaser-action@v6
+        uses: goreleaser/goreleaser-action@e435ccd777264be153ace6237001ef4d979d3a7a # v6
         with:
           version: "~> v2"
           args: release --clean
