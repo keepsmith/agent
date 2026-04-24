@@ -5,6 +5,7 @@ package aws
 import (
 	"context"
 	"fmt"
+	"strings"
 )
 
 // developmentBuildParams holds parameters only present in development builds.
@@ -41,4 +42,22 @@ func (b *EC2Bootstrapper) maybeInstallDevelopmentExtras(ctx context.Context) err
 	}
 
 	return nil
+}
+
+func (b *EC2Bootstrapper) extraOpenBaoServerAltDNSNames(ctx context.Context) ([]string, error) {
+	if !b.params.TailscaleInstall {
+		return nil, nil
+	}
+
+	cmd := b.buildCmd(ctx,
+		"sh",
+		"-c",
+		`tailscale status --self | head -n1 | awk '{print $2}'`,
+	)
+	output, err := cmd.CombinedOutput()
+	if err != nil {
+		return nil, fmt.Errorf("tailscale status: %w", err)
+	}
+
+	return []string{strings.TrimSpace(string(output))}, nil
 }

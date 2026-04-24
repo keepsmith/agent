@@ -13,6 +13,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -328,7 +329,26 @@ func (b *EC2Bootstrapper) generateOpenBaoCerts(ctx context.Context, privateIPv4 
 		return fmt.Errorf("generate server.key: %w", err)
 	}
 
-	if err := os.WriteFile(filepath.Join(workDir, "openssl.cnf"), fmt.Appendf(nil, openSSLConfig, privateIPv4), 0600); err != nil {
+	// Generate alternate names section, usually just the private and local ipv4
+	// of the EC2 instance.
+	defaultAltNames := []string{privateIPv4, "127.0.0.1"}
+	extraAltNames, err := b.extraOpenBaoServerAltDNSNames(ctx)
+	if err != nil {
+		b.logger.Error("Error fetching extra alternate names", "err", err)
+	}
+	var altNamesSection strings.Builder
+	for i, altName := range defaultAltNames {
+		fmt.Fprintf(&altNamesSection, "IP.%d = %s\n", i+1, altName)
+	}
+	for i, altName := range extraAltNames {
+		fmt.Fprintf(&altNamesSection, "DNS.%d = %s\n", i+len(defaultAltNames), altName)
+	}
+
+	if err := os.WriteFile(
+		filepath.Join(workDir, "openssl.cnf"),
+		fmt.Appendf(nil, openSSLConfig, altNamesSection.String()),
+		0600,
+	); err != nil {
 		return fmt.Errorf("write openssl.cnf: %w", err)
 	}
 
