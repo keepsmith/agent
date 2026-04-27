@@ -11,6 +11,7 @@ builds:
     flags:
       - -tags={{ .Env.BUILD_TAGS }}
     ldflags:
+      - -X github.com/stackforger/agent/internal/buildinfo.Version={{ .Version }}
       - -X github.com/stackforger/agent/internal/buildinfo.GitSHA={{ .ShortCommit }}
       - -X github.com/stackforger/agent/internal/buildinfo.Dirty=false
 
@@ -22,6 +23,7 @@ builds:
     flags:
       - -tags={{ .Env.BUILD_TAGS }}
     ldflags:
+      - -X github.com/stackforger/agent/internal/buildinfo.Version={{ .Version }}
       - -X github.com/stackforger/agent/internal/buildinfo.GitSHA={{ .ShortCommit }}
       - -X github.com/stackforger/agent/internal/buildinfo.Dirty=false
 
