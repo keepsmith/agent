@@ -1,6 +1,5 @@
 [tools]
 golangci-lint = '2.9.0'
-goreleaser = 'latest'
 mockery = '3'
 buf = 'latest'
 shellcheck = 'latest'
@@ -58,8 +57,8 @@ depends_post = ["fmt"]
 
 [tasks.release_development]
 description = "Trigger the development release workflow on GitHub Actions"
-run = "gh workflow run release-manual.yml --field environment=development --ref \"$(git rev-parse --abbrev-ref HEAD)\" && gh run list --workflow=release-manual.yml --limit=1"
+run = "gh workflow run release-manual.yml --field environment=development --field sha=\"$(git rev-parse HEAD)\" && gh run list --workflow=release-manual.yml --limit=1"
 
 [tasks.release_staging]
 description = "Trigger the staging release workflow on GitHub Actions"
-run = "gh workflow run release-manual.yml --field environment=staging --ref \"$(git rev-parse --abbrev-ref HEAD)\" && gh run list --workflow=release-manual.yml --limit=1"
+run = "gh workflow run release-manual.yml --field environment=staging --field sha=\"$(git rev-parse HEAD)\" && gh run list --workflow=release-manual.yml --limit=1"

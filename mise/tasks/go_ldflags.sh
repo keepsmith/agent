@@ -9,4 +9,4 @@ PKG="github.com/stackforger/agent/internal/buildinfo"
 GIT_SHA=$(git rev-parse --short HEAD)
 GIT_DIRTY=$(test -n "$(git status --porcelain)" && echo "true" || echo "false")
 
-echo "-X ${PKG}.GitSHA=${GIT_SHA} -X ${PKG}.Dirty=${GIT_DIRTY}"
+echo "-X ${PKG}.Version=0.0.0-dev-${GIT_SHA} -X ${PKG}.GitSHA=${GIT_SHA} -X ${PKG}.Dirty=${GIT_DIRTY}"

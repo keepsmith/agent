@@ -1,5 +1,5 @@
 name: Release (manual)
-run-name: Release (${{ inputs.environment }}, manual)
+run-name: Release (${{ inputs.environment }}, ${{ inputs.sha }}, manual)
 
 on:
   workflow_dispatch:
@@ -8,6 +8,9 @@ on:
         description: Target environment
         type: choice
         options: [staging, development]
+        required: true
+      sha:
+        description: "Git SHA to build (must be pushed)."
         required: true
 
 permissions:
@@ -30,7 +33,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
         with:
+          ref: ${{ inputs.sha }}
           fetch-depth: 0
+
+      - name: Capture release SHA
+        run: echo "RELEASE_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
 
       - name: Checkout submodules
         env:
@@ -65,7 +72,7 @@ jobs:
           GPG_KEY_ID: ${{ secrets.GPG_SIGNING_KEY_ID }}
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          GORELEASER_CURRENT_TAG: "v0.0.0-${{ inputs.environment }}-${{ github.sha }}"
+          GORELEASER_CURRENT_TAG: "v0.0.0-${{ inputs.environment }}-${{ env.RELEASE_SHA }}"
           GORELEASER_GITHUB_RELEASE: "false"
           FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
 
