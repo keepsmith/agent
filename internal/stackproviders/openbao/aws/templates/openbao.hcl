@@ -11,7 +11,7 @@ storage "raft" {
   node_id = "${EC2_INSTANCE_ID}"
   path = "/opt/openbao/data"
   retry_join {
-    auto_join           = "provider=aws region=${AWS_REGION} addr_type=private_v4 tag_key=stackforger:openbao-role tag_value=node"
+    auto_join           = "provider=aws region=${AWS_REGION} addr_type=private_v4 tag_key=stackforger:openbao-autojoin tag_value=${STACK_ID_SHORT}"
     leader_ca_cert_file = "/opt/openbao/tls/ca.crt"
   }
 }

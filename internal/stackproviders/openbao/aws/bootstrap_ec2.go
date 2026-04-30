@@ -504,6 +504,7 @@ func (b *EC2Bootstrapper) startOpenBao(ctx context.Context, instanceID string, p
 		"EC2_PRIVATE_IP":   privateIPv4,
 		"KMS_SEAL_KEY_ARN": b.params.KMSSealKeyARN,
 		"OPENBAO_DNS_NAME": b.params.OpenBaoDNSName,
+		"STACK_ID_SHORT":   b.params.StackIDShort,
 	}
 	cfgFile := os.Expand(openBaoConfig, func(key string) string {
 		return vars[key]
