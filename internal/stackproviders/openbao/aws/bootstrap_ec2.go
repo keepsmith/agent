@@ -106,6 +106,7 @@ type EC2BootstrapperParams struct {
 	OpenBaoDNSName                   string `env:"OPENBAO_DNS_NAME"`
 	OpenBaoGithubDebPath             string `env:"OPENBAO_GITHUB_DEB_PATH"`
 	OpenBaoInstanceRoleARN           string `env:"OPENBAO_INSTANCE_ROLE_ARN"`
+	OpenBaoLogLevel                  string `env:"OPENBAO_LOG_LEVEL"`
 	OpenBaoRecoveryShares            string `env:"OPENBAO_RECOVERY_SHARES"`
 	OpenBaoRecoveryThreshold         string `env:"OPENBAO_RECOVERY_THRESHOLD"`
 	OpenBaoRootCredentialsSecretName string `env:"OPENBAO_ROOT_CREDENTIALS_SECRET_NAME"`
@@ -499,12 +500,13 @@ func (b *EC2Bootstrapper) startOpenBao(ctx context.Context, instanceID string, p
 	}
 
 	vars := map[string]string{
-		"AWS_REGION":       b.params.AWSRegion,
-		"EC2_INSTANCE_ID":  instanceID,
-		"EC2_PRIVATE_IP":   privateIPv4,
-		"KMS_SEAL_KEY_ARN": b.params.KMSSealKeyARN,
-		"OPENBAO_DNS_NAME": b.params.OpenBaoDNSName,
-		"STACK_ID_SHORT":   b.params.StackIDShort,
+		"AWS_REGION":        b.params.AWSRegion,
+		"EC2_INSTANCE_ID":   instanceID,
+		"EC2_PRIVATE_IP":    privateIPv4,
+		"KMS_SEAL_KEY_ARN":  b.params.KMSSealKeyARN,
+		"OPENBAO_DNS_NAME":  b.params.OpenBaoDNSName,
+		"OPENBAO_LOG_LEVEL": b.params.OpenBaoLogLevel,
+		"STACK_ID_SHORT":    b.params.StackIDShort,
 	}
 	cfgFile := os.Expand(openBaoConfig, func(key string) string {
 		return vars[key]

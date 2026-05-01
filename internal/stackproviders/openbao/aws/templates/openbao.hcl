@@ -2,7 +2,7 @@ api_addr = "https://${OPENBAO_DNS_NAME}:8200"
 cluster_addr = "https://${EC2_PRIVATE_IP}:8201"
 
 ui = true
-log_level = "debug"
+log_level = "${OPENBAO_LOG_LEVEL}"
 plugin_directory = "/opt/openbao/plugins"
 plugin_auto_download = true
 plugin_auto_register = true
