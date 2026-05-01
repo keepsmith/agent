@@ -173,12 +173,12 @@ func (b *EC2Bootstrapper) Bootstrap(ctx context.Context) (err error) {
 		return fmt.Errorf("development extras: %w", err)
 	}
 
-	instanceID, privateIPv4, err := b.fetchEC2Metadata(ctx)
+	instanceID, privateIPv4, privateDNS, err := b.fetchEC2Metadata(ctx)
 	if err != nil {
 		return fmt.Errorf("fetch EC2 metadata: %w", err)
 	}
 
-	if err := b.generateOpenBaoCerts(ctx, privateIPv4); err != nil {
+	if err := b.generateOpenBaoCerts(ctx, privateIPv4, privateDNS); err != nil {
 		return fmt.Errorf("generate certs: %w", err)
 	}
 
@@ -186,7 +186,7 @@ func (b *EC2Bootstrapper) Bootstrap(ctx context.Context) (err error) {
 		return fmt.Errorf("validate node: %w", err)
 	}
 
-	if err := b.startOpenBao(ctx, instanceID, privateIPv4); err != nil {
+	if err := b.startOpenBao(ctx, instanceID, privateDNS); err != nil {
 		return fmt.Errorf("start OpenBao: %w", err)
 	}
 
@@ -274,7 +274,7 @@ func (b *EC2Bootstrapper) installLogrotate(ctx context.Context) error {
 	return nil
 }
 
-func (b *EC2Bootstrapper) fetchEC2Metadata(ctx context.Context) (string, string, error) {
+func (b *EC2Bootstrapper) fetchEC2Metadata(ctx context.Context) (string, string, string, error) {
 	var metadataToken string
 
 	if err := requests.
@@ -283,7 +283,7 @@ func (b *EC2Bootstrapper) fetchEC2Metadata(ctx context.Context) (string, string,
 		Method("PUT").
 		ToString(&metadataToken).
 		Fetch(ctx); err != nil {
-		return "", "", fmt.Errorf("get token: %w", err)
+		return "", "", "", fmt.Errorf("get token: %w", err)
 	}
 
 	var instanceID string
@@ -292,9 +292,9 @@ func (b *EC2Bootstrapper) fetchEC2Metadata(ctx context.Context) (string, string,
 		Header("X-aws-ec2-metadata-token", metadataToken).
 		ToString(&instanceID).
 		Fetch(ctx); err != nil {
-		return "", "", fmt.Errorf("get instance ID: %w", err)
+		return "", "", "", fmt.Errorf("get instance ID: %w", err)
 	} else if instanceID == "" {
-		return "", "", errors.New("empty instance ID")
+		return "", "", "", errors.New("empty instance ID")
 	}
 
 	var privateIPv4 string
@@ -303,15 +303,26 @@ func (b *EC2Bootstrapper) fetchEC2Metadata(ctx context.Context) (string, string,
 		Header("X-aws-ec2-metadata-token", metadataToken).
 		ToString(&privateIPv4).
 		Fetch(ctx); err != nil {
-		return "", "", fmt.Errorf("get instance ID: %w", err)
+		return "", "", "", fmt.Errorf("get instance ID: %w", err)
 	} else if privateIPv4 == "" {
-		return "", "", errors.New("empty private IPv4")
+		return "", "", "", errors.New("empty private IPv4")
 	}
 
-	return instanceID, privateIPv4, nil
+	var privateDNS string
+	if err := requests.
+		URL("http://169.254.169.254/latest/meta-data/local-hostname").
+		Header("X-aws-ec2-metadata-token", metadataToken).
+		ToString(&privateDNS).
+		Fetch(ctx); err != nil {
+		return "", "", "", fmt.Errorf("get instance ID: %w", err)
+	} else if privateDNS == "" {
+		return "", "", "", errors.New("empty private DNS")
+	}
+
+	return instanceID, privateIPv4, privateDNS, nil
 }
 
-func (b *EC2Bootstrapper) generateOpenBaoCerts(ctx context.Context, privateIPv4 string) error {
+func (b *EC2Bootstrapper) generateOpenBaoCerts(ctx context.Context, privateIPv4, privateDNS string) error {
 	if err := os.WriteFile(filepath.Join(workDir, "ca.crt"), []byte(b.params.OpenBaoCACertPEM), 0600); err != nil {
 		return fmt.Errorf("write ca.crt: %w", err)
 	}
@@ -331,18 +342,21 @@ func (b *EC2Bootstrapper) generateOpenBaoCerts(ctx context.Context, privateIPv4 
 	}
 
 	// Generate alternate names section, usually just the private and local ipv4
-	// of the EC2 instance.
-	defaultAltNames := []string{privateIPv4, "127.0.0.1"}
-	extraAltNames, err := b.extraOpenBaoServerAltDNSNames(ctx)
+	// and local hostname of the instance.
+	ips := []string{privateIPv4, "127.0.0.1"}
+	hosts := []string{privateDNS}
+	extraHosts, err := b.extraOpenBaoServerAltDNSNames(ctx)
 	if err != nil {
 		b.logger.Error("Error fetching extra alternate names", "err", err)
 	}
+	hosts = append(hosts, extraHosts...)
+
 	var altNamesSection strings.Builder
-	for i, altName := range defaultAltNames {
-		fmt.Fprintf(&altNamesSection, "IP.%d = %s\n", i+1, altName)
+	for i, ip := range ips {
+		fmt.Fprintf(&altNamesSection, "IP.%d = %s\n", i+1, ip)
 	}
-	for i, altName := range extraAltNames {
-		fmt.Fprintf(&altNamesSection, "DNS.%d = %s\n", i+len(defaultAltNames), altName)
+	for i, host := range hosts {
+		fmt.Fprintf(&altNamesSection, "DNS.%d = %s\n", i+len(ips), host)
 	}
 
 	if err := os.WriteFile(
@@ -473,7 +487,7 @@ const (
 	pluginsDir            = "/opt/openbao/plugins"
 )
 
-func (b *EC2Bootstrapper) startOpenBao(ctx context.Context, instanceID string, privateIPv4 string) error {
+func (b *EC2Bootstrapper) startOpenBao(ctx context.Context, instanceID string, privateDNS string) error {
 	cmd := b.buildCmd(ctx, "chown", "openbao:openbao", primaryAuditLogsDir)
 	if err := b.runCmd(cmd); err != nil {
 		return fmt.Errorf("chown primary audit log dir: %w", err)
@@ -502,7 +516,7 @@ func (b *EC2Bootstrapper) startOpenBao(ctx context.Context, instanceID string, p
 	vars := map[string]string{
 		"AWS_REGION":        b.params.AWSRegion,
 		"EC2_INSTANCE_ID":   instanceID,
-		"EC2_PRIVATE_IP":    privateIPv4,
+		"EC2_PRIVATE_DNS":   privateDNS,
 		"KMS_SEAL_KEY_ARN":  b.params.KMSSealKeyARN,
 		"OPENBAO_DNS_NAME":  b.params.OpenBaoDNSName,
 		"OPENBAO_LOG_LEVEL": b.params.OpenBaoLogLevel,

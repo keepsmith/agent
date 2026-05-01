@@ -1,5 +1,5 @@
 api_addr = "https://${OPENBAO_DNS_NAME}:8200"
-cluster_addr = "https://${EC2_PRIVATE_IP}:8201"
+cluster_addr = "https://${EC2_PRIVATE_DNS}:8201"
 
 ui = true
 log_level = "${OPENBAO_LOG_LEVEL}"
