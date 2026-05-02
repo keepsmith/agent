@@ -57,8 +57,8 @@ depends_post = ["fmt"]
 
 [tasks.release_development]
 description = "Trigger the development release workflow on GitHub Actions"
-run = "gh workflow run release-manual.yml --field environment=development --field sha=\"$(git rev-parse HEAD)\" && gh run list --workflow=release-manual.yml --limit=1"
+run = "gh workflow run release-manual.yml --field environment=development --field sha=\"$(git rev-parse --short=8 HEAD)\" && gh run list --workflow=release-manual.yml --limit=1"
 
 [tasks.release_staging]
 description = "Trigger the staging release workflow on GitHub Actions"
-run = "gh workflow run release-manual.yml --field environment=staging --field sha=\"$(git rev-parse HEAD)\" && gh run list --workflow=release-manual.yml --limit=1"
+run = "gh workflow run release-manual.yml --field environment=staging --field sha=\"$(git rev-parse --short=8 HEAD)\" && gh run list --workflow=release-manual.yml --limit=1"

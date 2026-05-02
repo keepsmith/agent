@@ -10,7 +10,7 @@ on:
         options: [staging, development]
         required: true
       sha:
-        description: "Git SHA to build (must be pushed)."
+        description: "Git SHA to build, min 8 hex chars (must be pushed)."
         required: true
 
 permissions:
@@ -33,11 +33,15 @@ jobs:
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
         with:
-          ref: ${{ inputs.sha }}
           fetch-depth: 0
 
-      - name: Capture release SHA
-        run: echo "RELEASE_SHA=$(git rev-parse --short=8 HEAD)" >> "$GITHUB_ENV"
+      - name: Resolve SHA
+        run: git checkout "${{ inputs.sha }}"
+
+      - name: Set version info
+        run: |
+          echo "RELEASE_SHA=$(git rev-parse --short=8 HEAD)" >> "$GITHUB_ENV"
+          echo "VERSION_BASE=0.0.0-${{ inputs.environment }}" >> "$GITHUB_ENV"
 
       - name: Checkout submodules
         env:
