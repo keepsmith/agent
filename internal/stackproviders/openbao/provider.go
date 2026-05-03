@@ -31,7 +31,6 @@ type Provider struct {
 	cfg               openbaotypes.Config
 	httpClient        openbaotypes.OpenBaoHTTPClient
 	apiClient         openbaotypes.APIClient
-	upgradeClient     openbaotypes.UpgradeClient
 	auditLogsUploader openbaotypes.AuditLogsUploader
 	authenticator     openbaotypes.Authenticator
 	cloudProvider     types.CloudProvider
@@ -79,8 +78,10 @@ func NewProvider(
 	authenticator := openBaoCloudProvider.GetAuthenticator(httpClient, cfg)
 	commandHandler, err := NewCommandHandler(
 		stackID,
+		cloudProvider,
 		authenticator,
 		openBaoCloudProvider.GetSnapshotClient(),
+		openBaoCloudProvider.GetUpgradeClient(),
 		apiClient,
 		httpClient,
 		exec.CommandContext,
@@ -95,7 +96,6 @@ func NewProvider(
 		cfg:               cfg,
 		httpClient:        httpClient,
 		apiClient:         apiClient,
-		upgradeClient:     openBaoCloudProvider.GetUpgradeClient(),
 		auditLogsUploader: openBaoCloudProvider.GetAuditLogsUploader(),
 		authenticator:     authenticator,
 		commandHandler:    commandHandler,
@@ -156,11 +156,7 @@ func (p *Provider) GetMetrics(ctx context.Context) (map[string]any, error) {
 // Run provides an interface for the agent to run the provider's run loop.
 // TODO: panic handling?
 func (p *Provider) Run(ctx context.Context) error {
-	const upgradeInterval = 10 * time.Second
 	const auditLogInterval = time.Hour
-
-	upgradeTicker := time.NewTimer(upgradeInterval)
-	defer upgradeTicker.Stop()
 
 	auditLogTicker := time.NewTimer(auditLogInterval)
 	defer auditLogTicker.Stop()
@@ -169,20 +165,6 @@ func (p *Provider) Run(ctx context.Context) error {
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
-		case <-upgradeTicker.C:
-			upgradeTicker.Stop()
-
-			// checkUpgrade can block for arbitrarily long periods. This is fine for
-			// now but must be made async before more dependencies are added to this
-			// for/select loop.
-			if err := p.checkUpgrade(ctx); err != nil {
-				p.logger.Error("Upgrade check failed", "err", err)
-				if errors.Is(err, context.Canceled) {
-					return err
-				}
-			}
-
-			upgradeTicker.Reset(upgradeInterval)
 		case <-auditLogTicker.C:
 			auditLogTicker.Stop()
 
@@ -196,49 +178,6 @@ func (p *Provider) Run(ctx context.Context) error {
 			auditLogTicker.Reset(auditLogInterval)
 		}
 	}
-}
-
-func (p *Provider) checkUpgrade(ctx context.Context) error {
-	getStatusResp, err := p.apiClient.GetUpgradeStatus(ctx, &openbaov1.GetUpgradeStatusRequest{
-		NodeIdentity: &sharedv1.NodeIdentity{
-			CloudProvider:   buildCloudProviderPb(p.cloudProvider.Name()),
-			CloudInstanceId: p.cloudProvider.GetInstanceID(),
-		},
-	})
-	if err != nil {
-		return fmt.Errorf("get upgrade status: %w", err)
-	}
-
-	if getStatusResp.GetStatus() != openbaov1.UpgradeStatus_UPGRADE_STATUS_UPGRADING {
-		return nil
-	}
-
-	if getStatusResp.GetDownloadSource() != openbaov1.DownloadSource_DOWNLOAD_SOURCE_GITHUB {
-		return fmt.Errorf("unknown download source")
-	}
-
-	var upgradeErrPtr *string
-	upgradeErr := p.upgradeClient.Upgrade(ctx, openbaotypes.UpgradeParams{
-		TargetVersion:      getStatusResp.GetTargetVersion(),
-		GitHubDownloadPath: getStatusResp.GetDownloadPath(),
-		WantLeader:         getStatusResp.GetWantLeader(),
-	})
-	if upgradeErr != nil {
-		upgradeErrPtr = new(upgradeErr.Error())
-	}
-
-	_, err = p.apiClient.MarkUpgradeCompleted(ctx, &openbaov1.MarkUpgradeCompletedRequest{
-		NodeIdentity: &sharedv1.NodeIdentity{
-			CloudProvider:   buildCloudProviderPb(p.cloudProvider.Name()),
-			CloudInstanceId: p.cloudProvider.GetInstanceID(),
-		},
-		Error: upgradeErrPtr,
-	})
-	if err != nil {
-		return fmt.Errorf("mark upgrade completed: %w", err)
-	}
-
-	return upgradeErr
 }
 
 func buildCloudProviderPb(name string) sharedv1.CloudProvider {

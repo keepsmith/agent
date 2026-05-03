@@ -31,9 +31,10 @@ type Agent struct {
 	logger         *slog.Logger
 
 	// mutable state
-	mu             sync.Mutex
-	metricsBackoff time.Duration
-	nodeCfg        types.NodeConfig // requires mutex
+	mu              sync.Mutex
+	metricsBackoff  time.Duration
+	nodeCfg         types.NodeConfig // requires mutex
+	handlingCommand bool
 }
 
 // Option configures an Agent.
@@ -168,6 +169,19 @@ func (a *Agent) registerNode(ctx context.Context) error {
 }
 
 func (a *Agent) pollCommand(ctx context.Context) error {
+	// Commands run in a separate goroutine because they can be arbitarily long,
+	// and we don't want to block the main for/select loop because that would
+	// impact e.g. sending metrics. However, we also don't want to run two
+	// commands concurrently, as this could also lead to unexpected results. This
+	// is a bit messy, it might be worth separating command polling into its own
+	// separate for/select loop.
+	a.mu.Lock()
+	if a.handlingCommand {
+		a.mu.Unlock()
+		return nil
+	}
+	a.mu.Unlock()
+
 	resp, err := a.apiClient.PollCommand(ctx, &agentv1.PollCommandRequest{
 		NodeIdentity: &sharedv1.NodeIdentity{
 			CloudProvider:   buildCloudProvider(a.cloudProvider.Name()),
@@ -181,6 +195,10 @@ func (a *Agent) pollCommand(ctx context.Context) error {
 		return nil
 	}
 
+	a.mu.Lock()
+	a.handlingCommand = true
+	a.mu.Unlock()
+
 	go a.handleCommand(ctx, resp.GetCommand())
 
 	return nil
@@ -189,6 +207,12 @@ func (a *Agent) pollCommand(ctx context.Context) error {
 const dispatchCommandTimeout = 5 * time.Minute
 
 func (a *Agent) handleCommand(ctx context.Context, cmd *agentv1.Command) {
+	defer func() {
+		a.mu.Lock()
+		a.handlingCommand = false
+		a.mu.Unlock()
+	}()
+
 	cmdCtx, cancel := context.WithTimeout(ctx, dispatchCommandTimeout)
 	defer cancel()
 
@@ -233,6 +257,9 @@ func (a *Agent) handleCommand(ctx context.Context, cmd *agentv1.Command) {
 	labels, cmdErr = a.dispatchCommand(cmdCtx, cmd)
 }
 
+// dispatchCommand dispatches a command for execution, either by a central
+// handler or if that does not exist by the command handler provided by a stack
+// provider.
 func (a *Agent) dispatchCommand(ctx context.Context, cmd *agentv1.Command) (labels map[string]string, err error) {
 	switch c := cmd.GetPayload().(type) {
 	case *agentv1.Command_Nop:

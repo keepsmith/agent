@@ -22,6 +22,52 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type DownloadSource int32
+
+const (
+	DownloadSource_DOWNLOAD_SOURCE_UNSPECIFIED DownloadSource = 0
+	DownloadSource_DOWNLOAD_SOURCE_GITHUB      DownloadSource = 1
+)
+
+// Enum value maps for DownloadSource.
+var (
+	DownloadSource_name = map[int32]string{
+		0: "DOWNLOAD_SOURCE_UNSPECIFIED",
+		1: "DOWNLOAD_SOURCE_GITHUB",
+	}
+	DownloadSource_value = map[string]int32{
+		"DOWNLOAD_SOURCE_UNSPECIFIED": 0,
+		"DOWNLOAD_SOURCE_GITHUB":      1,
+	}
+)
+
+func (x DownloadSource) Enum() *DownloadSource {
+	p := new(DownloadSource)
+	*p = x
+	return p
+}
+
+func (x DownloadSource) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (DownloadSource) Descriptor() protoreflect.EnumDescriptor {
+	return file_openbao_v1_commands_proto_enumTypes[0].Descriptor()
+}
+
+func (DownloadSource) Type() protoreflect.EnumType {
+	return &file_openbao_v1_commands_proto_enumTypes[0]
+}
+
+func (x DownloadSource) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use DownloadSource.Descriptor instead.
+func (DownloadSource) EnumDescriptor() ([]byte, []int) {
+	return file_openbao_v1_commands_proto_rawDescGZIP(), []int{0}
+}
+
 // CreateSnapshotCommand instructs a node to create a snapshot.
 type CreateSnapshotCommand struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -210,6 +256,75 @@ func (*PrepareForShutdownCommand) Descriptor() ([]byte, []int) {
 	return file_openbao_v1_commands_proto_rawDescGZIP(), []int{3}
 }
 
+// UpgradeNodeCommand instructs an OpenBao node to upgrade its server version.
+type UpgradeNodeCommand struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	TargetVersion  string                 `protobuf:"bytes,1,opt,name=target_version,json=targetVersion,proto3" json:"target_version,omitempty"`
+	DownloadSource DownloadSource         `protobuf:"varint,2,opt,name=download_source,json=downloadSource,proto3,enum=openbao.v1.DownloadSource" json:"download_source,omitempty"`
+	DownloadPath   string                 `protobuf:"bytes,3,opt,name=download_path,json=downloadPath,proto3" json:"download_path,omitempty"`
+	WantLeader     bool                   `protobuf:"varint,4,opt,name=want_leader,json=wantLeader,proto3" json:"want_leader,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *UpgradeNodeCommand) Reset() {
+	*x = UpgradeNodeCommand{}
+	mi := &file_openbao_v1_commands_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpgradeNodeCommand) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpgradeNodeCommand) ProtoMessage() {}
+
+func (x *UpgradeNodeCommand) ProtoReflect() protoreflect.Message {
+	mi := &file_openbao_v1_commands_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpgradeNodeCommand.ProtoReflect.Descriptor instead.
+func (*UpgradeNodeCommand) Descriptor() ([]byte, []int) {
+	return file_openbao_v1_commands_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *UpgradeNodeCommand) GetTargetVersion() string {
+	if x != nil {
+		return x.TargetVersion
+	}
+	return ""
+}
+
+func (x *UpgradeNodeCommand) GetDownloadSource() DownloadSource {
+	if x != nil {
+		return x.DownloadSource
+	}
+	return DownloadSource_DOWNLOAD_SOURCE_UNSPECIFIED
+}
+
+func (x *UpgradeNodeCommand) GetDownloadPath() string {
+	if x != nil {
+		return x.DownloadPath
+	}
+	return ""
+}
+
+func (x *UpgradeNodeCommand) GetWantLeader() bool {
+	if x != nil {
+		return x.WantLeader
+	}
+	return false
+}
+
 var File_openbao_v1_commands_proto protoreflect.FileDescriptor
 
 const file_openbao_v1_commands_proto_rawDesc = "" +
@@ -226,7 +341,16 @@ const file_openbao_v1_commands_proto_rawDesc = "" +
 	"\x03uri\x18\x03 \x01(\tR\x03uri\"0\n" +
 	"\x11RemovePeerCommand\x12\x1b\n" +
 	"\tserver_id\x18\x01 \x01(\tR\bserverId\"\x1b\n" +
-	"\x19PrepareForShutdownCommandB\xb3\x01\n" +
+	"\x19PrepareForShutdownCommand\"\xc6\x01\n" +
+	"\x12UpgradeNodeCommand\x12%\n" +
+	"\x0etarget_version\x18\x01 \x01(\tR\rtargetVersion\x12C\n" +
+	"\x0fdownload_source\x18\x02 \x01(\x0e2\x1a.openbao.v1.DownloadSourceR\x0edownloadSource\x12#\n" +
+	"\rdownload_path\x18\x03 \x01(\tR\fdownloadPath\x12\x1f\n" +
+	"\vwant_leader\x18\x04 \x01(\bR\n" +
+	"wantLeader*M\n" +
+	"\x0eDownloadSource\x12\x1f\n" +
+	"\x1bDOWNLOAD_SOURCE_UNSPECIFIED\x10\x00\x12\x1a\n" +
+	"\x16DOWNLOAD_SOURCE_GITHUB\x10\x01B\xb3\x01\n" +
 	"\x0ecom.openbao.v1B\rCommandsProtoP\x01ZIgithub.com/stackforger/agent/internal/generated/grpc/openbao/v1;openbaov1\xa2\x02\x03OXX\xaa\x02\n" +
 	"Openbao.V1\xca\x02\n" +
 	"Openbao\\V1\xe2\x02\x16Openbao\\V1\\GPBMetadata\xea\x02\vOpenbao::V1b\x06proto3"
@@ -243,19 +367,23 @@ func file_openbao_v1_commands_proto_rawDescGZIP() []byte {
 	return file_openbao_v1_commands_proto_rawDescData
 }
 
-var file_openbao_v1_commands_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_openbao_v1_commands_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_openbao_v1_commands_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_openbao_v1_commands_proto_goTypes = []any{
-	(*CreateSnapshotCommand)(nil),     // 0: openbao.v1.CreateSnapshotCommand
-	(*RestoreSnapshotCommand)(nil),    // 1: openbao.v1.RestoreSnapshotCommand
-	(*RemovePeerCommand)(nil),         // 2: openbao.v1.RemovePeerCommand
-	(*PrepareForShutdownCommand)(nil), // 3: openbao.v1.PrepareForShutdownCommand
+	(DownloadSource)(0),               // 0: openbao.v1.DownloadSource
+	(*CreateSnapshotCommand)(nil),     // 1: openbao.v1.CreateSnapshotCommand
+	(*RestoreSnapshotCommand)(nil),    // 2: openbao.v1.RestoreSnapshotCommand
+	(*RemovePeerCommand)(nil),         // 3: openbao.v1.RemovePeerCommand
+	(*PrepareForShutdownCommand)(nil), // 4: openbao.v1.PrepareForShutdownCommand
+	(*UpgradeNodeCommand)(nil),        // 5: openbao.v1.UpgradeNodeCommand
 }
 var file_openbao_v1_commands_proto_depIdxs = []int32{
-	0, // [0:0] is the sub-list for method output_type
-	0, // [0:0] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	0, // 0: openbao.v1.UpgradeNodeCommand.download_source:type_name -> openbao.v1.DownloadSource
+	1, // [1:1] is the sub-list for method output_type
+	1, // [1:1] is the sub-list for method input_type
+	1, // [1:1] is the sub-list for extension type_name
+	1, // [1:1] is the sub-list for extension extendee
+	0, // [0:1] is the sub-list for field type_name
 }
 
 func init() { file_openbao_v1_commands_proto_init() }
@@ -268,13 +396,14 @@ func file_openbao_v1_commands_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_openbao_v1_commands_proto_rawDesc), len(file_openbao_v1_commands_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   4,
+			NumEnums:      1,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
 		GoTypes:           file_openbao_v1_commands_proto_goTypes,
 		DependencyIndexes: file_openbao_v1_commands_proto_depIdxs,
+		EnumInfos:         file_openbao_v1_commands_proto_enumTypes,
 		MessageInfos:      file_openbao_v1_commands_proto_msgTypes,
 	}.Build()
 	File_openbao_v1_commands_proto = out.File

@@ -18,6 +18,7 @@ import (
 
 	agentv1 "github.com/stackforger/agent/internal/generated/grpc/agent/v1"
 	openbaov1 "github.com/stackforger/agent/internal/generated/grpc/openbao/v1"
+	sharedv1 "github.com/stackforger/agent/internal/generated/grpc/shared/v1"
 	openbaotypes "github.com/stackforger/agent/internal/stackproviders/openbao/types"
 	"github.com/stackforger/agent/internal/types"
 )
@@ -30,8 +31,10 @@ const (
 // CommandHandler is an OpenBao action handler.
 type CommandHandler struct {
 	stackID        uuid.UUID
+	cloudProvider  types.CloudProvider
 	authenticator  openbaotypes.Authenticator
 	snapshotClient openbaotypes.SnapshotClient
+	upgradeClient  openbaotypes.UpgradeClient
 	apiClient      openbaotypes.APIClient
 	httpClient     openbaotypes.OpenBaoHTTPClient
 	commandFunc    types.CommandFunc
@@ -42,8 +45,10 @@ type CommandHandler struct {
 // NewCommandHandler returns a new OpenBao action handler.
 func NewCommandHandler(
 	stackID uuid.UUID,
+	cloudProvider types.CloudProvider,
 	authenticator openbaotypes.Authenticator,
 	snapshotClient openbaotypes.SnapshotClient,
+	upgradeClient openbaotypes.UpgradeClient,
 	apiClient openbaotypes.APIClient,
 	httpClient openbaotypes.OpenBaoHTTPClient,
 	commandFunc types.CommandFunc,
@@ -52,8 +57,10 @@ func NewCommandHandler(
 ) (*CommandHandler, error) {
 	return &CommandHandler{
 		stackID:        stackID,
+		cloudProvider:  cloudProvider,
 		authenticator:  authenticator,
 		snapshotClient: snapshotClient,
+		upgradeClient:  upgradeClient,
 		apiClient:      apiClient,
 		httpClient:     httpClient,
 		commandFunc:    commandFunc,
@@ -73,17 +80,15 @@ func (h *CommandHandler) Handle(ctx context.Context, cmd *agentv1.Command, nodeC
 
 	switch p := cmd.GetPayload().(type) {
 	case *agentv1.Command_OpenbaoCreateSnapshot:
-		h.logger.Info("Received create snapshot command")
 		return h.handleSnapshotsCreate(ctx, p.OpenbaoCreateSnapshot, nodeCfg)
 	case *agentv1.Command_OpenbaoRestoreSnapshot:
-		h.logger.Info("Received restore snapshot command")
 		return h.handleSnapshotsRestore(ctx, p.OpenbaoRestoreSnapshot)
 	case *agentv1.Command_OpenbaoRemovePeer:
-		h.logger.Info("Received remove peer command", "server_id", p.OpenbaoRemovePeer.GetServerId())
 		return h.handleRemovePeer(ctx, p.OpenbaoRemovePeer)
 	case *agentv1.Command_OpenbaoPrepareForShutdown:
-		h.logger.Info("Received prepare for shutdown command")
 		return h.handlePrepareForShutdown(ctx, p.OpenbaoPrepareForShutdown)
+	case *agentv1.Command_OpenbaoUpgradeNode:
+		return h.handleUpgradeNode(ctx, p.OpenbaoUpgradeNode)
 	default:
 		return nil, fmt.Errorf("unknown action type: %T", cmd.GetPayload())
 	}
@@ -290,6 +295,35 @@ func (h *CommandHandler) handlePrepareForShutdown(ctx context.Context, _ *openba
 	// TODO: delete openbao data directory
 
 	return nil, nil
+}
+
+func (h *CommandHandler) handleUpgradeNode(ctx context.Context, cmd *openbaov1.UpgradeNodeCommand) (map[string]string, error) {
+	if cmd.GetDownloadSource() != openbaov1.DownloadSource_DOWNLOAD_SOURCE_GITHUB {
+		return nil, fmt.Errorf("unknown download source")
+	}
+
+	var upgradeErrPtr *string
+	upgradeErr := h.upgradeClient.Upgrade(ctx, openbaotypes.UpgradeParams{
+		TargetVersion:      cmd.GetTargetVersion(),
+		GitHubDownloadPath: cmd.GetDownloadPath(),
+		WantLeader:         cmd.GetWantLeader(),
+	})
+	if upgradeErr != nil {
+		upgradeErrPtr = new(upgradeErr.Error())
+	}
+
+	_, err := h.apiClient.MarkUpgradeCompleted(ctx, &openbaov1.MarkUpgradeCompletedRequest{
+		NodeIdentity: &sharedv1.NodeIdentity{
+			CloudProvider:   buildCloudProviderPb(h.cloudProvider.Name()),
+			CloudInstanceId: h.cloudProvider.GetInstanceID(),
+		},
+		Error: upgradeErrPtr,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("mark upgrade completed: %w", err)
+	}
+
+	return nil, upgradeErr
 }
 
 func (h *CommandHandler) runCmd(cmd *exec.Cmd) error {
