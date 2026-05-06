@@ -262,7 +262,6 @@ type UpgradeNodeCommand struct {
 	TargetVersion  string                 `protobuf:"bytes,1,opt,name=target_version,json=targetVersion,proto3" json:"target_version,omitempty"`
 	DownloadSource DownloadSource         `protobuf:"varint,2,opt,name=download_source,json=downloadSource,proto3,enum=openbao.v1.DownloadSource" json:"download_source,omitempty"`
 	DownloadPath   string                 `protobuf:"bytes,3,opt,name=download_path,json=downloadPath,proto3" json:"download_path,omitempty"`
-	WantLeader     bool                   `protobuf:"varint,4,opt,name=want_leader,json=wantLeader,proto3" json:"want_leader,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -318,13 +317,6 @@ func (x *UpgradeNodeCommand) GetDownloadPath() string {
 	return ""
 }
 
-func (x *UpgradeNodeCommand) GetWantLeader() bool {
-	if x != nil {
-		return x.WantLeader
-	}
-	return false
-}
-
 var File_openbao_v1_commands_proto protoreflect.FileDescriptor
 
 const file_openbao_v1_commands_proto_rawDesc = "" +
@@ -341,13 +333,11 @@ const file_openbao_v1_commands_proto_rawDesc = "" +
 	"\x03uri\x18\x03 \x01(\tR\x03uri\"0\n" +
 	"\x11RemovePeerCommand\x12\x1b\n" +
 	"\tserver_id\x18\x01 \x01(\tR\bserverId\"\x1b\n" +
-	"\x19PrepareForShutdownCommand\"\xc6\x01\n" +
+	"\x19PrepareForShutdownCommand\"\xa5\x01\n" +
 	"\x12UpgradeNodeCommand\x12%\n" +
 	"\x0etarget_version\x18\x01 \x01(\tR\rtargetVersion\x12C\n" +
 	"\x0fdownload_source\x18\x02 \x01(\x0e2\x1a.openbao.v1.DownloadSourceR\x0edownloadSource\x12#\n" +
-	"\rdownload_path\x18\x03 \x01(\tR\fdownloadPath\x12\x1f\n" +
-	"\vwant_leader\x18\x04 \x01(\bR\n" +
-	"wantLeader*M\n" +
+	"\rdownload_path\x18\x03 \x01(\tR\fdownloadPath*M\n" +
 	"\x0eDownloadSource\x12\x1f\n" +
 	"\x1bDOWNLOAD_SOURCE_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16DOWNLOAD_SOURCE_GITHUB\x10\x01B\xb3\x01\n" +

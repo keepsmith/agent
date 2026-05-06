@@ -20,7 +20,6 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	UpgradesService_GetUpgradeStatus_FullMethodName     = "/openbao.v1.UpgradesService/GetUpgradeStatus"
 	UpgradesService_MarkUpgradeCompleted_FullMethodName = "/openbao.v1.UpgradesService/MarkUpgradeCompleted"
 )
 
@@ -28,7 +27,6 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type UpgradesServiceClient interface {
-	GetUpgradeStatus(ctx context.Context, in *GetUpgradeStatusRequest, opts ...grpc.CallOption) (*GetUpgradeStatusResponse, error)
 	MarkUpgradeCompleted(ctx context.Context, in *MarkUpgradeCompletedRequest, opts ...grpc.CallOption) (*MarkUpgradeCompletedResponse, error)
 }
 
@@ -38,16 +36,6 @@ type upgradesServiceClient struct {
 
 func NewUpgradesServiceClient(cc grpc.ClientConnInterface) UpgradesServiceClient {
 	return &upgradesServiceClient{cc}
-}
-
-func (c *upgradesServiceClient) GetUpgradeStatus(ctx context.Context, in *GetUpgradeStatusRequest, opts ...grpc.CallOption) (*GetUpgradeStatusResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(GetUpgradeStatusResponse)
-	err := c.cc.Invoke(ctx, UpgradesService_GetUpgradeStatus_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
 }
 
 func (c *upgradesServiceClient) MarkUpgradeCompleted(ctx context.Context, in *MarkUpgradeCompletedRequest, opts ...grpc.CallOption) (*MarkUpgradeCompletedResponse, error) {
@@ -64,7 +52,6 @@ func (c *upgradesServiceClient) MarkUpgradeCompleted(ctx context.Context, in *Ma
 // All implementations must embed UnimplementedUpgradesServiceServer
 // for forward compatibility.
 type UpgradesServiceServer interface {
-	GetUpgradeStatus(context.Context, *GetUpgradeStatusRequest) (*GetUpgradeStatusResponse, error)
 	MarkUpgradeCompleted(context.Context, *MarkUpgradeCompletedRequest) (*MarkUpgradeCompletedResponse, error)
 	mustEmbedUnimplementedUpgradesServiceServer()
 }
@@ -76,9 +63,6 @@ type UpgradesServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedUpgradesServiceServer struct{}
 
-func (UnimplementedUpgradesServiceServer) GetUpgradeStatus(context.Context, *GetUpgradeStatusRequest) (*GetUpgradeStatusResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method GetUpgradeStatus not implemented")
-}
 func (UnimplementedUpgradesServiceServer) MarkUpgradeCompleted(context.Context, *MarkUpgradeCompletedRequest) (*MarkUpgradeCompletedResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method MarkUpgradeCompleted not implemented")
 }
@@ -101,24 +85,6 @@ func RegisterUpgradesServiceServer(s grpc.ServiceRegistrar, srv UpgradesServiceS
 		t.testEmbeddedByValue()
 	}
 	s.RegisterService(&UpgradesService_ServiceDesc, srv)
-}
-
-func _UpgradesService_GetUpgradeStatus_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GetUpgradeStatusRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(UpgradesServiceServer).GetUpgradeStatus(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: UpgradesService_GetUpgradeStatus_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(UpgradesServiceServer).GetUpgradeStatus(ctx, req.(*GetUpgradeStatusRequest))
-	}
-	return interceptor(ctx, in, info, handler)
 }
 
 func _UpgradesService_MarkUpgradeCompleted_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -146,10 +112,6 @@ var UpgradesService_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: "openbao.v1.UpgradesService",
 	HandlerType: (*UpgradesServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
-		{
-			MethodName: "GetUpgradeStatus",
-			Handler:    _UpgradesService_GetUpgradeStatus_Handler,
-		},
 		{
 			MethodName: "MarkUpgradeCompleted",
 			Handler:    _UpgradesService_MarkUpgradeCompleted_Handler,
