@@ -38,20 +38,38 @@ func TestUpgrade(t *testing.T) {
 	})
 	require.NoError(t, err)
 
+	raftStateResponse := []byte(`{"data": {"healthy": true}}`)
+
+	authenticator := mocks.NewAuthenticator(t)
+	authenticator.EXPECT().
+		Authenticate(mock.Anything, openbaotypes.AuthenticatorRoleClusterOperator, openbaotypes.AuthenticatorMountClusterOperator).
+		Return("s3cr3t", nil)
+
 	httpClient := mocks.NewHTTPClient(t)
 	httpClient.EXPECT().
 		Do(mock.Anything).
 		RunAndReturn(func(req *http.Request) (*http.Response, error) {
 			assert.Equal(t, http.MethodGet, req.Method)
-			assert.Equal(t, "https://localhost:9999/v1/sys/health", req.URL.String())
 
-			return &http.Response{
-				StatusCode:    http.StatusOK,
-				Body:          io.NopCloser(bytes.NewReader(healthResponse)),
-				ContentLength: int64(len(healthResponse)),
-			}, nil
+			switch req.URL.Path {
+			case "/v1/sys/health":
+				return &http.Response{
+					StatusCode:    http.StatusOK,
+					Body:          io.NopCloser(bytes.NewReader(healthResponse)),
+					ContentLength: int64(len(healthResponse)),
+				}, nil
+			case "/v1/sys/storage/raft/autopilot/state":
+				return &http.Response{
+					StatusCode:    http.StatusOK,
+					Body:          io.NopCloser(bytes.NewReader(raftStateResponse)),
+					ContentLength: int64(len(raftStateResponse)),
+				}, nil
+			default:
+				t.Fatal("unexpected HTTP client path", req.URL.Path)
+				return nil, nil
+			}
 		}).
-		Times(4)
+		Times(8)
 
 	cfg := openbaotypes.Config{
 		ServerAddr: "https://localhost:9999",
@@ -62,12 +80,11 @@ func TestUpgrade(t *testing.T) {
 		},
 	}
 
-	upgradeClient := aws.NewUpgradeClient(httpClient, cfg, mockCommand, logger)
+	upgradeClient := aws.NewUpgradeClient(httpClient, authenticator, cfg, mockCommand, logger)
 
 	err = upgradeClient.Upgrade(t.Context(), openbaotypes.UpgradeParams{
 		TargetVersion:      "1.2.3",
 		GitHubDownloadPath: "https://www.github.com/releases/openbao_1.2.3.deb",
-		WantLeader:         true,
 	})
 	require.NoError(t, err)
 }

@@ -134,7 +134,7 @@ func (p *Provider) GetMetrics(ctx context.Context) (map[string]any, error) {
 		metrics["health"] = json.RawMessage(healthBytes)
 	}
 
-	token, err := p.authenticator.Authenticate(ctx, authenticatorRoleClusterOperator, authenticatorMountClusterOperator)
+	token, err := p.authenticator.Authenticate(ctx, openbaotypes.AuthenticatorRoleClusterOperator, openbaotypes.AuthenticatorMountClusterOperator)
 	if err != nil {
 		// Fail-open, in case the OpenBao server is unavailable.
 		p.logger.Info("Failed to fetch Raft metrics", "err", err)

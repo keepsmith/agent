@@ -33,6 +33,13 @@ type Authenticator interface {
 	Authenticate(ctx context.Context, role string, mount string) (string, error)
 }
 
+// Authenticator constants matching the role and mount created for stackforger
+// usage during bootstrap.
+const (
+	AuthenticatorRoleClusterOperator  = "cluster-operator"
+	AuthenticatorMountClusterOperator = "stackforger-internal"
+)
+
 // SnapshotMetadata holds metadata about the current snapshot state.
 type SnapshotMetadata struct {
 	LastScheduledSnapshotCreatedAt time.Time `json:"last_scheduled_snapshot_created_at"`
@@ -66,7 +73,6 @@ type UpgradeConfig struct {
 type UpgradeParams struct {
 	TargetVersion      string
 	GitHubDownloadPath string
-	WantLeader         bool
 }
 
 // UpgradeClient is a client for performing an upgrade of the OpenBao

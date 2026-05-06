@@ -28,24 +28,27 @@ const (
 
 // UpgradeClient is a client that upgrades OpenBao on EC2.
 type UpgradeClient struct {
-	httpClient  openbaotypes.OpenBaoHTTPClient
-	cfg         openbaotypes.Config
-	commandFunc types.CommandFunc
-	logger      *slog.Logger
+	httpClient    openbaotypes.OpenBaoHTTPClient
+	authenticator openbaotypes.Authenticator
+	cfg           openbaotypes.Config
+	commandFunc   types.CommandFunc
+	logger        *slog.Logger
 }
 
 // NewUpgradeClient returns a new UpgradeClient.
 func NewUpgradeClient(
 	httpClient openbaotypes.OpenBaoHTTPClient,
+	authenticator openbaotypes.Authenticator,
 	cfg openbaotypes.Config,
 	buildCmd types.CommandFunc,
 	logger *slog.Logger,
 ) *UpgradeClient {
 	return &UpgradeClient{
-		httpClient:  httpClient,
-		cfg:         cfg,
-		commandFunc: workDirCommandFunc(buildCmd),
-		logger:      logger,
+		httpClient:    httpClient,
+		authenticator: authenticator,
+		cfg:           cfg,
+		commandFunc:   workDirCommandFunc(buildCmd),
+		logger:        logger,
 	}
 }
 
@@ -72,7 +75,7 @@ func (c *UpgradeClient) Upgrade(ctx context.Context, params openbaotypes.Upgrade
 		return fmt.Errorf("stop OpenBao service: %w", err)
 	}
 
-	if err := c.waitForHealthyNode(ctx, params.WantLeader, logger); err != nil {
+	if err := c.waitForHealthyNode(ctx, logger); err != nil {
 		return fmt.Errorf("wait for healthy node: %w", err)
 	}
 
@@ -163,7 +166,7 @@ func (c *UpgradeClient) upgradeOpenBao(ctx context.Context, params openbaotypes.
 	return nil
 }
 
-func (c *UpgradeClient) waitForHealthyNode(ctx context.Context, wantLeader bool, logger *slog.Logger) error {
+func (c *UpgradeClient) waitForHealthyNode(ctx context.Context, logger *slog.Logger) error {
 	ctx, cancel := context.WithTimeout(ctx, cmp.Or(c.cfg.Upgrade.NodeHealthTimeout, defaultUpgradeNodeHealthTimeout))
 	defer cancel()
 
@@ -193,14 +196,22 @@ func (c *UpgradeClient) waitForHealthyNode(ctx context.Context, wantLeader bool,
 				continue
 			}
 
-			if wantLeader && health.Standby {
-				logger.Warn("Node health check failed - want leader, got follower")
+			token, err := c.authenticator.Authenticate(ctx, openbaotypes.AuthenticatorRoleClusterOperator, openbaotypes.AuthenticatorMountClusterOperator)
+			if err != nil {
+				logger.Warn("Unable to authenticate with OpenBao server", "err", err, "attempt", attempt, "timeout", defaultUpgradeNodeHealthTimeout)
 				healthySince = time.Time{}
 				continue
 			}
 
-			if !wantLeader && !health.Standby {
-				logger.Warn("Node health check failed - want follower, got leader")
+			raftState, err := httpclient.GetRaftState(ctx, c.cfg.ServerAddr, token, c.httpClient)
+			if err != nil {
+				logger.Warn("Node raft state check failed", "err", err, "attempt", attempt, "timeout", defaultUpgradeNodeHealthTimeout)
+				healthySince = time.Time{}
+				continue
+			}
+
+			if !raftState.Data.Healthy {
+				logger.Warn("Raft cluster state not reporting as healthy", "err", err, "attempt", attempt, "timeout", defaultUpgradeNodeHealthTimeout)
 				healthySince = time.Time{}
 				continue
 			}

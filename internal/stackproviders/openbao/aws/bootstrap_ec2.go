@@ -29,6 +29,7 @@ import (
 	sharedv1 "github.com/stackforger/agent/internal/generated/grpc/shared/v1"
 	"github.com/stackforger/agent/internal/signing"
 	openbaosigning "github.com/stackforger/agent/internal/stackproviders/openbao/signing"
+	openbaotypes "github.com/stackforger/agent/internal/stackproviders/openbao/types"
 	"github.com/stackforger/agent/internal/types"
 )
 
@@ -863,7 +864,7 @@ func (b *EC2Bootstrapper) configureIAM(ctx context.Context, rootToken RootToken)
 
 	cmd = b.baoCmd(ctx,
 		"write",
-		"auth/stackforger-internal/role/cluster-operator",
+		fmt.Sprintf("auth/%s/role/%s", openbaotypes.AuthenticatorMountClusterOperator, openbaotypes.AuthenticatorRoleClusterOperator),
 		"auth_type=iam",
 		"bound_iam_principal_arn="+b.params.OpenBaoInstanceRoleARN,
 		"policies="+openBaoClusterOperatorPolicyName,

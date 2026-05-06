@@ -52,6 +52,15 @@ type HealthResponse struct {
 	ReplicationPerformanceMode string `json:"replication_performance_mode"`
 }
 
+// RaftStateResponse is the response of the OpenBao
+// /v1/sys/storage/raft/autopilot/state endpoint.
+type RaftStateResponse struct {
+	Data struct {
+		Healthy          bool `json:"healthy"`
+		FailureTolerance int  `json:"failure_tolerance"`
+	} `json:"data"`
+}
+
 // GetHealthBytes is a helper function to fetch the raw /v1/sys/health response
 // from an OpenBao server.
 func GetHealthBytes(ctx context.Context, serverAddr string, httpClient openbaotypes.OpenBaoHTTPClient) ([]byte, error) {
@@ -122,4 +131,20 @@ func GetHealth(ctx context.Context, serverAddr string, httpClient openbaotypes.O
 	}
 
 	return healthResp, nil
+}
+
+// GetRaftState is a helper function to fetch the
+// /v1/sys/storage/raft/autopilot/state endpoint.
+func GetRaftState(ctx context.Context, serverAddr, token string, httpClient openbaotypes.OpenBaoHTTPClient) (RaftStateResponse, error) {
+	stateBytes, err := GetRaftStateBytes(ctx, serverAddr, token, httpClient)
+	if err != nil {
+		return RaftStateResponse{}, fmt.Errorf("get health bytes: %w", err)
+	}
+
+	var stateResp RaftStateResponse
+	if err = json.Unmarshal(stateBytes, &stateResp); err != nil {
+		return RaftStateResponse{}, fmt.Errorf("parse response: %w", err)
+	}
+
+	return stateResp, nil
 }

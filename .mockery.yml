@@ -9,7 +9,7 @@ log-level: info
 pkgname: mocks
 recursive: false
 template: testify
-build-tags: aws
+build-tags: aws,openbao
 packages:
   github.com/stackforger/agent/internal/agent:
     interfaces:
@@ -24,3 +24,6 @@ packages:
       CommandHandler:
       HTTPClient:
       StackProvider:
+  github.com/stackforger/agent/internal/stackproviders/openbao/types:
+    interfaces:
+      Authenticator:

@@ -65,7 +65,13 @@ func (p *Provider) GetSnapshotClient() openbaotypes.SnapshotClient {
 
 // GetUpgradeClient implements [openbaotypes.OpenBaoCloudProvider].
 func (p *Provider) GetUpgradeClient() openbaotypes.UpgradeClient {
-	return NewUpgradeClient(p.httpClient, p.cfg, exec.CommandContext, p.logger)
+	return NewUpgradeClient(
+		p.httpClient,
+		p.GetAuthenticator(p.httpClient, p.cfg),
+		p.cfg,
+		exec.CommandContext,
+		p.logger,
+	)
 }
 
 // GetAuditLogsUploader implements [openbaotypes.OpenBaoCloudProvider].

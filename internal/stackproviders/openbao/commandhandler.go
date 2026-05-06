@@ -23,11 +23,6 @@ import (
 	"github.com/stackforger/agent/internal/types"
 )
 
-const (
-	authenticatorRoleClusterOperator  = "cluster-operator"
-	authenticatorMountClusterOperator = "stackforger-internal"
-)
-
 // CommandHandler is an OpenBao action handler.
 type CommandHandler struct {
 	stackID        uuid.UUID
@@ -103,7 +98,7 @@ func (h *CommandHandler) handleSnapshotsCreate(ctx context.Context, cmd *openbao
 		}
 	}
 
-	token, err := h.authenticator.Authenticate(ctx, authenticatorRoleClusterOperator, authenticatorMountClusterOperator)
+	token, err := h.authenticator.Authenticate(ctx, openbaotypes.AuthenticatorRoleClusterOperator, openbaotypes.AuthenticatorMountClusterOperator)
 	if err != nil {
 		return nil, fmt.Errorf("authenticate: %w", err)
 	}
@@ -215,7 +210,7 @@ func (h *CommandHandler) handleSnapshotsRestore(ctx context.Context, cmd *openba
 		return nil, fmt.Errorf("get snapshot: %w", err)
 	}
 
-	token, err := h.authenticator.Authenticate(ctx, authenticatorRoleClusterOperator, authenticatorMountClusterOperator)
+	token, err := h.authenticator.Authenticate(ctx, openbaotypes.AuthenticatorRoleClusterOperator, openbaotypes.AuthenticatorMountClusterOperator)
 	if err != nil {
 		return nil, fmt.Errorf("authenticate: %w", err)
 	}
@@ -247,7 +242,7 @@ func (h *CommandHandler) handleSnapshotsRestore(ctx context.Context, cmd *openba
 }
 
 func (h *CommandHandler) handleRemovePeer(ctx context.Context, cmd *openbaov1.RemovePeerCommand) (map[string]string, error) {
-	token, err := h.authenticator.Authenticate(ctx, authenticatorRoleClusterOperator, authenticatorMountClusterOperator)
+	token, err := h.authenticator.Authenticate(ctx, openbaotypes.AuthenticatorRoleClusterOperator, openbaotypes.AuthenticatorMountClusterOperator)
 	if err != nil {
 		return nil, fmt.Errorf("authenticate: %w", err)
 	}
@@ -306,7 +301,6 @@ func (h *CommandHandler) handleUpgradeNode(ctx context.Context, cmd *openbaov1.U
 	upgradeErr := h.upgradeClient.Upgrade(ctx, openbaotypes.UpgradeParams{
 		TargetVersion:      cmd.GetTargetVersion(),
 		GitHubDownloadPath: cmd.GetDownloadPath(),
-		WantLeader:         cmd.GetWantLeader(),
 	})
 	if upgradeErr != nil {
 		upgradeErrPtr = new(upgradeErr.Error())
