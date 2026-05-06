@@ -312,7 +312,7 @@ func (h *CommandHandler) handleUpgradeNode(ctx context.Context, cmd *openbaov1.U
 		upgradeErrPtr = new(upgradeErr.Error())
 	}
 
-	_, err := h.apiClient.MarkUpgradeCompleted(ctx, &openbaov1.MarkUpgradeCompletedRequest{
+	_, err := h.apiClient.MarkUpgradeCompleted(context.WithoutCancel(ctx), &openbaov1.MarkUpgradeCompletedRequest{
 		NodeIdentity: &sharedv1.NodeIdentity{
 			CloudProvider:   buildCloudProviderPb(h.cloudProvider.Name()),
 			CloudInstanceId: h.cloudProvider.GetInstanceID(),

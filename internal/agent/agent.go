@@ -204,7 +204,7 @@ func (a *Agent) pollCommand(ctx context.Context) error {
 	return nil
 }
 
-const dispatchCommandTimeout = 5 * time.Minute
+const dispatchCommandTimeout = 10 * time.Minute
 
 func (a *Agent) handleCommand(ctx context.Context, cmd *agentv1.Command) {
 	defer func() {
