@@ -4,6 +4,7 @@ package aws
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	_ "embed"
 	"encoding/json"
@@ -92,29 +93,31 @@ type EC2Bootstrapper struct {
 
 // EC2BootstrapperParams are the parameters required to bootstrap an EC2 instance.
 type EC2BootstrapperParams struct {
-	APICACertPEM                     string `env:"API_CA_CERT_PEM" optional:"true"`
-	APIEndpoint                      string `env:"API_ENDPOINT"`
-	APIMTLSClientCertPEM             string `env:"API_MTLS_CLIENT_CERT_PEM"`
-	APIMTLSClientKeyPEM              string `env:"API_MTLS_CLIENT_KEY_PEM"`
-	AWSRegion                        string `env:"AWS_REGION"`
-	AgentStateBucketName             string `env:"AGENT_STATE_BUCKET_NAME"`
-	AgentURL                         string `env:"AGENT_URL"`
-	Home                             string `env:"HOME"`
-	KMSSealKeyARN                    string `env:"KMS_SEAL_KEY_ARN"`
-	OpenBaoAuditLogsBucketName       string `env:"OPENBAO_AUDIT_LOGS_BUCKET_NAME"`
-	OpenBaoCACertPEM                 string `env:"OPENBAO_CA_CERT_PEM"`
-	OpenBaoCAPrivateKeyPEM           string `env:"OPENBAO_CA_PRIVATE_KEY_PEM"`
-	OpenBaoDNSName                   string `env:"OPENBAO_DNS_NAME"`
-	OpenBaoGithubDebPath             string `env:"OPENBAO_GITHUB_DEB_PATH"`
-	OpenBaoInstanceRoleARN           string `env:"OPENBAO_INSTANCE_ROLE_ARN"`
-	OpenBaoLogLevel                  string `env:"OPENBAO_LOG_LEVEL"`
-	OpenBaoRecoveryShares            string `env:"OPENBAO_RECOVERY_SHARES"`
-	OpenBaoRecoveryThreshold         string `env:"OPENBAO_RECOVERY_THRESHOLD"`
-	OpenBaoRootCredentialsSecretName string `env:"OPENBAO_ROOT_CREDENTIALS_SECRET_NAME"`
-	OpenBaoSnapshotsBucketName       string `env:"OPENBAO_SNAPSHOTS_BUCKET_NAME"`
-	OpenBaoVersion                   string `env:"OPENBAO_VERSION"`
-	StackID                          string `env:"STACK_ID"`
-	StackIDShort                     string `env:"STACK_ID_SHORT"`
+	APICACertPEM                                       string `env:"API_CA_CERT_PEM" optional:"true"`
+	APIEndpoint                                        string `env:"API_ENDPOINT"`
+	APIMTLSClientCertPEM                               string `env:"API_MTLS_CLIENT_CERT_PEM"`
+	APIMTLSClientKeyPEM                                string `env:"API_MTLS_CLIENT_KEY_PEM"`
+	AWSRegion                                          string `env:"AWS_REGION"`
+	AgentStateBucketName                               string `env:"AGENT_STATE_BUCKET_NAME"`
+	AgentURL                                           string `env:"AGENT_URL"`
+	Home                                               string `env:"HOME"`
+	KMSSealKeyARN                                      string `env:"KMS_SEAL_KEY_ARN"`
+	OpenBaoAuditLogsBucketName                         string `env:"OPENBAO_AUDIT_LOGS_BUCKET_NAME"`
+	OpenBaoCACertPEM                                   string `env:"OPENBAO_CA_CERT_PEM"`
+	OpenBaoCAPrivateKeyPEM                             string `env:"OPENBAO_CA_PRIVATE_KEY_PEM"`
+	OpenBaoDNSName                                     string `env:"OPENBAO_DNS_NAME"`
+	OpenBaoGithubDebPath                               string `env:"OPENBAO_GITHUB_DEB_PATH"`
+	OpenBaoInstanceRoleARN                             string `env:"OPENBAO_INSTANCE_ROLE_ARN"`
+	OpenBaoLogLevel                                    string `env:"OPENBAO_LOG_LEVEL"`
+	OpenBaoRaftAutopilotDeadServerLastContactThreshold string `env:"OPENBAO_RAFT_AUTOPILOT_DEAD_SERVER_LAST_CONTACT_THRESHOLD"`
+	OpenBaoRaftAutopilotMinQuorum                      string `env:"OPENBAO_RAFT_AUTOPILOT_MIN_QUORUM"`
+	OpenBaoRecoveryShares                              string `env:"OPENBAO_RECOVERY_SHARES"`
+	OpenBaoRecoveryThreshold                           string `env:"OPENBAO_RECOVERY_THRESHOLD"`
+	OpenBaoRootCredentialsSecretName                   string `env:"OPENBAO_ROOT_CREDENTIALS_SECRET_NAME"`
+	OpenBaoSnapshotsBucketName                         string `env:"OPENBAO_SNAPSHOTS_BUCKET_NAME"`
+	OpenBaoVersion                                     string `env:"OPENBAO_VERSION"`
+	StackID                                            string `env:"STACK_ID"`
+	StackIDShort                                       string `env:"STACK_ID_SHORT"`
 
 	// developmentBuildParams holds parameters required only by development
 	// builds.
@@ -882,8 +885,8 @@ func (b *EC2Bootstrapper) configureIAM(ctx context.Context, rootToken RootToken)
 		"autopilot",
 		"set-config",
 		"-cleanup-dead-servers=true",
-		"-min-quorum=3",
-		"-dead-server-last-contact-threshold=10m",
+		"-min-quorum="+cmp.Or(b.params.OpenBaoRaftAutopilotMinQuorum, "3"),
+		"-dead-server-last-contact-threshold="+cmp.Or(b.params.OpenBaoRaftAutopilotDeadServerLastContactThreshold, "10m"),
 	)
 	cmd.Env = append(cmd.Env, "BAO_TOKEN="+string(rootToken))
 	if err := b.runCmd(cmd); err != nil {
