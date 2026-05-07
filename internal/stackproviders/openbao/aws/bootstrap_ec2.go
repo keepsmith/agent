@@ -169,6 +169,10 @@ func (b *EC2Bootstrapper) Bootstrap(ctx context.Context) (err error) {
 		}
 	}()
 
+	if err = b.mountVolumes(ctx); err != nil {
+		return fmt.Errorf("mount volumes: %w", err)
+	}
+
 	if err = b.installOpenBao(ctx); err != nil {
 		return fmt.Errorf("install OpenBao: %w", err)
 	}
@@ -200,6 +204,72 @@ func (b *EC2Bootstrapper) Bootstrap(ctx context.Context) (err error) {
 
 	if err := b.initCluster(ctx, instanceID); err != nil {
 		return fmt.Errorf("init cluster: %w", err)
+	}
+
+	return nil
+}
+
+const (
+	mountWaitInterval    = time.Second
+	mountWaitMaxAttempts = 300
+)
+
+func (b *EC2Bootstrapper) mountVolumes(ctx context.Context) error {
+	volumes := []struct {
+		device     string
+		mountPoint string
+	}{
+		{"/dev/xvdf", "/var/log/openbao"},
+		{"/dev/xvdg", "/opt/openbao"},
+	}
+	for _, v := range volumes {
+		if err := b.mountVolume(ctx, v.device, v.mountPoint); err != nil {
+			return fmt.Errorf("mount %s at %s: %w", v.device, v.mountPoint, err)
+		}
+	}
+	return nil
+}
+
+func (b *EC2Bootstrapper) mountVolume(ctx context.Context, device, mountPoint string) error {
+	if err := waitFor(ctx, func() error {
+		info, err := os.Stat(device)
+		if err != nil {
+			return err
+		}
+		if info.Mode()&os.ModeDevice == 0 || info.Mode()&os.ModeCharDevice != 0 {
+			return fmt.Errorf("%s is not a block device", device)
+		}
+		return nil
+	}, mountWaitInterval, mountWaitMaxAttempts, b.logger); err != nil {
+		return fmt.Errorf("wait for device: %w", err)
+	}
+
+	blkidCmd := b.buildCmd(ctx, "blkid", device)
+	if err := blkidCmd.Run(); err != nil {
+		cmd := b.buildCmd(ctx, "mkfs.ext4", "-q", device)
+		if err := b.runCmd(cmd); err != nil {
+			return fmt.Errorf("format device: %w", err)
+		}
+	}
+
+	if err := os.MkdirAll(mountPoint, 0755); err != nil { //nolint:gosec
+		return fmt.Errorf("mkdir mount point: %w", err)
+	}
+
+	cmd := b.buildCmd(ctx, "mount", device, mountPoint)
+	if err := b.runCmd(cmd); err != nil {
+		return fmt.Errorf("mount device: %w", err)
+	}
+
+	f, err := os.OpenFile("/etc/fstab", os.O_APPEND|os.O_WRONLY, 0644) //nolint:gosec // Standard fstab permissions
+	if err != nil {
+		return fmt.Errorf("open fstab: %w", err)
+	}
+	if _, err := fmt.Fprintf(f, "%s %s ext4 defaults,nofail 0 2\n", device, mountPoint); err != nil {
+		return fmt.Errorf("write fstab: %w", err)
+	}
+	if err := f.Close(); err != nil {
+		return fmt.Errorf("close fstab: %w", err)
 	}
 
 	return nil
