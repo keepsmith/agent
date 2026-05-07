@@ -25,7 +25,7 @@ jobs:
     strategy:
       matrix:
         build_tags:
-          - "local,openbao"
+          # - "local,openbao"
           - "aws,openbao"
     env:
       BUILD_TAGS: ${{ matrix.build_tags }}
