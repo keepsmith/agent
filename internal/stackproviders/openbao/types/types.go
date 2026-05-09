@@ -81,8 +81,8 @@ type UpgradeClient interface {
 	Upgrade(ctx context.Context, params UpgradeParams) error
 }
 
-// AuditLogsUploader uploads rotated audit log files and deletes them locally
-// after a successful upload.
+// AuditLogsUploader uploads rotated audit log files to durable storage.
+// Local retention of rotated files is managed by logrotate.
 type AuditLogsUploader interface {
 	UploadRotatedLogs(ctx context.Context) error
 }

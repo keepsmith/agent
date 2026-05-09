@@ -51,7 +51,10 @@ func (u *AuditLogsUploader) UploadRotatedLogs(ctx context.Context) error {
 
 	for _, dir := range dirs {
 		if err := u.uploadDir(ctx, dir); err != nil {
-			return fmt.Errorf("upload %s: %w", dir, err)
+			if errors.Is(err, context.Canceled) {
+				return err
+			}
+			u.logger.Error("Failed to upload audit logs from dir", "dir", dir, "err", err)
 		}
 	}
 
