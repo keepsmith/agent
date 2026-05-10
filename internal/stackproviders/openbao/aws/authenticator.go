@@ -48,10 +48,14 @@ func NewSTSAuthenticator(retrieveCredentials aws.CredentialsRetriever, baoAddr s
 	}
 }
 
+func buildCacheKey(role, mount string) string {
+	return role + ":" + mount
+}
+
 // Authenticate attempts to authenticate using the IAM instance role for the
 // provided role and mount.
 func (a *STSAuthenticator) Authenticate(ctx context.Context, role string, mount string) (string, error) {
-	cacheKey := role + ":" + mount
+	cacheKey := buildCacheKey(role, mount)
 
 	a.mu.Lock()
 	// Refresh token if it has less than one minute of validity:
@@ -140,4 +144,14 @@ func (a *STSAuthenticator) Authenticate(ctx context.Context, role string, mount 
 	a.mu.Unlock()
 
 	return result.Auth.ClientToken, nil
+}
+
+// Invalidate removes the cached token for the given role and mount.
+func (a *STSAuthenticator) Invalidate(role string, mount string) {
+	cacheKey := buildCacheKey(role, mount)
+
+	a.mu.Lock()
+	defer a.mu.Unlock()
+
+	delete(a.cache, cacheKey)
 }

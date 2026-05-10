@@ -31,6 +31,7 @@ type Config struct {
 // Authenticator authenticates using ambient cloud credentials.
 type Authenticator interface {
 	Authenticate(ctx context.Context, role string, mount string) (string, error)
+	Invalidate(role string, mount string)
 }
 
 // Authenticator constants matching the role and mount created for stackforger

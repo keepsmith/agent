@@ -146,6 +146,9 @@ func (p *Provider) GetMetrics(ctx context.Context) (map[string]any, error) {
 		// Fail-open, in case the OpenBao server is unavailable.
 		p.logger.Info("Failed to fetch OpenBao raft state", "err", err)
 		metrics["raft_state_error"] = err.Error()
+		if errors.Is(err, httpclient.ErrTokenRejected) {
+			p.authenticator.Invalidate(openbaotypes.AuthenticatorRoleClusterOperator, openbaotypes.AuthenticatorMountClusterOperator)
+		}
 	} else {
 		metrics["raft_state"] = json.RawMessage(raftStateBytes)
 	}

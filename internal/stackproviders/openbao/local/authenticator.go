@@ -15,6 +15,8 @@ func (a *insecureAuthenticator) Authenticate(context.Context, string, string) (s
 	return "hunter2", nil
 }
 
+func (a *insecureAuthenticator) Invalidate(string, string) {}
+
 // NewInsecureAuthenticator returns a function that authenticates with a local OpenBao server using a hard-coded
 // root token.
 func NewInsecureAuthenticator(string, types.HTTPClient) openbaotypes.Authenticator {

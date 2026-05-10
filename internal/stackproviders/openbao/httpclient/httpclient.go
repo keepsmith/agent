@@ -9,6 +9,7 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -17,6 +18,10 @@ import (
 
 	openbaotypes "github.com/stackforger/agent/internal/stackproviders/openbao/types"
 )
+
+// ErrTokenRejected is returned when the server rejects the provided token with
+// a 401 or 403 response.
+var ErrTokenRejected = errors.New("token rejected")
 
 // timeout is a safe maximum value, and should be further tuned on a
 // per-request basis.
@@ -105,6 +110,9 @@ func GetRaftStateBytes(ctx context.Context, serverAddr, token string, httpClient
 	}
 	defer resp.Body.Close() //nolint:errcheck
 
+	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
+		return nil, fmt.Errorf("%w: %d", ErrTokenRejected, resp.StatusCode)
+	}
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("unexpected status code: %d", resp.StatusCode)
 	}

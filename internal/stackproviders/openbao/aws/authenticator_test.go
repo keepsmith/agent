@@ -60,3 +60,44 @@ func TestSTSAuthenticator(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "s3cr3t", token)
 }
+
+func TestSTSAuthenticator_Invalidate(t *testing.T) {
+	retrieveCredentials := func(context.Context) (awssdk.Credentials, error) {
+		return awssdk.Credentials{}, nil
+	}
+
+	newLoginResponse := func() *http.Response {
+		return &http.Response{
+			StatusCode: http.StatusOK,
+			Body:       io.NopCloser(strings.NewReader(`{"auth":{"client_token":"s3cr3t","lease_duration":65}}`)),
+		}
+	}
+
+	httpClient := mocks.NewHTTPClient(t)
+	httpClient.
+		EXPECT().
+		Do(mock.MatchedBy(func(req *http.Request) bool {
+			return req.URL.String() == "https://localhost:8200/v1/auth/auth-mount/login"
+		})).
+		Return(newLoginResponse(), nil).
+		Once()
+	httpClient.
+		EXPECT().
+		Do(mock.MatchedBy(func(req *http.Request) bool {
+			return req.URL.String() == "https://localhost:8200/v1/auth/auth-mount/login"
+		})).
+		Return(newLoginResponse(), nil).
+		Once()
+
+	authenticator := aws.NewSTSAuthenticator(retrieveCredentials, "https://localhost:8200", httpClient)
+
+	token, err := authenticator.Authenticate(t.Context(), "my-role", "auth-mount")
+	require.NoError(t, err)
+	assert.Equal(t, "s3cr3t", token)
+
+	authenticator.Invalidate("my-role", "auth-mount")
+
+	token, err = authenticator.Authenticate(t.Context(), "my-role", "auth-mount")
+	require.NoError(t, err)
+	assert.Equal(t, "s3cr3t", token)
+}
