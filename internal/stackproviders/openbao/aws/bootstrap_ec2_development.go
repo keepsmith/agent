@@ -25,7 +25,7 @@ func (b *EC2Bootstrapper) maybeInstallDevelopmentExtras(ctx context.Context) err
 	cmd := b.buildCmd(ctx,
 		"sh",
 		"-c",
-		`curl --retry 24 --retry-delay 5 --retry-all-errors --fail --silent --show-error --location "https://tailscale.com/install.sh" | sh`,
+		`curl --retry 24 --retry-delay 5 --retry-all-errors --fail --silent --show-error --location "https://tailscale.com/install.sh" -o tailscale-install.sh && sh tailscale-install.sh`,
 	)
 	if err := b.runCmd(cmd); err != nil {
 		return fmt.Errorf("install tailscale: %w", err)
