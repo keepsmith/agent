@@ -22,11 +22,12 @@ const (
 )
 
 type RegisterSnapshotRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Uri           string                 `protobuf:"bytes,1,opt,name=uri,proto3" json:"uri,omitempty"`
-	Bytes         int64                  `protobuf:"varint,2,opt,name=bytes,proto3" json:"bytes,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state                      protoimpl.MessageState `protogen:"open.v1"`
+	Uri                        string                 `protobuf:"bytes,1,opt,name=uri,proto3" json:"uri,omitempty"`
+	Bytes                      int64                  `protobuf:"varint,2,opt,name=bytes,proto3" json:"bytes,omitempty"`
+	CredentialsSecretVersionId *string                `protobuf:"bytes,3,opt,name=credentials_secret_version_id,json=credentialsSecretVersionId,proto3,oneof" json:"credentials_secret_version_id,omitempty"`
+	unknownFields              protoimpl.UnknownFields
+	sizeCache                  protoimpl.SizeCache
 }
 
 func (x *RegisterSnapshotRequest) Reset() {
@@ -71,6 +72,13 @@ func (x *RegisterSnapshotRequest) GetBytes() int64 {
 		return x.Bytes
 	}
 	return 0
+}
+
+func (x *RegisterSnapshotRequest) GetCredentialsSecretVersionId() string {
+	if x != nil && x.CredentialsSecretVersionId != nil {
+		return *x.CredentialsSecretVersionId
+	}
+	return ""
 }
 
 type RegisterSnapshotResponse struct {
@@ -210,10 +218,12 @@ var File_openbao_v1_snapshots_proto protoreflect.FileDescriptor
 const file_openbao_v1_snapshots_proto_rawDesc = "" +
 	"\n" +
 	"\x1aopenbao/v1/snapshots.proto\x12\n" +
-	"openbao.v1\"A\n" +
+	"openbao.v1\"\xab\x01\n" +
 	"\x17RegisterSnapshotRequest\x12\x10\n" +
 	"\x03uri\x18\x01 \x01(\tR\x03uri\x12\x14\n" +
-	"\x05bytes\x18\x02 \x01(\x03R\x05bytes\";\n" +
+	"\x05bytes\x18\x02 \x01(\x03R\x05bytes\x12F\n" +
+	"\x1dcredentials_secret_version_id\x18\x03 \x01(\tH\x00R\x1acredentialsSecretVersionId\x88\x01\x01B \n" +
+	"\x1e_credentials_secret_version_id\";\n" +
 	"\x18RegisterSnapshotResponse\x12\x1f\n" +
 	"\vsnapshot_id\x18\x01 \x01(\tR\n" +
 	"snapshotId\"e\n" +
@@ -264,6 +274,7 @@ func file_openbao_v1_snapshots_proto_init() {
 	if File_openbao_v1_snapshots_proto != nil {
 		return
 	}
+	file_openbao_v1_snapshots_proto_msgTypes[0].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

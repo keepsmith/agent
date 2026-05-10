@@ -114,12 +114,13 @@ func (x *CreateSnapshotCommand) GetScheduled() bool {
 
 // RestoreSnapshotCommand instructs a node to restore a snapshot.
 type RestoreSnapshotCommand struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	SnapshotId    string                 `protobuf:"bytes,1,opt,name=snapshot_id,json=snapshotId,proto3" json:"snapshot_id,omitempty"`
-	RestoreId     string                 `protobuf:"bytes,2,opt,name=restore_id,json=restoreId,proto3" json:"restore_id,omitempty"`
-	Uri           string                 `protobuf:"bytes,3,opt,name=uri,proto3" json:"uri,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state                      protoimpl.MessageState `protogen:"open.v1"`
+	SnapshotId                 string                 `protobuf:"bytes,1,opt,name=snapshot_id,json=snapshotId,proto3" json:"snapshot_id,omitempty"`
+	RestoreId                  string                 `protobuf:"bytes,2,opt,name=restore_id,json=restoreId,proto3" json:"restore_id,omitempty"`
+	Uri                        string                 `protobuf:"bytes,3,opt,name=uri,proto3" json:"uri,omitempty"`
+	CredentialsSecretVersionId *string                `protobuf:"bytes,4,opt,name=credentials_secret_version_id,json=credentialsSecretVersionId,proto3,oneof" json:"credentials_secret_version_id,omitempty"`
+	unknownFields              protoimpl.UnknownFields
+	sizeCache                  protoimpl.SizeCache
 }
 
 func (x *RestoreSnapshotCommand) Reset() {
@@ -169,6 +170,13 @@ func (x *RestoreSnapshotCommand) GetRestoreId() string {
 func (x *RestoreSnapshotCommand) GetUri() string {
 	if x != nil {
 		return x.Uri
+	}
+	return ""
+}
+
+func (x *RestoreSnapshotCommand) GetCredentialsSecretVersionId() string {
+	if x != nil && x.CredentialsSecretVersionId != nil {
+		return *x.CredentialsSecretVersionId
 	}
 	return ""
 }
@@ -323,13 +331,15 @@ const file_openbao_v1_commands_proto_rawDesc = "" +
 	"\x19openbao/v1/commands.proto\x12\n" +
 	"openbao.v1\"5\n" +
 	"\x15CreateSnapshotCommand\x12\x1c\n" +
-	"\tscheduled\x18\x01 \x01(\bR\tscheduled\"j\n" +
+	"\tscheduled\x18\x01 \x01(\bR\tscheduled\"\xd4\x01\n" +
 	"\x16RestoreSnapshotCommand\x12\x1f\n" +
 	"\vsnapshot_id\x18\x01 \x01(\tR\n" +
 	"snapshotId\x12\x1d\n" +
 	"\n" +
 	"restore_id\x18\x02 \x01(\tR\trestoreId\x12\x10\n" +
-	"\x03uri\x18\x03 \x01(\tR\x03uri\"0\n" +
+	"\x03uri\x18\x03 \x01(\tR\x03uri\x12F\n" +
+	"\x1dcredentials_secret_version_id\x18\x04 \x01(\tH\x00R\x1acredentialsSecretVersionId\x88\x01\x01B \n" +
+	"\x1e_credentials_secret_version_id\"0\n" +
 	"\x11RemovePeerCommand\x12\x1b\n" +
 	"\tserver_id\x18\x01 \x01(\tR\bserverId\"\x1b\n" +
 	"\x19PrepareForShutdownCommand\"\xa5\x01\n" +
@@ -380,6 +390,7 @@ func file_openbao_v1_commands_proto_init() {
 	if File_openbao_v1_commands_proto != nil {
 		return
 	}
+	file_openbao_v1_commands_proto_msgTypes[1].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

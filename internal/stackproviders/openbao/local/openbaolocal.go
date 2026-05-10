@@ -44,6 +44,19 @@ func (p *Provider) GetAuditLogsUploader() openbaotypes.AuditLogsUploader {
 	return &noopAuditLogsUploader{}
 }
 
+// GetCredentialsManager implements [openbaotypes.OpenBaoCloudProvider].
+func (p *Provider) GetCredentialsManager() openbaotypes.CredentialsManager {
+	return &noopCredentialsManager{}
+}
+
 type noopAuditLogsUploader struct{}
 
 func (n *noopAuditLogsUploader) UploadRotatedLogs(_ context.Context) error { return nil }
+
+type noopCredentialsManager struct{}
+
+func (n *noopCredentialsManager) CurrentVersionID(_ context.Context) (string, error) {
+	return "", nil
+}
+
+func (n *noopCredentialsManager) RestoreVersion(_ context.Context, _ string) error { return nil }

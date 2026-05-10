@@ -703,17 +703,18 @@ func (b *EC2Bootstrapper) installAgent(ctx context.Context, instanceID string) e
 	}
 
 	vars := map[string]string{
-		"agent_state_bucket_name":  b.params.AgentStateBucketName,
-		"api_ca_cert_pem":          b.params.APICACertPEM,
-		"api_endpoint":             b.params.APIEndpoint,
-		"api_mtls_client_cert_pem": b.params.APIMTLSClientCertPEM,
-		"api_mtls_client_key_pem":  b.params.APIMTLSClientKeyPEM,
-		"audit_logs_bucket_name":   b.params.OpenBaoAuditLogsBucketName,
-		"aws_region":               b.params.AWSRegion,
-		"ec2_instance_id":          instanceID,
-		"snapshots_bucket_name":    b.params.OpenBaoSnapshotsBucketName,
-		"stack_id":                 b.params.StackID,
-		"stackforger_cloud_region": b.params.AWSRegion,
+		"agent_state_bucket_name":      b.params.AgentStateBucketName,
+		"api_ca_cert_pem":              b.params.APICACertPEM,
+		"api_endpoint":                 b.params.APIEndpoint,
+		"api_mtls_client_cert_pem":     b.params.APIMTLSClientCertPEM,
+		"api_mtls_client_key_pem":      b.params.APIMTLSClientKeyPEM,
+		"audit_logs_bucket_name":       b.params.OpenBaoAuditLogsBucketName,
+		"aws_region":                   b.params.AWSRegion,
+		"ec2_instance_id":              instanceID,
+		"root_credentials_secret_name": b.params.OpenBaoRootCredentialsSecretName,
+		"snapshots_bucket_name":        b.params.OpenBaoSnapshotsBucketName,
+		"stack_id":                     b.params.StackID,
+		"stackforger_cloud_region":     b.params.AWSRegion,
 	}
 	envFile := os.Expand(stackforgerAgentEnvFile, func(key string) string {
 		return vars[key]
@@ -943,6 +944,7 @@ func (b *EC2Bootstrapper) configureIAM(ctx context.Context, rootToken RootToken)
 		"policies="+openBaoClusterOperatorPolicyName,
 		"token_ttl=5m",
 		"token_max_ttl=15m",
+		"resolve_aws_unique_ids=false",
 	)
 	cmd.Env = append(cmd.Env, "BAO_TOKEN="+string(rootToken))
 	if err := b.runCmd(cmd); err != nil {

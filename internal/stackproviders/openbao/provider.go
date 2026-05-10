@@ -82,6 +82,7 @@ func NewProvider(
 		authenticator,
 		openBaoCloudProvider.GetSnapshotClient(),
 		openBaoCloudProvider.GetUpgradeClient(),
+		openBaoCloudProvider.GetCredentialsManager(),
 		apiClient,
 		httpClient,
 		exec.CommandContext,

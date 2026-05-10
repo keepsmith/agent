@@ -14,12 +14,13 @@ import (
 
 // Provider implements [openbaotypes.OpenBaoCloudProvider].
 type Provider struct {
-	awsProvider         *aws.Provider
-	httpClient          openbaotypes.OpenBaoHTTPClient
-	snapshotsBucketName string
-	auditLogsBucketName string
-	cfg                 openbaotypes.Config
-	logger              *slog.Logger
+	awsProvider               *aws.Provider
+	httpClient                openbaotypes.OpenBaoHTTPClient
+	snapshotsBucketName       string
+	auditLogsBucketName       string
+	rootCredentialsSecretName string
+	cfg                       openbaotypes.Config
+	logger                    *slog.Logger
 }
 
 // NewProvider returns a new *Provider.
@@ -34,13 +35,19 @@ func NewProvider(awsProvider *aws.Provider, httpClient openbaotypes.OpenBaoHTTPC
 		return nil, fmt.Errorf("missing STACKFORGER_AWS_AUDIT_LOGS_BUCKET_NAME")
 	}
 
+	rootCredentialsSecretName := os.Getenv("STACKFORGER_AWS_ROOT_CREDENTIALS_SECRET_NAME")
+	if rootCredentialsSecretName == "" {
+		return nil, fmt.Errorf("missing STACKFORGER_AWS_ROOT_CREDENTIALS_SECRET_NAME")
+	}
+
 	return &Provider{
-		awsProvider:         awsProvider,
-		httpClient:          httpClient,
-		snapshotsBucketName: snapshotsBucketName,
-		auditLogsBucketName: auditLogsBucketName,
-		cfg:                 cfg,
-		logger:              logger,
+		awsProvider:               awsProvider,
+		httpClient:                httpClient,
+		snapshotsBucketName:       snapshotsBucketName,
+		auditLogsBucketName:       auditLogsBucketName,
+		rootCredentialsSecretName: rootCredentialsSecretName,
+		cfg:                       cfg,
+		logger:                    logger,
 	}, nil
 }
 
@@ -82,4 +89,9 @@ func (p *Provider) GetAuditLogsUploader() openbaotypes.AuditLogsUploader {
 		p.awsProvider.GetInstanceID(),
 		p.logger,
 	)
+}
+
+// GetCredentialsManager implements [openbaotypes.OpenBaoCloudProvider].
+func (p *Provider) GetCredentialsManager() openbaotypes.CredentialsManager {
+	return NewCredentialsManager(p.awsProvider.GetSecretsManagerClient(), p.rootCredentialsSecretName)
 }

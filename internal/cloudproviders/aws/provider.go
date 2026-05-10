@@ -9,12 +9,14 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/aws/aws-sdk-go-v2/service/secretsmanager"
 )
 
 // Provider is an AWS cloud provider.
 type Provider struct {
 	credentialsRetriever CredentialsRetriever
 	s3Client             S3Client
+	secretsManagerClient SecretsManagerClient
 	cfg                  Config
 	logger               *slog.Logger
 }
@@ -26,10 +28,17 @@ type S3Client interface {
 	DeleteObject(ctx context.Context, params *s3.DeleteObjectInput, optFns ...func(*s3.Options)) (*s3.DeleteObjectOutput, error)
 }
 
+// SecretsManagerClient is a Secrets Manager client.
+type SecretsManagerClient interface {
+	DescribeSecret(ctx context.Context, params *secretsmanager.DescribeSecretInput, optFns ...func(*secretsmanager.Options)) (*secretsmanager.DescribeSecretOutput, error)
+	UpdateSecretVersionStage(ctx context.Context, params *secretsmanager.UpdateSecretVersionStageInput, optFns ...func(*secretsmanager.Options)) (*secretsmanager.UpdateSecretVersionStageOutput, error)
+}
+
 // Dependencies holds dependencies.
 type Dependencies struct {
 	CredentialsRetriever CredentialsRetriever
 	S3Client             S3Client
+	SecretsManagerClient SecretsManagerClient
 	Logger               *slog.Logger
 }
 
@@ -48,6 +57,7 @@ type CredentialsRetriever func(context.Context) (aws.Credentials, error)
 func NewProvider(
 	credentialsRetriever CredentialsRetriever,
 	s3Client S3Client,
+	secretsManagerClient SecretsManagerClient,
 	logger *slog.Logger,
 	getEnv func(string) string,
 ) (*Provider, error) {
@@ -74,6 +84,7 @@ func NewProvider(
 		},
 		credentialsRetriever: credentialsRetriever,
 		s3Client:             s3Client,
+		secretsManagerClient: secretsManagerClient,
 		logger:               logger,
 	}, nil
 }
@@ -106,4 +117,9 @@ func (p *Provider) GetCredentialsRetriever() CredentialsRetriever {
 // GetS3Client returns the S3 client.
 func (p *Provider) GetS3Client() S3Client {
 	return p.s3Client
+}
+
+// GetSecretsManagerClient returns the Secrets Manager client.
+func (p *Provider) GetSecretsManagerClient() SecretsManagerClient {
+	return p.secretsManagerClient
 }

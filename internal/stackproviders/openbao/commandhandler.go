@@ -25,16 +25,17 @@ import (
 
 // CommandHandler is an OpenBao action handler.
 type CommandHandler struct {
-	stackID        uuid.UUID
-	cloudProvider  types.CloudProvider
-	authenticator  openbaotypes.Authenticator
-	snapshotClient openbaotypes.SnapshotClient
-	upgradeClient  openbaotypes.UpgradeClient
-	apiClient      openbaotypes.APIClient
-	httpClient     openbaotypes.OpenBaoHTTPClient
-	commandFunc    types.CommandFunc
-	cfg            openbaotypes.Config
-	logger         *slog.Logger
+	stackID            uuid.UUID
+	cloudProvider      types.CloudProvider
+	authenticator      openbaotypes.Authenticator
+	snapshotClient     openbaotypes.SnapshotClient
+	upgradeClient      openbaotypes.UpgradeClient
+	credentialsManager openbaotypes.CredentialsManager
+	apiClient          openbaotypes.APIClient
+	httpClient         openbaotypes.OpenBaoHTTPClient
+	commandFunc        types.CommandFunc
+	cfg                openbaotypes.Config
+	logger             *slog.Logger
 }
 
 // NewCommandHandler returns a new OpenBao action handler.
@@ -44,6 +45,7 @@ func NewCommandHandler(
 	authenticator openbaotypes.Authenticator,
 	snapshotClient openbaotypes.SnapshotClient,
 	upgradeClient openbaotypes.UpgradeClient,
+	credentialsManager openbaotypes.CredentialsManager,
 	apiClient openbaotypes.APIClient,
 	httpClient openbaotypes.OpenBaoHTTPClient,
 	commandFunc types.CommandFunc,
@@ -51,16 +53,17 @@ func NewCommandHandler(
 	logger *slog.Logger,
 ) (*CommandHandler, error) {
 	return &CommandHandler{
-		stackID:        stackID,
-		cloudProvider:  cloudProvider,
-		authenticator:  authenticator,
-		snapshotClient: snapshotClient,
-		upgradeClient:  upgradeClient,
-		apiClient:      apiClient,
-		httpClient:     httpClient,
-		commandFunc:    commandFunc,
-		cfg:            cfg,
-		logger:         logger,
+		stackID:            stackID,
+		cloudProvider:      cloudProvider,
+		authenticator:      authenticator,
+		snapshotClient:     snapshotClient,
+		upgradeClient:      upgradeClient,
+		credentialsManager: credentialsManager,
+		apiClient:          apiClient,
+		httpClient:         httpClient,
+		commandFunc:        commandFunc,
+		cfg:                cfg,
+		logger:             logger,
 	}, nil
 }
 
@@ -130,10 +133,20 @@ func (h *CommandHandler) handleSnapshotsCreate(ctx context.Context, cmd *openbao
 		}
 	}
 
-	if _, err = h.apiClient.RegisterSnapshot(ctx, &openbaov1.RegisterSnapshotRequest{
+	credentialsSecretVersionID, err := h.credentialsManager.CurrentVersionID(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("current credentials version: %w", err)
+	}
+
+	registerReq := &openbaov1.RegisterSnapshotRequest{
 		Uri:   result.URI,
 		Bytes: result.Bytes,
-	}); err != nil {
+	}
+	if credentialsSecretVersionID != "" {
+		registerReq.CredentialsSecretVersionId = &credentialsSecretVersionID
+	}
+
+	if _, err = h.apiClient.RegisterSnapshot(ctx, registerReq); err != nil {
 		return nil, fmt.Errorf("register snapshot: %w", err)
 	}
 
@@ -237,6 +250,15 @@ func (h *CommandHandler) handleSnapshotsRestore(ctx context.Context, cmd *openba
 	}
 
 	h.logger.Info("Restored snapshot successfully", "key", cmd.GetUri())
+
+	if versionID := cmd.GetCredentialsSecretVersionId(); versionID != "" {
+		if err := h.credentialsManager.RestoreVersion(ctx, versionID); err != nil {
+			return nil, fmt.Errorf("restore credentials secret version: %w", err)
+		}
+		h.logger.Info("Restored credentials secret version", "version_id", versionID)
+	}
+
+	h.authenticator.Invalidate(openbaotypes.AuthenticatorRoleClusterOperator, openbaotypes.AuthenticatorMountClusterOperator)
 
 	return map[string]string{"snapshot_id": cmd.GetSnapshotId(), "uri": cmd.GetUri()}, nil
 }
