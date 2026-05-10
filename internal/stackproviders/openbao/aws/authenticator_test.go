@@ -79,14 +79,14 @@ func TestSTSAuthenticator_Invalidate(t *testing.T) {
 		Do(mock.MatchedBy(func(req *http.Request) bool {
 			return req.URL.String() == "https://localhost:8200/v1/auth/auth-mount/login"
 		})).
-		Return(newLoginResponse(), nil).
+		Return(newLoginResponse(), nil). //nolint:bodyclose
 		Once()
 	httpClient.
 		EXPECT().
 		Do(mock.MatchedBy(func(req *http.Request) bool {
 			return req.URL.String() == "https://localhost:8200/v1/auth/auth-mount/login"
 		})).
-		Return(newLoginResponse(), nil).
+		Return(newLoginResponse(), nil). //nolint:bodyclose
 		Once()
 
 	authenticator := aws.NewSTSAuthenticator(retrieveCredentials, "https://localhost:8200", httpClient)

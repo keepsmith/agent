@@ -5,6 +5,9 @@ filename: "{{ .InterfaceName | lower }}_mock.go"
 structname: "{{ .InterfaceName }}"
 force-file-write: true
 formatter: goimports
+formatter-options:
+  goimports:
+    local-prefix: github.com/stackforger
 log-level: info
 pkgname: mocks
 recursive: false

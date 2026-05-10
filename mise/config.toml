@@ -53,7 +53,6 @@ alias = "gm"
 description = "Generate code"
 alias = "g"
 depends = ["generate_proto", "generate_mocks"]
-depends_post = ["fmt"]
 
 [tasks.release_development]
 description = "Trigger the development release workflow on GitHub Actions"

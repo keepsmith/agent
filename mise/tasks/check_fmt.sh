@@ -3,7 +3,7 @@
 
 set -euo pipefail
 
-out=$(go tool goimports -l -local github.com/stackforger .)
+out=$(find . -name '*.go' -not -path './internal/generated/*' -print0 | xargs -0 go tool goimports -l -local github.com/stackforger)
 if [ -n "$out" ]; then
     echo "Inconsistent formatting detected. Run 'mise run fmt':"
     echo "$out"
