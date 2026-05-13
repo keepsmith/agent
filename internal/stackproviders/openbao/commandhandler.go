@@ -194,34 +194,12 @@ func (h *CommandHandler) handleSnapshotsRestore(ctx context.Context, cmd *openba
 		return nil, fmt.Errorf("missing URI")
 	}
 
-	restoreID, err := uuid.Parse(cmd.GetRestoreId())
-	if err != nil {
-		return nil, fmt.Errorf("parse restore ID: %w", err)
-	}
-
-	defer func() {
-		var errString string
-		if err != nil {
-			errString = err.Error()
-		}
-
-		if _, notifyErr := h.apiClient.NotifyRestoreCompleted(ctx, &openbaov1.NotifyRestoreCompletedRequest{
-			SnapshotRestoreId: restoreID.String(),
-			Error:             errString,
-		}); notifyErr != nil {
-			h.logger.Error(
-				"Error notifying API of completed restore",
-				"err", notifyErr,
-				"restore_err", err,
-				"snapshot_restore_id", restoreID.String(),
-			)
-		}
-	}()
-
 	snapshot, err := h.snapshotClient.GetSnapshot(ctx, cmd.GetUri())
 	if err != nil {
 		return nil, fmt.Errorf("get snapshot: %w", err)
 	}
+
+	// TODO: move logic below to snapshot client
 
 	token, err := h.authenticator.Authenticate(ctx, openbaotypes.AuthenticatorRoleClusterOperator, openbaotypes.AuthenticatorMountClusterOperator)
 	if err != nil {
