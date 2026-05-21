@@ -10,104 +10,221 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	awssdk "github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/smithy-go"
 
 	"github.com/stackforger/agent/internal/cloudproviders/aws"
+	openbaov1 "github.com/stackforger/agent/internal/generated/grpc/openbao/v1"
+	sharedv1 "github.com/stackforger/agent/internal/generated/grpc/shared/v1"
+	openbaotypes "github.com/stackforger/agent/internal/stackproviders/openbao/types"
+	"github.com/stackforger/agent/internal/types"
 )
+
+const (
+	logrotateConfigPath = "/etc/stackforger/logrotate-openbao.conf"
+	logrotateStatePath  = "/var/lib/logrotate/openbao.status"
+)
+
+var logDirs = []string{
+	"/var/log/openbao",
+	"/var/log/openbao-secondary",
+}
 
 // AuditLogsUploader uploads rotated OpenBao audit log files to S3.
 type AuditLogsUploader struct {
-	s3Client   aws.S3Client
-	bucketName string
-	instanceID string
-	logger     *slog.Logger
+	s3Client    aws.S3Client
+	apiClient   openbaotypes.APIClient
+	commandFunc types.CommandFunc
+	bucketName  string
+	instanceID  string
+	logger      *slog.Logger
 }
 
 // NewAuditLogsUploader returns a new *AuditLogsUploader.
 func NewAuditLogsUploader(
 	s3Client aws.S3Client,
+	apiClient openbaotypes.APIClient,
+	commandFunc types.CommandFunc,
 	bucketName string,
 	instanceID string,
 	logger *slog.Logger,
 ) *AuditLogsUploader {
 	return &AuditLogsUploader{
-		s3Client:   s3Client,
-		bucketName: bucketName,
-		instanceID: instanceID,
-		logger:     logger,
+		s3Client:    s3Client,
+		apiClient:   apiClient,
+		commandFunc: commandFunc,
+		bucketName:  bucketName,
+		instanceID:  instanceID,
+		logger:      logger,
 	}
 }
 
-// UploadRotatedLogs scans the audit log directories for rotated log files
-// and uploads any that haven't already been uploaded to S3.
-func (u *AuditLogsUploader) UploadRotatedLogs(ctx context.Context) error {
-	dirs := []string{
-		"/var/log/openbao",
-		"/var/log/openbao-secondary",
-	}
-
-	for _, dir := range dirs {
-		if err := u.uploadDir(ctx, dir); err != nil {
-			if errors.Is(err, context.Canceled) {
-				return err
-			}
-			u.logger.Error("Failed to upload audit logs from dir", "dir", dir, "err", err)
-		}
+// ForceRotate calls logrotate for OpenBao logs with --force.
+func (u *AuditLogsUploader) ForceRotate(ctx context.Context) error {
+	cmd := u.commandFunc(ctx, "sudo", "/usr/sbin/logrotate", "--force", "--state", logrotateStatePath, logrotateConfigPath)
+	if output, err := cmd.CombinedOutput(); err != nil {
+		return fmt.Errorf("force logrotate: %w: %s", err, string(output))
 	}
 
 	return nil
 }
 
-func (u *AuditLogsUploader) uploadDir(ctx context.Context, dir string) error {
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		if os.IsNotExist(err) {
-			return nil
+// UploadRotatedLogs scans the audit log directories for rotated log files
+// and uploads any that haven't already been uploaded to S3, and records the
+// upload with the API.
+func (u *AuditLogsUploader) UploadRotatedLogs(ctx context.Context) error {
+	var (
+		uploadedBytes int64
+		uploadErr     error
+	)
+
+	defer func() {
+		var errPtr *string
+		if uploadErr != nil {
+			errPtr = new(uploadErr.Error())
 		}
-		return fmt.Errorf("read dir: %w", err)
+
+		if _, reqErr := u.apiClient.RecordUploadAuditLogs(context.WithoutCancel(ctx), &openbaov1.RecordUploadAuditLogsRequest{
+			NodeIdentity: &sharedv1.NodeIdentity{
+				CloudProvider:   sharedv1.CloudProvider_CLOUD_PROVIDER_AWS,
+				CloudInstanceId: u.instanceID,
+			},
+			UploadedBytes: uploadedBytes,
+			UploadError:   errPtr,
+		}); reqErr != nil {
+			u.logger.Error("Error recording audit log upload", "err", reqErr)
+		}
+	}()
+
+	for _, dir := range logDirs {
+		n, err := u.uploadDir(ctx, dir)
+		uploadedBytes += n
+		if err != nil {
+			if errors.Is(err, context.Canceled) {
+				return err
+			}
+			uploadErr = errors.Join(uploadErr, err)
+		}
 	}
 
-	for _, entry := range entries {
-		if entry.IsDir() {
-			continue
-		}
+	return uploadErr
+}
 
-		if !isRotatedLog(entry.Name()) {
+func (u *AuditLogsUploader) uploadDir(ctx context.Context, dir string) (int64, error) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return 0, fmt.Errorf("read dir %s: %w", dir, err)
+	}
+
+	type pendingUpload struct {
+		path string
+		key  string
+	}
+
+	var errs error
+	var pending []pendingUpload
+	prefixes := make(map[string]struct{})
+
+	for _, entry := range entries {
+		if entry.IsDir() || !isRotatedLog(entry.Name()) {
 			continue
 		}
 
 		path := filepath.Join(dir, entry.Name())
-		if err := u.upload(ctx, dir, path); err != nil {
-			u.logger.Error("Failed to upload audit log", "path", path, "err", err)
+		info, err := entry.Info()
+		if err != nil {
+			errs = errors.Join(errs, fmt.Errorf("%s: info: %w", path, err))
 			continue
+		}
+
+		modTime := info.ModTime().UTC()
+		prefixes[u.keyPrefix(dir, modTime)] = struct{}{}
+		pending = append(pending, pendingUpload{path: path, key: u.key(dir, path, modTime)})
+	}
+
+	uploaded, err := u.listUploadedKeys(ctx, prefixes)
+	if err != nil {
+		return 0, errors.Join(errs, fmt.Errorf("list uploaded keys for %s: %w", dir, err))
+	}
+
+	var total int64
+	for _, p := range pending {
+		if _, ok := uploaded[p.key]; ok {
+			continue
+		}
+
+		n, err := u.upload(ctx, p.key, p.path)
+		if err != nil {
+			if errors.Is(err, context.Canceled) {
+				return total, err
+			}
+			errs = errors.Join(errs, fmt.Errorf("%s: %w", p.path, err))
+			continue
+		}
+
+		total += n
+	}
+
+	return total, errs
+}
+
+func (u *AuditLogsUploader) keyPrefix(dir string, modTime time.Time) string {
+	return fmt.Sprintf("audit-logs/%d/%02d/%02d/%s/%s/",
+		modTime.Year(), modTime.Month(), modTime.Day(),
+		u.instanceID,
+		filepath.Base(dir),
+	)
+}
+
+func (u *AuditLogsUploader) key(dir string, path string, modTime time.Time) string {
+	return u.keyPrefix(dir, modTime) + filepath.Base(path)
+}
+
+func (u *AuditLogsUploader) listUploadedKeys(ctx context.Context, prefixes map[string]struct{}) (map[string]struct{}, error) {
+	keys := make(map[string]struct{})
+	for prefix := range prefixes {
+		var token *string
+		for {
+			out, err := u.s3Client.ListObjectsV2(ctx, &s3.ListObjectsV2Input{
+				Bucket:            new(u.bucketName),
+				Prefix:            new(prefix),
+				ContinuationToken: token,
+			})
+			if err != nil {
+				return nil, fmt.Errorf("list objects %s: %w", prefix, err)
+			}
+
+			for _, obj := range out.Contents {
+				if obj.Key != nil {
+					keys[*obj.Key] = struct{}{}
+				}
+			}
+
+			if out.IsTruncated == nil || !*out.IsTruncated {
+				break
+			}
+
+			token = out.NextContinuationToken
 		}
 	}
 
-	return nil
+	return keys, nil
 }
 
-func (u *AuditLogsUploader) upload(ctx context.Context, dir string, path string) error {
+func (u *AuditLogsUploader) upload(ctx context.Context, key string, path string) (int64, error) {
 	f, err := os.Open(path) //nolint:gosec // Safe to pass variable to os.Open
 	if err != nil {
-		return fmt.Errorf("open: %w", err)
+		return 0, fmt.Errorf("open: %w", err)
 	}
 	defer f.Close() //nolint:errcheck
 
 	info, err := f.Stat()
 	if err != nil {
-		return fmt.Errorf("stat: %w", err)
+		return 0, fmt.Errorf("stat: %w", err)
 	}
-
-	modTime := info.ModTime().UTC()
-	key := fmt.Sprintf("audit-logs/%d/%02d/%02d/%s/%s/%s",
-		modTime.Year(), modTime.Month(), modTime.Day(),
-		u.instanceID,
-		filepath.Base(dir),
-		filepath.Base(path),
-	)
 
 	u.logger.Info("Uploading audit log", "path", path, "key", key, "size", info.Size())
 
@@ -120,13 +237,12 @@ func (u *AuditLogsUploader) upload(ctx context.Context, dir string, path string)
 	})
 	if err != nil {
 		if isPreconditionFailed(err) {
-			u.logger.Info("Audit log already uploaded, skipping", "path", path, "key", key)
-			return nil
+			return 0, fmt.Errorf("object already exists despite not being listed: %s", key)
 		}
-		return fmt.Errorf("put object: %w", err)
+		return 0, fmt.Errorf("put object: %w", err)
 	}
 
-	return nil
+	return info.Size(), nil
 }
 
 // isPreconditionFailed returns true if the error indicates the If-None-Match
@@ -139,8 +255,6 @@ func isPreconditionFailed(err error) bool {
 	return false
 }
 
-// isRotatedLog returns true if the filename looks like a rotated log file
-// (e.g. "audit.log.1", "audit.log.2.gz") rather than the active log file.
 func isRotatedLog(name string) bool {
-	return strings.Contains(name, ".log.")
+	return strings.Contains(name, ".log") && !strings.HasSuffix(name, ".log")
 }

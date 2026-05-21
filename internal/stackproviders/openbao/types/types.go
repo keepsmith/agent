@@ -94,6 +94,7 @@ type UpgradeClient interface {
 // Local retention of rotated files is managed by logrotate.
 type AuditLogsUploader interface {
 	UploadRotatedLogs(ctx context.Context) error
+	ForceRotate(ctx context.Context) error
 }
 
 // OpenBaoHTTPClient is an HTTP client configured to communicate with the
@@ -106,4 +107,5 @@ type OpenBaoHTTPClient interface {
 type APIClient interface {
 	openbaov1.SnapshotsServiceClient
 	openbaov1.UpgradesServiceClient
+	openbaov1.AuditLogsServiceClient
 }

@@ -3,7 +3,7 @@
     maxsize 100M
     rotate 720
     dateext
-    dateformat -%Y%m%d-%H
+    dateformat -%Y%m%d-%H%M%S
     compress
     missingok
     notifempty

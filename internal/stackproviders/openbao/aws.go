@@ -15,6 +15,7 @@ import (
 func buildOpenBaoCloudProvider(
 	cp types.CloudProvider,
 	httpClient openbaotypes.OpenBaoHTTPClient,
+	apiClient openbaotypes.APIClient,
 	cfg openbaotypes.Config,
 	logger *slog.Logger,
 ) (openbaotypes.OpenBaoCloudProvider, error) {
@@ -22,7 +23,7 @@ func buildOpenBaoCloudProvider(
 	if !ok {
 		return nil, fmt.Errorf("build OpenBao cloud provider: expected *aws.Provider, got %T", cp)
 	}
-	ocp, err := openbaoaws.NewProvider(awsProvider, httpClient, cfg, logger)
+	ocp, err := openbaoaws.NewProvider(awsProvider, httpClient, apiClient, cfg, logger)
 	if err != nil {
 		return nil, fmt.Errorf("new provider: %w", err)
 	}

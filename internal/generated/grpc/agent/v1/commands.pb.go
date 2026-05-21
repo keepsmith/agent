@@ -7,14 +7,16 @@
 package agentv1
 
 import (
-	v1 "github.com/stackforger/agent/internal/generated/grpc/openbao/v1"
-	v11 "github.com/stackforger/agent/internal/generated/grpc/shared/v1"
-	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
-	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
-	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
+
+	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
+
+	v1 "github.com/stackforger/agent/internal/generated/grpc/openbao/v1"
+	v11 "github.com/stackforger/agent/internal/generated/grpc/shared/v1"
 )
 
 const (
@@ -37,6 +39,7 @@ type Command struct {
 	//	*Command_OpenbaoRemovePeer
 	//	*Command_OpenbaoPrepareForShutdown
 	//	*Command_OpenbaoUpgradeNode
+	//	*Command_OpenbaoUploadAuditLogs
 	Payload       isCommand_Payload `protobuf_oneof:"payload"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -156,6 +159,15 @@ func (x *Command) GetOpenbaoUpgradeNode() *v1.UpgradeNodeCommand {
 	return nil
 }
 
+func (x *Command) GetOpenbaoUploadAuditLogs() *v1.UploadAuditLogsCommand {
+	if x != nil {
+		if x, ok := x.Payload.(*Command_OpenbaoUploadAuditLogs); ok {
+			return x.OpenbaoUploadAuditLogs
+		}
+	}
+	return nil
+}
+
 type isCommand_Payload interface {
 	isCommand_Payload()
 }
@@ -188,6 +200,10 @@ type Command_OpenbaoUpgradeNode struct {
 	OpenbaoUpgradeNode *v1.UpgradeNodeCommand `protobuf:"bytes,130,opt,name=openbao_upgrade_node,json=openbaoUpgradeNode,proto3,oneof"`
 }
 
+type Command_OpenbaoUploadAuditLogs struct {
+	OpenbaoUploadAuditLogs *v1.UploadAuditLogsCommand `protobuf:"bytes,140,opt,name=openbao_upload_audit_logs,json=openbaoUploadAuditLogs,proto3,oneof"`
+}
+
 func (*Command_Nop) isCommand_Payload() {}
 
 func (*Command_UpgradeAgent) isCommand_Payload() {}
@@ -201,6 +217,8 @@ func (*Command_OpenbaoRemovePeer) isCommand_Payload() {}
 func (*Command_OpenbaoPrepareForShutdown) isCommand_Payload() {}
 
 func (*Command_OpenbaoUpgradeNode) isCommand_Payload() {}
+
+func (*Command_OpenbaoUploadAuditLogs) isCommand_Payload() {}
 
 type NopCommand struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -586,7 +604,7 @@ var File_agent_v1_commands_proto protoreflect.FileDescriptor
 
 const file_agent_v1_commands_proto_rawDesc = "" +
 	"\n" +
-	"\x17agent/v1/commands.proto\x12\bagent.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x19openbao/v1/commands.proto\x1a\x16shared/v1/shared.proto\"\x9c\x05\n" +
+	"\x17agent/v1/commands.proto\x12\bagent.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x19openbao/v1/commands.proto\x1a\x16shared/v1/shared.proto\"\xfe\x05\n" +
 	"\aCommand\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x129\n" +
 	"\n" +
@@ -598,7 +616,8 @@ const file_agent_v1_commands_proto_rawDesc = "" +
 	"\x18openbao_restore_snapshot\x18e \x01(\v2\".openbao.v1.RestoreSnapshotCommandH\x00R\x16openbaoRestoreSnapshot\x12O\n" +
 	"\x13openbao_remove_peer\x18n \x01(\v2\x1d.openbao.v1.RemovePeerCommandH\x00R\x11openbaoRemovePeer\x12h\n" +
 	"\x1copenbao_prepare_for_shutdown\x18x \x01(\v2%.openbao.v1.PrepareForShutdownCommandH\x00R\x19openbaoPrepareForShutdown\x12S\n" +
-	"\x14openbao_upgrade_node\x18\x82\x01 \x01(\v2\x1e.openbao.v1.UpgradeNodeCommandH\x00R\x12openbaoUpgradeNodeB\t\n" +
+	"\x14openbao_upgrade_node\x18\x82\x01 \x01(\v2\x1e.openbao.v1.UpgradeNodeCommandH\x00R\x12openbaoUpgradeNode\x12`\n" +
+	"\x19openbao_upload_audit_logs\x18\x8c\x01 \x01(\v2\".openbao.v1.UploadAuditLogsCommandH\x00R\x16openbaoUploadAuditLogsB\t\n" +
 	"\apayload\"\f\n" +
 	"\n" +
 	"NopCommand\"\v\n" +
@@ -662,7 +681,8 @@ var file_agent_v1_commands_proto_goTypes = []any{
 	(*v1.RemovePeerCommand)(nil),         // 14: openbao.v1.RemovePeerCommand
 	(*v1.PrepareForShutdownCommand)(nil), // 15: openbao.v1.PrepareForShutdownCommand
 	(*v1.UpgradeNodeCommand)(nil),        // 16: openbao.v1.UpgradeNodeCommand
-	(*v11.NodeIdentity)(nil),             // 17: shared.v1.NodeIdentity
+	(*v1.UploadAuditLogsCommand)(nil),    // 17: openbao.v1.UploadAuditLogsCommand
+	(*v11.NodeIdentity)(nil),             // 18: shared.v1.NodeIdentity
 }
 var file_agent_v1_commands_proto_depIdxs = []int32{
 	11, // 0: agent.v1.Command.created_at:type_name -> google.protobuf.Timestamp
@@ -673,20 +693,21 @@ var file_agent_v1_commands_proto_depIdxs = []int32{
 	14, // 5: agent.v1.Command.openbao_remove_peer:type_name -> openbao.v1.RemovePeerCommand
 	15, // 6: agent.v1.Command.openbao_prepare_for_shutdown:type_name -> openbao.v1.PrepareForShutdownCommand
 	16, // 7: agent.v1.Command.openbao_upgrade_node:type_name -> openbao.v1.UpgradeNodeCommand
-	17, // 8: agent.v1.PollCommandRequest.node_identity:type_name -> shared.v1.NodeIdentity
-	0,  // 9: agent.v1.PollCommandResponse.command:type_name -> agent.v1.Command
-	10, // 10: agent.v1.CompleteCommandRequest.labels:type_name -> agent.v1.CompleteCommandRequest.LabelsEntry
-	3,  // 11: agent.v1.CommandService.PollCommand:input_type -> agent.v1.PollCommandRequest
-	5,  // 12: agent.v1.CommandService.Heartbeat:input_type -> agent.v1.HeartbeatRequest
-	7,  // 13: agent.v1.CommandService.CompleteCommand:input_type -> agent.v1.CompleteCommandRequest
-	4,  // 14: agent.v1.CommandService.PollCommand:output_type -> agent.v1.PollCommandResponse
-	6,  // 15: agent.v1.CommandService.Heartbeat:output_type -> agent.v1.HeartbeatResponse
-	8,  // 16: agent.v1.CommandService.CompleteCommand:output_type -> agent.v1.CompleteCommandResponse
-	14, // [14:17] is the sub-list for method output_type
-	11, // [11:14] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	17, // 8: agent.v1.Command.openbao_upload_audit_logs:type_name -> openbao.v1.UploadAuditLogsCommand
+	18, // 9: agent.v1.PollCommandRequest.node_identity:type_name -> shared.v1.NodeIdentity
+	0,  // 10: agent.v1.PollCommandResponse.command:type_name -> agent.v1.Command
+	10, // 11: agent.v1.CompleteCommandRequest.labels:type_name -> agent.v1.CompleteCommandRequest.LabelsEntry
+	3,  // 12: agent.v1.CommandService.PollCommand:input_type -> agent.v1.PollCommandRequest
+	5,  // 13: agent.v1.CommandService.Heartbeat:input_type -> agent.v1.HeartbeatRequest
+	7,  // 14: agent.v1.CommandService.CompleteCommand:input_type -> agent.v1.CompleteCommandRequest
+	4,  // 15: agent.v1.CommandService.PollCommand:output_type -> agent.v1.PollCommandResponse
+	6,  // 16: agent.v1.CommandService.Heartbeat:output_type -> agent.v1.HeartbeatResponse
+	8,  // 17: agent.v1.CommandService.CompleteCommand:output_type -> agent.v1.CompleteCommandResponse
+	15, // [15:18] is the sub-list for method output_type
+	12, // [12:15] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_agent_v1_commands_proto_init() }
@@ -702,6 +723,7 @@ func file_agent_v1_commands_proto_init() {
 		(*Command_OpenbaoRemovePeer)(nil),
 		(*Command_OpenbaoPrepareForShutdown)(nil),
 		(*Command_OpenbaoUpgradeNode)(nil),
+		(*Command_OpenbaoUploadAuditLogs)(nil),
 	}
 	file_agent_v1_commands_proto_msgTypes[4].OneofWrappers = []any{}
 	file_agent_v1_commands_proto_msgTypes[7].OneofWrappers = []any{}

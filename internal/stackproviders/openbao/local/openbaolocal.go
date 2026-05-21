@@ -53,6 +53,8 @@ type noopAuditLogsUploader struct{}
 
 func (n *noopAuditLogsUploader) UploadRotatedLogs(_ context.Context) error { return nil }
 
+func (n *noopAuditLogsUploader) ForceRotate(_ context.Context) error { return nil }
+
 type noopCredentialsManager struct{}
 
 func (n *noopCredentialsManager) CurrentVersionID(_ context.Context) (string, error) {

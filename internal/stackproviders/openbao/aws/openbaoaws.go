@@ -16,6 +16,7 @@ import (
 type Provider struct {
 	awsProvider               *aws.Provider
 	httpClient                openbaotypes.OpenBaoHTTPClient
+	apiClient                 openbaotypes.APIClient
 	snapshotsBucketName       string
 	auditLogsBucketName       string
 	rootCredentialsSecretName string
@@ -24,7 +25,13 @@ type Provider struct {
 }
 
 // NewProvider returns a new *Provider.
-func NewProvider(awsProvider *aws.Provider, httpClient openbaotypes.OpenBaoHTTPClient, cfg openbaotypes.Config, logger *slog.Logger) (*Provider, error) {
+func NewProvider(
+	awsProvider *aws.Provider,
+	httpClient openbaotypes.OpenBaoHTTPClient,
+	apiClient openbaotypes.APIClient,
+	cfg openbaotypes.Config,
+	logger *slog.Logger,
+) (*Provider, error) {
 	snapshotsBucketName := os.Getenv("STACKFORGER_AWS_SNAPSHOTS_BUCKET_NAME")
 	if snapshotsBucketName == "" {
 		return nil, fmt.Errorf("missing STACKFORGER_AWS_SNAPSHOTS_BUCKET_NAME")
@@ -43,6 +50,7 @@ func NewProvider(awsProvider *aws.Provider, httpClient openbaotypes.OpenBaoHTTPC
 	return &Provider{
 		awsProvider:               awsProvider,
 		httpClient:                httpClient,
+		apiClient:                 apiClient,
 		snapshotsBucketName:       snapshotsBucketName,
 		auditLogsBucketName:       auditLogsBucketName,
 		rootCredentialsSecretName: rootCredentialsSecretName,
@@ -85,6 +93,8 @@ func (p *Provider) GetUpgradeClient() openbaotypes.UpgradeClient {
 func (p *Provider) GetAuditLogsUploader() openbaotypes.AuditLogsUploader {
 	return NewAuditLogsUploader(
 		p.awsProvider.GetS3Client(),
+		p.apiClient,
+		exec.CommandContext,
 		p.auditLogsBucketName,
 		p.awsProvider.GetInstanceID(),
 		p.logger,

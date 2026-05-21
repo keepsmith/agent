@@ -1,1 +1,1 @@
-stackforger ALL=(root) NOPASSWD: /usr/bin/systemctl stop openbao, /usr/bin/systemctl start openbao, /usr/bin/dpkg -r bao, /usr/bin/dpkg -i *
+stackforger ALL=(root) NOPASSWD: /usr/bin/systemctl stop openbao, /usr/bin/systemctl start openbao, /usr/bin/dpkg -r bao, /usr/bin/dpkg -i *, /usr/sbin/logrotate --force --state /var/lib/logrotate/openbao.status /etc/stackforger/logrotate-openbao.conf

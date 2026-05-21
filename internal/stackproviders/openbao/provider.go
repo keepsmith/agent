@@ -62,17 +62,19 @@ func NewProvider(
 
 	httpClient := httpclient.New(caCertPath)
 
-	openBaoCloudProvider, err := buildOpenBaoCloudProvider(cloudProvider, httpClient, cfg, logger)
-	if err != nil {
-		return nil, fmt.Errorf("build OpenBao cloud provider: %w", err)
-	}
-
 	apiClient := struct {
 		openbaov1.SnapshotsServiceClient
 		openbaov1.UpgradesServiceClient
+		openbaov1.AuditLogsServiceClient
 	}{
 		SnapshotsServiceClient: openbaov1.NewSnapshotsServiceClient(apiConn),
 		UpgradesServiceClient:  openbaov1.NewUpgradesServiceClient(apiConn),
+		AuditLogsServiceClient: openbaov1.NewAuditLogsServiceClient(apiConn),
+	}
+
+	openBaoCloudProvider, err := buildOpenBaoCloudProvider(cloudProvider, httpClient, apiClient, cfg, logger)
+	if err != nil {
+		return nil, fmt.Errorf("build OpenBao cloud provider: %w", err)
 	}
 
 	authenticator := openBaoCloudProvider.GetAuthenticator(httpClient, cfg)
@@ -162,6 +164,8 @@ func (p *Provider) GetMetrics(ctx context.Context) (map[string]any, error) {
 func (p *Provider) Run(ctx context.Context) error {
 	const auditLogInterval = time.Hour
 
+	defer p.flushAuditLogs(ctx)
+
 	auditLogTicker := time.NewTimer(auditLogInterval)
 	defer auditLogTicker.Stop()
 
@@ -181,6 +185,27 @@ func (p *Provider) Run(ctx context.Context) error {
 
 			auditLogTicker.Reset(auditLogInterval)
 		}
+	}
+}
+
+// flushAuditLogs forces a final audit log rotation and upload before shutdown,
+// capturing the active log segment that has not yet been rotated. It runs on a
+// detached, time-bounded context so it can complete after the run loop's
+// context has been cancelled, within the systemd stop timeout.
+func (p *Provider) flushAuditLogs(ctx context.Context) {
+	const flushGrace = 90 * time.Second
+
+	flushCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), flushGrace)
+	defer cancel()
+
+	p.logger.Info("Flushing audit logs before shutdown")
+
+	if err := p.auditLogsUploader.ForceRotate(flushCtx); err != nil {
+		p.logger.Error("Failed to force audit log rotation on shutdown", "err", err)
+	}
+
+	if err := p.auditLogsUploader.UploadRotatedLogs(flushCtx); err != nil {
+		p.logger.Error("Final audit log upload failed", "err", err)
 	}
 }
 

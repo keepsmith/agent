@@ -79,8 +79,11 @@ var (
 	//go:embed templates/logrotate-openbao
 	logrotateOpenBao []byte
 
-	//go:embed templates/logrotate-hourly.conf
-	logrotateHourlyTimer []byte
+	//go:embed templates/openbao-logrotate.service
+	openbaoLogrotateService []byte
+
+	//go:embed templates/openbao-logrotate.timer
+	openbaoLogrotateTimer []byte
 )
 
 // EC2Bootstrapper bootstraps an EC2 instance with a Stackforger OpenBao installation.
@@ -331,34 +334,56 @@ func (b *EC2Bootstrapper) installLogrotate(ctx context.Context) error {
 
 	cmd = b.buildCmd(ctx,
 		"install",
+		"-D",
 		"-o", "root",
 		"-g", "root",
 		"-m", "0644",
 		"logrotate-openbao",
-		"/etc/logrotate.d/openbao",
+		"/etc/stackforger/logrotate-openbao.conf",
 	)
 	if err := b.runCmd(cmd); err != nil {
 		return fmt.Errorf("install logrotate config: %w", err)
 	}
 
-	const timerOverrideDir = "/etc/systemd/system/logrotate.timer.d"
-
-	if err := os.MkdirAll(timerOverrideDir, 0755); err != nil { //nolint:gosec // Conventional to set systemd unit dirs to 0755
-		return fmt.Errorf("create timer override dir: %w", err)
+	if err := b.installLogrotateTimer(ctx); err != nil {
+		return fmt.Errorf("install logrotate timer: %w", err)
 	}
 
-	if err := os.WriteFile(filepath.Join(timerOverrideDir, "hourly.conf"), logrotateHourlyTimer, 0644); err != nil { //nolint:gosec // 0644 conventional for unit files
-		return fmt.Errorf("write timer override: %w", err)
+	return nil
+}
+
+func (b *EC2Bootstrapper) installLogrotateTimer(ctx context.Context) error {
+	units := map[string][]byte{
+		"openbao-logrotate.service": openbaoLogrotateService,
+		"openbao-logrotate.timer":   openbaoLogrotateTimer,
 	}
 
-	cmd = b.buildCmd(ctx, "systemctl", "daemon-reload")
+	for name, contents := range units {
+		if err := os.WriteFile(filepath.Join(workDir, name), contents, 0600); err != nil {
+			return fmt.Errorf("write %s: %w", name, err)
+		}
+
+		cmd := b.buildCmd(ctx,
+			"install",
+			"-o", "root",
+			"-g", "root",
+			"-m", "0644",
+			name,
+			filepath.Join("/etc/systemd/system", name),
+		)
+		if err := b.runCmd(cmd); err != nil {
+			return fmt.Errorf("install %s: %w", name, err)
+		}
+	}
+
+	cmd := b.buildCmd(ctx, "systemctl", "daemon-reload")
 	if err := b.runCmd(cmd); err != nil {
 		return fmt.Errorf("daemon-reload: %w", err)
 	}
 
-	cmd = b.buildCmd(ctx, "systemctl", "restart", "logrotate.timer")
+	cmd = b.buildCmd(ctx, "systemctl", "enable", "--now", "openbao-logrotate.timer")
 	if err := b.runCmd(cmd); err != nil {
-		return fmt.Errorf("restart logrotate.timer: %w", err)
+		return fmt.Errorf("enable openbao-logrotate.timer: %w", err)
 	}
 
 	return nil

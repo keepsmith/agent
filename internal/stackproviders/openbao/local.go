@@ -15,6 +15,7 @@ import (
 func buildOpenBaoCloudProvider(
 	cp types.CloudProvider,
 	_ openbaotypes.OpenBaoHTTPClient,
+	_ openbaotypes.APIClient,
 	_ openbaotypes.Config,
 	logger *slog.Logger,
 ) (openbaotypes.OpenBaoCloudProvider, error) {

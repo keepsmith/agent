@@ -7,13 +7,15 @@
 package agentv1
 
 import (
-	v11 "github.com/stackforger/agent/internal/generated/grpc/openbao/v1"
-	v1 "github.com/stackforger/agent/internal/generated/grpc/shared/v1"
-	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
-	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
+
+	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+
+	v11 "github.com/stackforger/agent/internal/generated/grpc/openbao/v1"
+	v1 "github.com/stackforger/agent/internal/generated/grpc/shared/v1"
 )
 
 const (

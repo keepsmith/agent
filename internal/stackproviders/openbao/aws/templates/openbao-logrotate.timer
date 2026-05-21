@@ -1,0 +1,10 @@
+[Unit]
+Description=Hourly rotation of OpenBao audit logs
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

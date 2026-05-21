@@ -7,11 +7,12 @@
 package openbaov1
 
 import (
-	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
-	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
+
+	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 )
 
 const (
@@ -316,6 +317,44 @@ func (x *UpgradeNodeCommand) GetDownloadPath() string {
 	return ""
 }
 
+// RotateAuditLogsCommand instructs a node to rotate and upload the audit logs
+// to the data plane's audit logs bucket.
+type UploadAuditLogsCommand struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UploadAuditLogsCommand) Reset() {
+	*x = UploadAuditLogsCommand{}
+	mi := &file_openbao_v1_commands_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UploadAuditLogsCommand) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UploadAuditLogsCommand) ProtoMessage() {}
+
+func (x *UploadAuditLogsCommand) ProtoReflect() protoreflect.Message {
+	mi := &file_openbao_v1_commands_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UploadAuditLogsCommand.ProtoReflect.Descriptor instead.
+func (*UploadAuditLogsCommand) Descriptor() ([]byte, []int) {
+	return file_openbao_v1_commands_proto_rawDescGZIP(), []int{5}
+}
+
 var File_openbao_v1_commands_proto protoreflect.FileDescriptor
 
 const file_openbao_v1_commands_proto_rawDesc = "" +
@@ -336,7 +375,8 @@ const file_openbao_v1_commands_proto_rawDesc = "" +
 	"\x12UpgradeNodeCommand\x12%\n" +
 	"\x0etarget_version\x18\x01 \x01(\tR\rtargetVersion\x12C\n" +
 	"\x0fdownload_source\x18\x02 \x01(\x0e2\x1a.openbao.v1.DownloadSourceR\x0edownloadSource\x12#\n" +
-	"\rdownload_path\x18\x03 \x01(\tR\fdownloadPath*M\n" +
+	"\rdownload_path\x18\x03 \x01(\tR\fdownloadPath\"\x18\n" +
+	"\x16UploadAuditLogsCommand*M\n" +
 	"\x0eDownloadSource\x12\x1f\n" +
 	"\x1bDOWNLOAD_SOURCE_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16DOWNLOAD_SOURCE_GITHUB\x10\x01B\xb3\x01\n" +
@@ -357,7 +397,7 @@ func file_openbao_v1_commands_proto_rawDescGZIP() []byte {
 }
 
 var file_openbao_v1_commands_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_openbao_v1_commands_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_openbao_v1_commands_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_openbao_v1_commands_proto_goTypes = []any{
 	(DownloadSource)(0),               // 0: openbao.v1.DownloadSource
 	(*CreateSnapshotCommand)(nil),     // 1: openbao.v1.CreateSnapshotCommand
@@ -365,6 +405,7 @@ var file_openbao_v1_commands_proto_goTypes = []any{
 	(*RemovePeerCommand)(nil),         // 3: openbao.v1.RemovePeerCommand
 	(*PrepareForShutdownCommand)(nil), // 4: openbao.v1.PrepareForShutdownCommand
 	(*UpgradeNodeCommand)(nil),        // 5: openbao.v1.UpgradeNodeCommand
+	(*UploadAuditLogsCommand)(nil),    // 6: openbao.v1.UploadAuditLogsCommand
 }
 var file_openbao_v1_commands_proto_depIdxs = []int32{
 	0, // 0: openbao.v1.UpgradeNodeCommand.download_source:type_name -> openbao.v1.DownloadSource
@@ -387,7 +428,7 @@ func file_openbao_v1_commands_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_openbao_v1_commands_proto_rawDesc), len(file_openbao_v1_commands_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   5,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

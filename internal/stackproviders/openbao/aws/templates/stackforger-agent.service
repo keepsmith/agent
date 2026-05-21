@@ -10,6 +10,7 @@ EnvironmentFile=/etc/stackforger/agent.env
 ExecStart=/opt/stackforger/bin/stackforger-agent
 Restart=always
 RestartSec=5
+TimeoutStopSec=120
 
 [Install]
 WantedBy=multi-user.target
