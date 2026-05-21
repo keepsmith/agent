@@ -78,6 +78,9 @@ var (
 
 	//go:embed templates/logrotate-openbao
 	logrotateOpenBao []byte
+
+	//go:embed templates/logrotate-hourly.conf
+	logrotateHourlyTimer []byte
 )
 
 // EC2Bootstrapper bootstraps an EC2 instance with a Stackforger OpenBao installation.
@@ -338,11 +341,24 @@ func (b *EC2Bootstrapper) installLogrotate(ctx context.Context) error {
 		return fmt.Errorf("install logrotate config: %w", err)
 	}
 
-	if err := os.MkdirAll("/etc/cron.hourly", 0755); err != nil { //nolint:gosec // Conventional to set /etc/cron.* to 0755 in Debian
-		return fmt.Errorf("create cron.hourly dir: %w", err)
+	const timerOverrideDir = "/etc/systemd/system/logrotate.timer.d"
+
+	if err := os.MkdirAll(timerOverrideDir, 0755); err != nil { //nolint:gosec // Conventional to set systemd unit dirs to 0755
+		return fmt.Errorf("create timer override dir: %w", err)
 	}
-	if err := os.Symlink("/etc/cron.daily/logrotate", "/etc/cron.hourly/logrotate"); err != nil {
-		return fmt.Errorf("symlink hourly logrotate: %w", err)
+
+	if err := os.WriteFile(filepath.Join(timerOverrideDir, "hourly.conf"), logrotateHourlyTimer, 0644); err != nil { //nolint:gosec // 0644 conventional for unit files
+		return fmt.Errorf("write timer override: %w", err)
+	}
+
+	cmd = b.buildCmd(ctx, "systemctl", "daemon-reload")
+	if err := b.runCmd(cmd); err != nil {
+		return fmt.Errorf("daemon-reload: %w", err)
+	}
+
+	cmd = b.buildCmd(ctx, "systemctl", "restart", "logrotate.timer")
+	if err := b.runCmd(cmd); err != nil {
+		return fmt.Errorf("restart logrotate.timer: %w", err)
 	}
 
 	return nil
