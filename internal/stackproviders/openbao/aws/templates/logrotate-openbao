@@ -8,6 +8,6 @@
     missingok
     notifempty
     postrotate
-        systemctl reload openbao
+        if systemctl is-active --quiet openbao; then systemctl reload openbao; fi
     endscript
 }
