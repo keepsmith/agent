@@ -30,6 +30,7 @@ type CommandHandler struct {
 	authenticator      openbaotypes.Authenticator
 	snapshotClient     openbaotypes.SnapshotClient
 	upgradeClient      openbaotypes.UpgradeClient
+	auditLogsUploader  openbaotypes.AuditLogsUploader
 	credentialsManager openbaotypes.CredentialsManager
 	apiClient          openbaotypes.APIClient
 	httpClient         openbaotypes.OpenBaoHTTPClient
@@ -45,6 +46,7 @@ func NewCommandHandler(
 	authenticator openbaotypes.Authenticator,
 	snapshotClient openbaotypes.SnapshotClient,
 	upgradeClient openbaotypes.UpgradeClient,
+	auditLogsUploader openbaotypes.AuditLogsUploader,
 	credentialsManager openbaotypes.CredentialsManager,
 	apiClient openbaotypes.APIClient,
 	httpClient openbaotypes.OpenBaoHTTPClient,
@@ -58,6 +60,7 @@ func NewCommandHandler(
 		authenticator:      authenticator,
 		snapshotClient:     snapshotClient,
 		upgradeClient:      upgradeClient,
+		auditLogsUploader:  auditLogsUploader,
 		credentialsManager: credentialsManager,
 		apiClient:          apiClient,
 		httpClient:         httpClient,
@@ -87,6 +90,8 @@ func (h *CommandHandler) Handle(ctx context.Context, cmd *agentv1.Command, nodeC
 		return h.handlePrepareForShutdown(ctx, p.OpenbaoPrepareForShutdown)
 	case *agentv1.Command_OpenbaoUpgradeNode:
 		return h.handleUpgradeNode(ctx, p.OpenbaoUpgradeNode)
+	case *agentv1.Command_OpenbaoUploadAuditLogs:
+		return h.handleUploadAuditLogs(ctx, p.OpenbaoUploadAuditLogs)
 	default:
 		return nil, fmt.Errorf("unknown action type: %T", cmd.GetPayload())
 	}
@@ -318,6 +323,20 @@ func (h *CommandHandler) handleUpgradeNode(ctx context.Context, cmd *openbaov1.U
 	}
 
 	return nil, upgradeErr
+}
+
+func (h *CommandHandler) handleUploadAuditLogs(ctx context.Context, _ *openbaov1.UploadAuditLogsCommand) (map[string]string, error) {
+	h.logger.Info("Rotating and uploading audit logs")
+
+	if err := h.auditLogsUploader.ForceRotate(ctx); err != nil {
+		return nil, fmt.Errorf("force rotate: %w", err)
+	}
+
+	if err := h.auditLogsUploader.UploadRotatedLogs(ctx); err != nil {
+		return nil, fmt.Errorf("upload rotated logs: %w", err)
+	}
+
+	return nil, nil
 }
 
 func (h *CommandHandler) runCmd(cmd *exec.Cmd) error {

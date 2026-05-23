@@ -91,7 +91,6 @@ type UpgradeClient interface {
 }
 
 // AuditLogsUploader uploads rotated audit log files to durable storage.
-// Local retention of rotated files is managed by logrotate.
 type AuditLogsUploader interface {
 	UploadRotatedLogs(ctx context.Context) error
 	ForceRotate(ctx context.Context) error

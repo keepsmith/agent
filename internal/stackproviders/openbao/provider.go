@@ -84,6 +84,7 @@ func NewProvider(
 		authenticator,
 		openBaoCloudProvider.GetSnapshotClient(),
 		openBaoCloudProvider.GetUpgradeClient(),
+		openBaoCloudProvider.GetAuditLogsUploader(),
 		openBaoCloudProvider.GetCredentialsManager(),
 		apiClient,
 		httpClient,
@@ -193,9 +194,9 @@ func (p *Provider) Run(ctx context.Context) error {
 // detached, time-bounded context so it can complete after the run loop's
 // context has been cancelled, within the systemd stop timeout.
 func (p *Provider) flushAuditLogs(ctx context.Context) {
-	const flushGrace = 90 * time.Second
+	const timeout = 90 * time.Second
 
-	flushCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), flushGrace)
+	flushCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), timeout)
 	defer cancel()
 
 	p.logger.Info("Flushing audit logs before shutdown")
