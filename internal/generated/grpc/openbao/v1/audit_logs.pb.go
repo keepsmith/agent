@@ -24,18 +24,77 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-type RecordUploadAuditLogsRequest struct {
+type AuditLogUpload struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	NodeIdentity  *v1.NodeIdentity       `protobuf:"bytes,1,opt,name=node_identity,json=nodeIdentity,proto3" json:"node_identity,omitempty"`
+	DeviceName    string                 `protobuf:"bytes,1,opt,name=device_name,json=deviceName,proto3" json:"device_name,omitempty"`
 	UploadedBytes int64                  `protobuf:"varint,2,opt,name=uploaded_bytes,json=uploadedBytes,proto3" json:"uploaded_bytes,omitempty"`
 	UploadError   *string                `protobuf:"bytes,3,opt,name=upload_error,json=uploadError,proto3,oneof" json:"upload_error,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
+func (x *AuditLogUpload) Reset() {
+	*x = AuditLogUpload{}
+	mi := &file_openbao_v1_audit_logs_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AuditLogUpload) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AuditLogUpload) ProtoMessage() {}
+
+func (x *AuditLogUpload) ProtoReflect() protoreflect.Message {
+	mi := &file_openbao_v1_audit_logs_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AuditLogUpload.ProtoReflect.Descriptor instead.
+func (*AuditLogUpload) Descriptor() ([]byte, []int) {
+	return file_openbao_v1_audit_logs_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *AuditLogUpload) GetDeviceName() string {
+	if x != nil {
+		return x.DeviceName
+	}
+	return ""
+}
+
+func (x *AuditLogUpload) GetUploadedBytes() int64 {
+	if x != nil {
+		return x.UploadedBytes
+	}
+	return 0
+}
+
+func (x *AuditLogUpload) GetUploadError() string {
+	if x != nil && x.UploadError != nil {
+		return *x.UploadError
+	}
+	return ""
+}
+
+type RecordUploadAuditLogsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	NodeIdentity  *v1.NodeIdentity       `protobuf:"bytes,1,opt,name=node_identity,json=nodeIdentity,proto3" json:"node_identity,omitempty"`
+	Uploads       []*AuditLogUpload      `protobuf:"bytes,2,rep,name=uploads,proto3" json:"uploads,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
 func (x *RecordUploadAuditLogsRequest) Reset() {
 	*x = RecordUploadAuditLogsRequest{}
-	mi := &file_openbao_v1_audit_logs_proto_msgTypes[0]
+	mi := &file_openbao_v1_audit_logs_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -47,7 +106,7 @@ func (x *RecordUploadAuditLogsRequest) String() string {
 func (*RecordUploadAuditLogsRequest) ProtoMessage() {}
 
 func (x *RecordUploadAuditLogsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_openbao_v1_audit_logs_proto_msgTypes[0]
+	mi := &file_openbao_v1_audit_logs_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -60,7 +119,7 @@ func (x *RecordUploadAuditLogsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecordUploadAuditLogsRequest.ProtoReflect.Descriptor instead.
 func (*RecordUploadAuditLogsRequest) Descriptor() ([]byte, []int) {
-	return file_openbao_v1_audit_logs_proto_rawDescGZIP(), []int{0}
+	return file_openbao_v1_audit_logs_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *RecordUploadAuditLogsRequest) GetNodeIdentity() *v1.NodeIdentity {
@@ -70,18 +129,11 @@ func (x *RecordUploadAuditLogsRequest) GetNodeIdentity() *v1.NodeIdentity {
 	return nil
 }
 
-func (x *RecordUploadAuditLogsRequest) GetUploadedBytes() int64 {
+func (x *RecordUploadAuditLogsRequest) GetUploads() []*AuditLogUpload {
 	if x != nil {
-		return x.UploadedBytes
+		return x.Uploads
 	}
-	return 0
-}
-
-func (x *RecordUploadAuditLogsRequest) GetUploadError() string {
-	if x != nil && x.UploadError != nil {
-		return *x.UploadError
-	}
-	return ""
+	return nil
 }
 
 type RecordUploadAuditLogsResponse struct {
@@ -92,7 +144,7 @@ type RecordUploadAuditLogsResponse struct {
 
 func (x *RecordUploadAuditLogsResponse) Reset() {
 	*x = RecordUploadAuditLogsResponse{}
-	mi := &file_openbao_v1_audit_logs_proto_msgTypes[1]
+	mi := &file_openbao_v1_audit_logs_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -104,7 +156,7 @@ func (x *RecordUploadAuditLogsResponse) String() string {
 func (*RecordUploadAuditLogsResponse) ProtoMessage() {}
 
 func (x *RecordUploadAuditLogsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_openbao_v1_audit_logs_proto_msgTypes[1]
+	mi := &file_openbao_v1_audit_logs_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -117,7 +169,7 @@ func (x *RecordUploadAuditLogsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecordUploadAuditLogsResponse.ProtoReflect.Descriptor instead.
 func (*RecordUploadAuditLogsResponse) Descriptor() ([]byte, []int) {
-	return file_openbao_v1_audit_logs_proto_rawDescGZIP(), []int{1}
+	return file_openbao_v1_audit_logs_proto_rawDescGZIP(), []int{2}
 }
 
 var File_openbao_v1_audit_logs_proto protoreflect.FileDescriptor
@@ -125,12 +177,16 @@ var File_openbao_v1_audit_logs_proto protoreflect.FileDescriptor
 const file_openbao_v1_audit_logs_proto_rawDesc = "" +
 	"\n" +
 	"\x1bopenbao/v1/audit_logs.proto\x12\n" +
-	"openbao.v1\x1a\x16shared/v1/shared.proto\"\xbc\x01\n" +
-	"\x1cRecordUploadAuditLogsRequest\x12<\n" +
-	"\rnode_identity\x18\x01 \x01(\v2\x17.shared.v1.NodeIdentityR\fnodeIdentity\x12%\n" +
+	"openbao.v1\x1a\x16shared/v1/shared.proto\"\x91\x01\n" +
+	"\x0eAuditLogUpload\x12\x1f\n" +
+	"\vdevice_name\x18\x01 \x01(\tR\n" +
+	"deviceName\x12%\n" +
 	"\x0euploaded_bytes\x18\x02 \x01(\x03R\ruploadedBytes\x12&\n" +
 	"\fupload_error\x18\x03 \x01(\tH\x00R\vuploadError\x88\x01\x01B\x0f\n" +
-	"\r_upload_error\"\x1f\n" +
+	"\r_upload_error\"\x92\x01\n" +
+	"\x1cRecordUploadAuditLogsRequest\x12<\n" +
+	"\rnode_identity\x18\x01 \x01(\v2\x17.shared.v1.NodeIdentityR\fnodeIdentity\x124\n" +
+	"\auploads\x18\x02 \x03(\v2\x1a.openbao.v1.AuditLogUploadR\auploads\"\x1f\n" +
 	"\x1dRecordUploadAuditLogsResponse2\x82\x01\n" +
 	"\x10AuditLogsService\x12n\n" +
 	"\x15RecordUploadAuditLogs\x12(.openbao.v1.RecordUploadAuditLogsRequest\x1a).openbao.v1.RecordUploadAuditLogsResponse\"\x00B\xb4\x01\n" +
@@ -150,21 +206,23 @@ func file_openbao_v1_audit_logs_proto_rawDescGZIP() []byte {
 	return file_openbao_v1_audit_logs_proto_rawDescData
 }
 
-var file_openbao_v1_audit_logs_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_openbao_v1_audit_logs_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_openbao_v1_audit_logs_proto_goTypes = []any{
-	(*RecordUploadAuditLogsRequest)(nil),  // 0: openbao.v1.RecordUploadAuditLogsRequest
-	(*RecordUploadAuditLogsResponse)(nil), // 1: openbao.v1.RecordUploadAuditLogsResponse
-	(*v1.NodeIdentity)(nil),               // 2: shared.v1.NodeIdentity
+	(*AuditLogUpload)(nil),                // 0: openbao.v1.AuditLogUpload
+	(*RecordUploadAuditLogsRequest)(nil),  // 1: openbao.v1.RecordUploadAuditLogsRequest
+	(*RecordUploadAuditLogsResponse)(nil), // 2: openbao.v1.RecordUploadAuditLogsResponse
+	(*v1.NodeIdentity)(nil),               // 3: shared.v1.NodeIdentity
 }
 var file_openbao_v1_audit_logs_proto_depIdxs = []int32{
-	2, // 0: openbao.v1.RecordUploadAuditLogsRequest.node_identity:type_name -> shared.v1.NodeIdentity
-	0, // 1: openbao.v1.AuditLogsService.RecordUploadAuditLogs:input_type -> openbao.v1.RecordUploadAuditLogsRequest
-	1, // 2: openbao.v1.AuditLogsService.RecordUploadAuditLogs:output_type -> openbao.v1.RecordUploadAuditLogsResponse
-	2, // [2:3] is the sub-list for method output_type
-	1, // [1:2] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	3, // 0: openbao.v1.RecordUploadAuditLogsRequest.node_identity:type_name -> shared.v1.NodeIdentity
+	0, // 1: openbao.v1.RecordUploadAuditLogsRequest.uploads:type_name -> openbao.v1.AuditLogUpload
+	1, // 2: openbao.v1.AuditLogsService.RecordUploadAuditLogs:input_type -> openbao.v1.RecordUploadAuditLogsRequest
+	2, // 3: openbao.v1.AuditLogsService.RecordUploadAuditLogs:output_type -> openbao.v1.RecordUploadAuditLogsResponse
+	3, // [3:4] is the sub-list for method output_type
+	2, // [2:3] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_openbao_v1_audit_logs_proto_init() }
@@ -179,7 +237,7 @@ func file_openbao_v1_audit_logs_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_openbao_v1_audit_logs_proto_rawDesc), len(file_openbao_v1_audit_logs_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   3,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

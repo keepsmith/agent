@@ -28,9 +28,9 @@ const (
 	logrotateStatePath  = "/var/lib/logrotate/openbao.status"
 )
 
-var logDirs = []string{
-	"/var/log/openbao",
-	"/var/log/openbao-secondary",
+var deviceNamesToDirs = map[string]string{
+	"primary":   "/var/log/openbao",
+	"secondary": "/var/log/openbao-secondary",
 }
 
 // AuditLogsUploader uploads rotated OpenBao audit log files to S3.
@@ -76,41 +76,41 @@ func (u *AuditLogsUploader) ForceRotate(ctx context.Context) error {
 // and uploads any that haven't already been uploaded to S3, and records the
 // upload with the API.
 func (u *AuditLogsUploader) UploadRotatedLogs(ctx context.Context) error {
-	var (
-		uploadedBytes int64
-		uploadErr     error
-	)
+	uploads := make([]*openbaov1.AuditLogUpload, 0, len(deviceNamesToDirs))
 
 	defer func() {
-		var errPtr *string
-		if uploadErr != nil {
-			errPtr = new(uploadErr.Error())
-		}
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
+		defer cancel()
 
-		if _, reqErr := u.apiClient.RecordUploadAuditLogs(context.WithoutCancel(ctx), &openbaov1.RecordUploadAuditLogsRequest{
+		if _, reqErr := u.apiClient.RecordUploadAuditLogs(ctx, &openbaov1.RecordUploadAuditLogsRequest{
 			NodeIdentity: &sharedv1.NodeIdentity{
 				CloudProvider:   sharedv1.CloudProvider_CLOUD_PROVIDER_AWS,
 				CloudInstanceId: u.instanceID,
 			},
-			UploadedBytes: uploadedBytes,
-			UploadError:   errPtr,
+			Uploads: uploads,
 		}); reqErr != nil {
 			u.logger.Error("Error recording audit log upload", "err", reqErr)
 		}
 	}()
 
-	for _, dir := range logDirs {
-		n, err := u.uploadDir(ctx, dir)
-		uploadedBytes += n
-		if err != nil {
-			if errors.Is(err, context.Canceled) {
-				return err
-			}
-			uploadErr = errors.Join(uploadErr, err)
+	var err error
+	for deviceName, dir := range deviceNamesToDirs {
+		n, uploadErr := u.uploadDir(ctx, dir)
+
+		var errPtr *string
+		if uploadErr != nil {
+			err = errors.Join(err, uploadErr)
+			errPtr = new(uploadErr.Error())
 		}
+
+		uploads = append(uploads, &openbaov1.AuditLogUpload{
+			DeviceName:    deviceName,
+			UploadedBytes: n,
+			UploadError:   errPtr,
+		})
 	}
 
-	return uploadErr
+	return err
 }
 
 func (u *AuditLogsUploader) uploadDir(ctx context.Context, dir string) (int64, error) {
