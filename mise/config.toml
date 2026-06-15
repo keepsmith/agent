@@ -1,6 +1,6 @@
 [tools]
 golangci-lint = '2.9.0'
-mockery = '3'
+mockery = '3.7.1'
 buf = 'latest'
 shellcheck = 'latest'
 

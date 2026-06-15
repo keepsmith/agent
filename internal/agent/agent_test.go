@@ -16,6 +16,8 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/stackforger/agent/internal/agent"
@@ -141,12 +143,80 @@ func TestAgent(t *testing.T) {
 		apiClient.
 			EXPECT().
 			PostMetrics(mock.Anything, mock.Anything).
-			RunAndReturn(func(context.Context, *agentv1.PostMetricsRequest, ...grpc.CallOption) (*agentv1.PostMetricsResponse, error) {
+			RunAndReturn(func(_ context.Context, req *agentv1.PostMetricsRequest, _ ...grpc.CallOption) (*agentv1.PostMetricsResponse, error) {
 				requestCount++
 
 				if requestCount < 3 {
 					return nil, errors.New("boom")
 				}
+
+				assert.Len(t, req.GetMetrics(), 1)
+
+				cancel()
+				return &agentv1.PostMetricsResponse{}, nil
+			})
+
+		collector := mocks.NewMetricsCollector(t)
+		collector.EXPECT().CollectNodeInfo(mock.Anything).Return(agent.NodeInfo{Hostname: "test-host"}, nil).Once()
+		collector.EXPECT().CollectMetrics(mock.Anything).Return(agent.Metrics{}, nil)
+
+		commandHandler := mocks.NewCommandHandler(t)
+
+		cloudProvider := mocks.NewCloudProvider(t)
+		cloudProvider.EXPECT().Name().Return("aws")
+		cloudProvider.EXPECT().GetInstanceID().Return("i-123")
+		cloudProvider.EXPECT().GetRegion().Return("eu-west-1")
+
+		stackProvider := mocks.NewStackProvider(t)
+		stackProvider.EXPECT().GetCommandHandler().Return(commandHandler)
+		stackProvider.EXPECT().IsReady(mock.Anything).Return(true, nil)
+		stackProvider.EXPECT().Run(mock.Anything).Return(nil)
+
+		cfg := agent.Config{
+			StackID:                 uuid.MustParse("66199ac9-5367-45ad-92c2-e676ad9af39a"),
+			SendInterval:            50 * time.Millisecond,
+			CheckStackReadyInterval: 10 * time.Millisecond,
+			AgentVersion:            "test",
+		}
+
+		a := agent.New(apiClient, cloudProvider, stackProvider, exec.CommandContext, cfg, logger, agent.WithCollector(collector))
+		_ = a.Run(ctx)
+
+		assert.Equal(t, 3, requestCount)
+	})
+
+	t.Run("buffers previous metrics on failure", func(t *testing.T) {
+		ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+		defer cancel()
+
+		var requestCount int
+		apiClient := mocks.NewAPIClient(t)
+		apiClient.
+			EXPECT().
+			RegisterNode(mock.Anything, mock.Anything).
+			Once().
+			Return(&agentv1.RegisterNodeResponse{
+				NodeConfig: &agentv1.NodeConfig{
+					StackConfig: &agentv1.NodeConfig_Openbao{
+						Openbao: &openbaov1.Config{
+							SnapshotConfig: &openbaov1.SnapshotConfig{PeriodicIntervalSeconds: 3600},
+						},
+					},
+				},
+			}, nil)
+		apiClient.
+			EXPECT().
+			PostMetrics(mock.Anything, mock.Anything).
+			RunAndReturn(func(_ context.Context, req *agentv1.PostMetricsRequest, _ ...grpc.CallOption) (*agentv1.PostMetricsResponse, error) {
+				requestCount++
+
+				if requestCount < 3 {
+					return nil, status.Error(codes.Unavailable, "network down")
+				}
+
+				// The number of metrics sent should match the number of retriable
+				// errors that have occurred.
+				assert.Len(t, req.GetMetrics(), requestCount)
 
 				cancel()
 				return &agentv1.PostMetricsResponse{}, nil

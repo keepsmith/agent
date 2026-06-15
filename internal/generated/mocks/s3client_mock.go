@@ -81,9 +81,9 @@ type S3Client_DeleteObject_Call struct {
 //   - ctx context.Context
 //   - params *s3.DeleteObjectInput
 //   - optFns ...func(*s3.Options)
-func (_e *S3Client_Expecter) DeleteObject(ctx interface{}, params interface{}, optFns ...interface{}) *S3Client_DeleteObject_Call {
+func (_e *S3Client_Expecter) DeleteObject(ctx any, params any, optFns ...any) *S3Client_DeleteObject_Call {
 	return &S3Client_DeleteObject_Call{Call: _e.mock.On("DeleteObject",
-		append([]interface{}{ctx, params}, optFns...)...)}
+		append([]any{ctx, params}, optFns...)...)}
 }
 
 func (_c *S3Client_DeleteObject_Call) Run(run func(ctx context.Context, params *s3.DeleteObjectInput, optFns ...func(*s3.Options))) *S3Client_DeleteObject_Call {
@@ -164,9 +164,9 @@ type S3Client_GetObject_Call struct {
 //   - ctx context.Context
 //   - params *s3.GetObjectInput
 //   - optFns ...func(*s3.Options)
-func (_e *S3Client_Expecter) GetObject(ctx interface{}, params interface{}, optFns ...interface{}) *S3Client_GetObject_Call {
+func (_e *S3Client_Expecter) GetObject(ctx any, params any, optFns ...any) *S3Client_GetObject_Call {
 	return &S3Client_GetObject_Call{Call: _e.mock.On("GetObject",
-		append([]interface{}{ctx, params}, optFns...)...)}
+		append([]any{ctx, params}, optFns...)...)}
 }
 
 func (_c *S3Client_GetObject_Call) Run(run func(ctx context.Context, params *s3.GetObjectInput, optFns ...func(*s3.Options))) *S3Client_GetObject_Call {
@@ -247,9 +247,9 @@ type S3Client_ListObjectsV2_Call struct {
 //   - ctx context.Context
 //   - params *s3.ListObjectsV2Input
 //   - optFns ...func(*s3.Options)
-func (_e *S3Client_Expecter) ListObjectsV2(ctx interface{}, params interface{}, optFns ...interface{}) *S3Client_ListObjectsV2_Call {
+func (_e *S3Client_Expecter) ListObjectsV2(ctx any, params any, optFns ...any) *S3Client_ListObjectsV2_Call {
 	return &S3Client_ListObjectsV2_Call{Call: _e.mock.On("ListObjectsV2",
-		append([]interface{}{ctx, params}, optFns...)...)}
+		append([]any{ctx, params}, optFns...)...)}
 }
 
 func (_c *S3Client_ListObjectsV2_Call) Run(run func(ctx context.Context, params *s3.ListObjectsV2Input, optFns ...func(*s3.Options))) *S3Client_ListObjectsV2_Call {
@@ -330,9 +330,9 @@ type S3Client_PutObject_Call struct {
 //   - ctx context.Context
 //   - params *s3.PutObjectInput
 //   - optFns ...func(*s3.Options)
-func (_e *S3Client_Expecter) PutObject(ctx interface{}, params interface{}, optFns ...interface{}) *S3Client_PutObject_Call {
+func (_e *S3Client_Expecter) PutObject(ctx any, params any, optFns ...any) *S3Client_PutObject_Call {
 	return &S3Client_PutObject_Call{Call: _e.mock.On("PutObject",
-		append([]interface{}{ctx, params}, optFns...)...)}
+		append([]any{ctx, params}, optFns...)...)}
 }
 
 func (_c *S3Client_PutObject_Call) Run(run func(ctx context.Context, params *s3.PutObjectInput, optFns ...func(*s3.Options))) *S3Client_PutObject_Call {

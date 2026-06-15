@@ -72,7 +72,7 @@ type HTTPClient_Do_Call struct {
 
 // Do is a helper method to define mock.On call
 //   - request *http.Request
-func (_e *HTTPClient_Expecter) Do(request interface{}) *HTTPClient_Do_Call {
+func (_e *HTTPClient_Expecter) Do(request any) *HTTPClient_Do_Call {
 	return &HTTPClient_Do_Call{Call: _e.mock.On("Do", request)}
 }
 

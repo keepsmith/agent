@@ -72,7 +72,7 @@ type MetricsCollector_CollectMetrics_Call struct {
 
 // CollectMetrics is a helper method to define mock.On call
 //   - ctx context.Context
-func (_e *MetricsCollector_Expecter) CollectMetrics(ctx interface{}) *MetricsCollector_CollectMetrics_Call {
+func (_e *MetricsCollector_Expecter) CollectMetrics(ctx any) *MetricsCollector_CollectMetrics_Call {
 	return &MetricsCollector_CollectMetrics_Call{Call: _e.mock.On("CollectMetrics", ctx)}
 }
 
@@ -132,7 +132,7 @@ type MetricsCollector_CollectNodeInfo_Call struct {
 
 // CollectNodeInfo is a helper method to define mock.On call
 //   - ctx context.Context
-func (_e *MetricsCollector_Expecter) CollectNodeInfo(ctx interface{}) *MetricsCollector_CollectNodeInfo_Call {
+func (_e *MetricsCollector_Expecter) CollectNodeInfo(ctx any) *MetricsCollector_CollectNodeInfo_Call {
 	return &MetricsCollector_CollectNodeInfo_Call{Call: _e.mock.On("CollectNodeInfo", ctx)}
 }
 

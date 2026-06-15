@@ -77,7 +77,7 @@ type CommandHandler_Handle_Call struct {
 //   - ctx context.Context
 //   - cmd *agentv1.Command
 //   - nodeCfg types.NodeConfig
-func (_e *CommandHandler_Expecter) Handle(ctx interface{}, cmd interface{}, nodeCfg interface{}) *CommandHandler_Handle_Call {
+func (_e *CommandHandler_Expecter) Handle(ctx any, cmd any, nodeCfg any) *CommandHandler_Handle_Call {
 	return &CommandHandler_Handle_Call{Call: _e.mock.On("Handle", ctx, cmd, nodeCfg)}
 }
 

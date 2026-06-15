@@ -83,9 +83,9 @@ type APIClient_CompleteCommand_Call struct {
 //   - ctx context.Context
 //   - in *agentv1.CompleteCommandRequest
 //   - opts ...grpc.CallOption
-func (_e *APIClient_Expecter) CompleteCommand(ctx interface{}, in interface{}, opts ...interface{}) *APIClient_CompleteCommand_Call {
+func (_e *APIClient_Expecter) CompleteCommand(ctx any, in any, opts ...any) *APIClient_CompleteCommand_Call {
 	return &APIClient_CompleteCommand_Call{Call: _e.mock.On("CompleteCommand",
-		append([]interface{}{ctx, in}, opts...)...)}
+		append([]any{ctx, in}, opts...)...)}
 }
 
 func (_c *APIClient_CompleteCommand_Call) Run(run func(ctx context.Context, in *agentv1.CompleteCommandRequest, opts ...grpc.CallOption)) *APIClient_CompleteCommand_Call {
@@ -166,9 +166,9 @@ type APIClient_Heartbeat_Call struct {
 //   - ctx context.Context
 //   - in *agentv1.HeartbeatRequest
 //   - opts ...grpc.CallOption
-func (_e *APIClient_Expecter) Heartbeat(ctx interface{}, in interface{}, opts ...interface{}) *APIClient_Heartbeat_Call {
+func (_e *APIClient_Expecter) Heartbeat(ctx any, in any, opts ...any) *APIClient_Heartbeat_Call {
 	return &APIClient_Heartbeat_Call{Call: _e.mock.On("Heartbeat",
-		append([]interface{}{ctx, in}, opts...)...)}
+		append([]any{ctx, in}, opts...)...)}
 }
 
 func (_c *APIClient_Heartbeat_Call) Run(run func(ctx context.Context, in *agentv1.HeartbeatRequest, opts ...grpc.CallOption)) *APIClient_Heartbeat_Call {
@@ -249,9 +249,9 @@ type APIClient_PollCommand_Call struct {
 //   - ctx context.Context
 //   - in *agentv1.PollCommandRequest
 //   - opts ...grpc.CallOption
-func (_e *APIClient_Expecter) PollCommand(ctx interface{}, in interface{}, opts ...interface{}) *APIClient_PollCommand_Call {
+func (_e *APIClient_Expecter) PollCommand(ctx any, in any, opts ...any) *APIClient_PollCommand_Call {
 	return &APIClient_PollCommand_Call{Call: _e.mock.On("PollCommand",
-		append([]interface{}{ctx, in}, opts...)...)}
+		append([]any{ctx, in}, opts...)...)}
 }
 
 func (_c *APIClient_PollCommand_Call) Run(run func(ctx context.Context, in *agentv1.PollCommandRequest, opts ...grpc.CallOption)) *APIClient_PollCommand_Call {
@@ -332,9 +332,9 @@ type APIClient_PostMetrics_Call struct {
 //   - ctx context.Context
 //   - in *agentv1.PostMetricsRequest
 //   - opts ...grpc.CallOption
-func (_e *APIClient_Expecter) PostMetrics(ctx interface{}, in interface{}, opts ...interface{}) *APIClient_PostMetrics_Call {
+func (_e *APIClient_Expecter) PostMetrics(ctx any, in any, opts ...any) *APIClient_PostMetrics_Call {
 	return &APIClient_PostMetrics_Call{Call: _e.mock.On("PostMetrics",
-		append([]interface{}{ctx, in}, opts...)...)}
+		append([]any{ctx, in}, opts...)...)}
 }
 
 func (_c *APIClient_PostMetrics_Call) Run(run func(ctx context.Context, in *agentv1.PostMetricsRequest, opts ...grpc.CallOption)) *APIClient_PostMetrics_Call {
@@ -415,9 +415,9 @@ type APIClient_RegisterNode_Call struct {
 //   - ctx context.Context
 //   - in *agentv1.RegisterNodeRequest
 //   - opts ...grpc.CallOption
-func (_e *APIClient_Expecter) RegisterNode(ctx interface{}, in interface{}, opts ...interface{}) *APIClient_RegisterNode_Call {
+func (_e *APIClient_Expecter) RegisterNode(ctx any, in any, opts ...any) *APIClient_RegisterNode_Call {
 	return &APIClient_RegisterNode_Call{Call: _e.mock.On("RegisterNode",
-		append([]interface{}{ctx, in}, opts...)...)}
+		append([]any{ctx, in}, opts...)...)}
 }
 
 func (_c *APIClient_RegisterNode_Call) Run(run func(ctx context.Context, in *agentv1.RegisterNodeRequest, opts ...grpc.CallOption)) *APIClient_RegisterNode_Call {
@@ -498,9 +498,9 @@ type APIClient_ValidateNode_Call struct {
 //   - ctx context.Context
 //   - in *agentv1.ValidateNodeRequest
 //   - opts ...grpc.CallOption
-func (_e *APIClient_Expecter) ValidateNode(ctx interface{}, in interface{}, opts ...interface{}) *APIClient_ValidateNode_Call {
+func (_e *APIClient_Expecter) ValidateNode(ctx any, in any, opts ...any) *APIClient_ValidateNode_Call {
 	return &APIClient_ValidateNode_Call{Call: _e.mock.On("ValidateNode",
-		append([]interface{}{ctx, in}, opts...)...)}
+		append([]any{ctx, in}, opts...)...)}
 }
 
 func (_c *APIClient_ValidateNode_Call) Run(run func(ctx context.Context, in *agentv1.ValidateNodeRequest, opts ...grpc.CallOption)) *APIClient_ValidateNode_Call {

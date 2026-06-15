@@ -13,6 +13,9 @@ import (
 	"sync"
 	"time"
 
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
 	"github.com/stackforger/agent/internal/buildinfo"
 	agentv1 "github.com/stackforger/agent/internal/generated/grpc/agent/v1"
 	sharedv1 "github.com/stackforger/agent/internal/generated/grpc/shared/v1"
@@ -33,6 +36,7 @@ type Agent struct {
 	// mutable state
 	mu              sync.Mutex
 	metricsBackoff  time.Duration
+	metricsToSend   []Metrics
 	nodeCfg         types.NodeConfig // requires mutex
 	handlingCommand bool
 }
@@ -318,28 +322,41 @@ func (a *Agent) sendMetrics(ctx context.Context) {
 		return
 	}
 
+	a.metricsToSend = append(a.metricsToSend, metrics)
+
+	const maxBufferedMetricsToSend = 240 // 240 * 15 seconds = 1 hour
+	if len(a.metricsToSend) > maxBufferedMetricsToSend {
+		a.metricsToSend = a.metricsToSend[len(a.metricsToSend)-maxBufferedMetricsToSend:]
+	}
+
 	payload := MetricsPayload{
 		StackID:      a.cfg.StackID.String(),
 		AgentVersion: a.cfg.AgentVersion,
-		Metrics:      []Metrics{metrics},
+		Metrics:      a.metricsToSend,
 	}
 
 	if a.cfg.DryRun {
 		payloadJSON, _ := json.Marshal(payload)
 		a.logger.Info("Dry-run: would send metrics", "payload", string(payloadJSON))
+		a.metricsToSend = nil
 		return
 	}
 
 	if err := a.sendPostMetricsRequest(ctx, payload); err != nil {
 		if errors.Is(err, ErrRetriable) {
+			// Do not clear metrics to send, we will try again next iteration.
 			a.increaseBackoff()
 			a.logger.Warn("Failed to send metrics, will retry", "error", err, "backoff", a.nextBackoff())
 		} else {
+			// The error is not retriable. Clear metrics.
 			a.logger.Error("Error sending metrics", "error", err)
+			a.metricsToSend = nil
 		}
+
 		return
 	}
 
+	a.metricsToSend = nil
 	a.resetBackoff()
 	a.logger.Debug("Metrics sent successfully", "cpu_percent", metrics.CPUPercent, "memory_used", metrics.MemoryUsedBytes)
 }
@@ -351,8 +368,16 @@ func (a *Agent) sendPostMetricsRequest(ctx context.Context, payload MetricsPaylo
 	}
 
 	if _, err := a.apiClient.PostMetrics(ctx, req); err != nil {
+		if s, ok := status.FromError(err); ok && isRetriableError(s) {
+			return fmt.Errorf("post metrics: %w: %w", ErrRetriable, err)
+		}
+
 		return fmt.Errorf("post metrics: %w", err)
 	}
 
 	return nil
+}
+
+func isRetriableError(s *status.Status) bool {
+	return s.Code() == codes.Unavailable || s.Code() == codes.DeadlineExceeded
 }

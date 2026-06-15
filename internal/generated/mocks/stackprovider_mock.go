@@ -120,7 +120,7 @@ type StackProvider_GetMetrics_Call struct {
 
 // GetMetrics is a helper method to define mock.On call
 //   - ctx context.Context
-func (_e *StackProvider_Expecter) GetMetrics(ctx interface{}) *StackProvider_GetMetrics_Call {
+func (_e *StackProvider_Expecter) GetMetrics(ctx any) *StackProvider_GetMetrics_Call {
 	return &StackProvider_GetMetrics_Call{Call: _e.mock.On("GetMetrics", ctx)}
 }
 
@@ -180,7 +180,7 @@ type StackProvider_IsReady_Call struct {
 
 // IsReady is a helper method to define mock.On call
 //   - ctx context.Context
-func (_e *StackProvider_Expecter) IsReady(ctx interface{}) *StackProvider_IsReady_Call {
+func (_e *StackProvider_Expecter) IsReady(ctx any) *StackProvider_IsReady_Call {
 	return &StackProvider_IsReady_Call{Call: _e.mock.On("IsReady", ctx)}
 }
 
@@ -231,7 +231,7 @@ type StackProvider_Run_Call struct {
 
 // Run is a helper method to define mock.On call
 //   - ctx context.Context
-func (_e *StackProvider_Expecter) Run(ctx interface{}) *StackProvider_Run_Call {
+func (_e *StackProvider_Expecter) Run(ctx any) *StackProvider_Run_Call {
 	return &StackProvider_Run_Call{Call: _e.mock.On("Run", ctx)}
 }
 

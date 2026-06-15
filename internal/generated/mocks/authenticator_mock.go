@@ -72,7 +72,7 @@ type Authenticator_Authenticate_Call struct {
 //   - ctx context.Context
 //   - role string
 //   - mount string
-func (_e *Authenticator_Expecter) Authenticate(ctx interface{}, role interface{}, mount interface{}) *Authenticator_Authenticate_Call {
+func (_e *Authenticator_Expecter) Authenticate(ctx any, role any, mount any) *Authenticator_Authenticate_Call {
 	return &Authenticator_Authenticate_Call{Call: _e.mock.On("Authenticate", ctx, role, mount)}
 }
 
@@ -123,7 +123,7 @@ type Authenticator_Invalidate_Call struct {
 // Invalidate is a helper method to define mock.On call
 //   - role string
 //   - mount string
-func (_e *Authenticator_Expecter) Invalidate(role interface{}, mount interface{}) *Authenticator_Invalidate_Call {
+func (_e *Authenticator_Expecter) Invalidate(role any, mount any) *Authenticator_Invalidate_Call {
 	return &Authenticator_Invalidate_Call{Call: _e.mock.On("Invalidate", role, mount)}
 }
 
