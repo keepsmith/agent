@@ -42,6 +42,7 @@ type EC2Client interface {
 // SecretsManagerClient is a secrets manager client.
 type SecretsManagerClient interface {
 	DescribeSecret(ctx context.Context, params *secretsmanager.DescribeSecretInput, optFns ...func(*secretsmanager.Options)) (*secretsmanager.DescribeSecretOutput, error)
+	GetSecretValue(ctx context.Context, params *secretsmanager.GetSecretValueInput, optFns ...func(*secretsmanager.Options)) (*secretsmanager.GetSecretValueOutput, error)
 	PutSecretValue(ctx context.Context, params *secretsmanager.PutSecretValueInput, optFns ...func(*secretsmanager.Options)) (*secretsmanager.PutSecretValueOutput, error)
 	CreateSecret(ctx context.Context, params *secretsmanager.CreateSecretInput, optFns ...func(*secretsmanager.Options)) (*secretsmanager.CreateSecretOutput, error)
 }
@@ -110,7 +111,7 @@ type EC2BootstrapperParams struct {
 	KMSSealKeyARN                                      string `env:"KMS_SEAL_KEY_ARN"`
 	OpenBaoAuditLogsBucketName                         string `env:"OPENBAO_AUDIT_LOGS_BUCKET_NAME"`
 	OpenBaoCACertPEM                                   string `env:"OPENBAO_CA_CERT_PEM"`
-	OpenBaoCAPrivateKeyPEM                             string `env:"OPENBAO_CA_PRIVATE_KEY_PEM"`
+	OpenBaoCAKeySecretARN                              string `env:"OPENBAO_CA_KEY_SECRET_ARN"`
 	OpenBaoDNSName                                     string `env:"OPENBAO_DNS_NAME"`
 	OpenBaoGithubDebPath                               string `env:"OPENBAO_GITHUB_DEB_PATH"`
 	OpenBaoInstanceRoleARN                             string `env:"OPENBAO_INSTANCE_ROLE_ARN"`
@@ -441,8 +442,15 @@ func (b *EC2Bootstrapper) generateOpenBaoCerts(ctx context.Context, privateIPv4,
 	if err := os.WriteFile(filepath.Join(workDir, "ca.crt"), []byte(b.params.OpenBaoCACertPEM), 0600); err != nil {
 		return fmt.Errorf("write ca.crt: %w", err)
 	}
-	if err := os.WriteFile(filepath.Join(workDir, "ca.key"), []byte(b.params.OpenBaoCAPrivateKeyPEM), 0600); err != nil {
-		return fmt.Errorf("write ca.crt: %w", err)
+
+	caKey, err := b.secretsManagerClient.GetSecretValue(ctx, &secretsmanager.GetSecretValueInput{
+		SecretId: aws.String(b.params.OpenBaoCAKeySecretARN),
+	})
+	if err != nil {
+		return fmt.Errorf("get CA key secret: %w", err)
+	}
+	if err := os.WriteFile(filepath.Join(workDir, "ca.key"), []byte(aws.ToString(caKey.SecretString)), 0600); err != nil {
+		return fmt.Errorf("write ca.key: %w", err)
 	}
 
 	cmd := b.buildCmd(ctx,
