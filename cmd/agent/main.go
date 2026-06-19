@@ -32,7 +32,6 @@ func run(ctx context.Context) error {
 	apiEndpoint := os.Getenv("STACKFORGER_API_ENDPOINT")
 	apiCACertPEM := os.Getenv("STACKFORGER_API_CA_CERT_PEM")
 	apiMTLSClientCertPEM := os.Getenv("STACKFORGER_API_MTLS_CLIENT_CERT_PEM")
-	apiMTLSClientKeyPEM := os.Getenv("STACKFORGER_API_MTLS_CLIENT_KEY_PEM")
 	stackIDArg := os.Getenv("STACKFORGER_STACK_ID")
 	interval := envDurationOrDefault("STACKFORGER_INTERVAL", agent.DefaultSendInterval)
 	debug := envBool("STACKFORGER_DEBUG")
@@ -51,6 +50,11 @@ func run(ctx context.Context) error {
 		if apiEndpoint == "" {
 			return fmt.Errorf("missing STACKFORGER_API_ENDPOINT")
 		}
+	}
+
+	apiMTLSClientKeyPEM, err := resolveMTLSClientKeyPEM(ctx)
+	if err != nil {
+		return fmt.Errorf("resolve mTLS client key: %w", err)
 	}
 
 	if apiMTLSClientCertPEM == "" || apiMTLSClientKeyPEM == "" {

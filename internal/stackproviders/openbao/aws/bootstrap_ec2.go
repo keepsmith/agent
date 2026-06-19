@@ -103,7 +103,7 @@ type EC2BootstrapperParams struct {
 	APICACertPEM                                       string `env:"API_CA_CERT_PEM" optional:"true"`
 	APIEndpoint                                        string `env:"API_ENDPOINT"`
 	APIMTLSClientCertPEM                               string `env:"API_MTLS_CLIENT_CERT_PEM"`
-	APIMTLSClientKeyPEM                                string `env:"API_MTLS_CLIENT_KEY_PEM"`
+	APIMTLSClientKeySecretARN                          string `env:"API_MTLS_CLIENT_KEY_SECRET_ARN"`
 	AWSRegion                                          string `env:"AWS_REGION"`
 	AgentStateBucketName                               string `env:"AGENT_STATE_BUCKET_NAME"`
 	AgentURL                                           string `env:"AGENT_URL"`
@@ -752,18 +752,18 @@ func (b *EC2Bootstrapper) installAgent(ctx context.Context, instanceID string) e
 	}
 
 	vars := map[string]string{
-		"agent_state_bucket_name":      b.params.AgentStateBucketName,
-		"api_ca_cert_pem":              b.params.APICACertPEM,
-		"api_endpoint":                 b.params.APIEndpoint,
-		"api_mtls_client_cert_pem":     b.params.APIMTLSClientCertPEM,
-		"api_mtls_client_key_pem":      b.params.APIMTLSClientKeyPEM,
-		"audit_logs_bucket_name":       b.params.OpenBaoAuditLogsBucketName,
-		"aws_region":                   b.params.AWSRegion,
-		"ec2_instance_id":              instanceID,
-		"root_credentials_secret_name": b.params.OpenBaoRootCredentialsSecretName,
-		"snapshots_bucket_name":        b.params.OpenBaoSnapshotsBucketName,
-		"stack_id":                     b.params.StackID,
-		"stackforger_cloud_region":     b.params.AWSRegion,
+		"agent_state_bucket_name":        b.params.AgentStateBucketName,
+		"api_ca_cert_pem":                b.params.APICACertPEM,
+		"api_endpoint":                   b.params.APIEndpoint,
+		"api_mtls_client_cert_pem":       b.params.APIMTLSClientCertPEM,
+		"api_mtls_client_key_secret_arn": b.params.APIMTLSClientKeySecretARN,
+		"audit_logs_bucket_name":         b.params.OpenBaoAuditLogsBucketName,
+		"aws_region":                     b.params.AWSRegion,
+		"ec2_instance_id":                instanceID,
+		"root_credentials_secret_name":   b.params.OpenBaoRootCredentialsSecretName,
+		"snapshots_bucket_name":          b.params.OpenBaoSnapshotsBucketName,
+		"stack_id":                       b.params.StackID,
+		"stackforger_cloud_region":       b.params.AWSRegion,
 	}
 	envFile := os.Expand(stackforgerAgentEnvFile, func(key string) string {
 		return vars[key]

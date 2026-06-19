@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"os"
 
+	awssdk "github.com/aws/aws-sdk-go-v2/aws"
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/ec2"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
@@ -50,11 +51,20 @@ func run(ctx context.Context) error {
 		return errors.New("missing AGENT_STATE_BUCKET_NAME")
 	}
 
+	secretsManagerClient := secretsmanager.NewFromConfig(awsCfg)
+
+	mtlsClientKeyPEM, err := secretsManagerClient.GetSecretValue(ctx, &secretsmanager.GetSecretValueInput{
+		SecretId: awssdk.String(params.APIMTLSClientKeySecretARN),
+	})
+	if err != nil {
+		return fmt.Errorf("get mTLS client key secret: %w", err)
+	}
+
 	apiConn, err := agent.NewAPIConn(agent.NewAPIConnParams{
 		APICACertPEM:         params.APICACertPEM,
 		APIEndpoint:          params.APIEndpoint,
 		APIMTLSClientCertPEM: params.APIMTLSClientCertPEM,
-		APIMTLSClientKeyPEM:  params.APIMTLSClientKeyPEM,
+		APIMTLSClientKeyPEM:  awssdk.ToString(mtlsClientKeyPEM.SecretString),
 	}, logger)
 	if err != nil {
 		return fmt.Errorf("build API connection: %w", err)
@@ -65,7 +75,7 @@ func run(ctx context.Context) error {
 		params,
 		cloudprovidersaws.NewLeaser(agentStateBucketName, s3.NewFromConfig(awsCfg), logger),
 		ec2.NewFromConfig(awsCfg),
-		secretsmanager.NewFromConfig(awsCfg),
+		secretsManagerClient,
 		agentv1.NewNodeServiceClient(apiConn),
 		logger,
 	)
