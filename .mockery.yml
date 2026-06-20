@@ -30,3 +30,6 @@ packages:
   github.com/stackforger/agent/internal/stackproviders/openbao/types:
     interfaces:
       Authenticator:
+  github.com/stackforger/agent/internal/stackproviders/openbao/aws:
+    interfaces:
+      SecretsManagerClient:

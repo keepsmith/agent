@@ -45,6 +45,7 @@ type SecretsManagerClient interface {
 	GetSecretValue(ctx context.Context, params *secretsmanager.GetSecretValueInput, optFns ...func(*secretsmanager.Options)) (*secretsmanager.GetSecretValueOutput, error)
 	PutSecretValue(ctx context.Context, params *secretsmanager.PutSecretValueInput, optFns ...func(*secretsmanager.Options)) (*secretsmanager.PutSecretValueOutput, error)
 	CreateSecret(ctx context.Context, params *secretsmanager.CreateSecretInput, optFns ...func(*secretsmanager.Options)) (*secretsmanager.CreateSecretOutput, error)
+	RestoreSecret(ctx context.Context, params *secretsmanager.RestoreSecretInput, optFns ...func(*secretsmanager.Options)) (*secretsmanager.RestoreSecretOutput, error)
 }
 
 const (
@@ -91,6 +92,7 @@ var (
 type EC2Bootstrapper struct {
 	params               EC2BootstrapperParams
 	leaser               types.Leaser
+	caStore              *OpenBaoCAStore
 	ec2Client            EC2Client
 	secretsManagerClient SecretsManagerClient
 	apiClient            agentv1.NodeServiceClient
@@ -110,8 +112,7 @@ type EC2BootstrapperParams struct {
 	Home                                               string `env:"HOME"`
 	KMSSealKeyARN                                      string `env:"KMS_SEAL_KEY_ARN"`
 	OpenBaoAuditLogsBucketName                         string `env:"OPENBAO_AUDIT_LOGS_BUCKET_NAME"`
-	OpenBaoCACertPEM                                   string `env:"OPENBAO_CA_CERT_PEM"`
-	OpenBaoCAKeySecretARN                              string `env:"OPENBAO_CA_KEY_SECRET_ARN"`
+	OpenBaoCASecretName                                string `env:"OPENBAO_CA_SECRET_NAME"`
 	OpenBaoDNSName                                     string `env:"OPENBAO_DNS_NAME"`
 	OpenBaoGithubDebPath                               string `env:"OPENBAO_GITHUB_DEB_PATH"`
 	OpenBaoInstanceRoleARN                             string `env:"OPENBAO_INSTANCE_ROLE_ARN"`
@@ -140,13 +141,16 @@ func NewEC2Bootstrapper(
 	apiClient agentv1.NodeServiceClient,
 	logger *slog.Logger,
 ) *EC2Bootstrapper {
+	buildCmd := workDirCommandFunc(exec.CommandContext)
+
 	return &EC2Bootstrapper{
 		params:               params,
 		leaser:               leaser,
+		caStore:              NewOpenBaoCAStore(secretsManagerClient, params.OpenBaoCASecretName, buildCmd, workDir, logger),
 		ec2Client:            ec2Client,
 		secretsManagerClient: secretsManagerClient,
 		apiClient:            apiClient,
-		buildCmd:             workDirCommandFunc(exec.CommandContext),
+		buildCmd:             buildCmd,
 		logger:               logger,
 	}
 }
@@ -191,6 +195,10 @@ func (b *EC2Bootstrapper) Bootstrap(ctx context.Context) (err error) {
 	instanceID, privateIPv4, privateDNS, err := b.fetchEC2Metadata(ctx)
 	if err != nil {
 		return fmt.Errorf("fetch EC2 metadata: %w", err)
+	}
+
+	if err := b.ensureCA(ctx); err != nil {
+		return fmt.Errorf("ensure CA: %w", err)
 	}
 
 	if err := b.generateOpenBaoCerts(ctx, privateIPv4, privateDNS); err != nil {
@@ -438,21 +446,36 @@ func (b *EC2Bootstrapper) fetchEC2Metadata(ctx context.Context) (string, string,
 	return instanceID, privateIPv4, privateDNS, nil
 }
 
-func (b *EC2Bootstrapper) generateOpenBaoCerts(ctx context.Context, privateIPv4, privateDNS string) error {
-	if err := os.WriteFile(filepath.Join(workDir, "ca.crt"), []byte(b.params.OpenBaoCACertPEM), 0600); err != nil {
-		return fmt.Errorf("write ca.crt: %w", err)
-	}
-
-	caKey, err := b.secretsManagerClient.GetSecretValue(ctx, &secretsmanager.GetSecretValueInput{
-		SecretId: aws.String(b.params.OpenBaoCAKeySecretARN),
-	})
+func (b *EC2Bootstrapper) ensureCA(ctx context.Context) error {
+	ca, ok, err := b.caStore.Get(ctx)
 	if err != nil {
-		return fmt.Errorf("get CA key secret: %w", err)
-	}
-	if err := os.WriteFile(filepath.Join(workDir, "ca.key"), []byte(aws.ToString(caKey.SecretString)), 0600); err != nil {
-		return fmt.Errorf("write ca.key: %w", err)
+		return fmt.Errorf("get CA: %w", err)
 	}
 
+	if !ok {
+		b.logger.Info("Generating OpenBao CA", "secret_name", b.params.OpenBaoCASecretName)
+
+		caCertPEM, caKeyPEM, err := b.caStore.Generate(ctx)
+		if err != nil {
+			return fmt.Errorf("generate CA: %w", err)
+		}
+
+		// ca may be overwritten if err is nil. If this happens we have to re-write
+		// the files, so returning early here is not possible. In some flows the
+		// files are written twice, but this is harmless.
+		if ca, err = b.caStore.Store(ctx, caCertPEM, caKeyPEM); err != nil {
+			return fmt.Errorf("store CA: %w", err)
+		}
+	}
+
+	if err := b.caStore.WriteFiles(ca.CACertPEM, ca.CAKeyPEM); err != nil {
+		return fmt.Errorf("write CA: %w", err)
+	}
+
+	return nil
+}
+
+func (b *EC2Bootstrapper) generateOpenBaoCerts(ctx context.Context, privateIPv4, privateDNS string) error {
 	cmd := b.buildCmd(ctx,
 		"openssl",
 		"genrsa",
