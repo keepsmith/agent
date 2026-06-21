@@ -409,6 +409,21 @@ type EC2Metadata struct {
 func (b *EC2Bootstrapper) fetchEC2Metadata(ctx context.Context) (EC2Metadata, error) {
 	var metadataToken string
 
+	fetch := func(ctx context.Context, path string) (string, error) {
+		var result string
+		if err := requests.
+			URL("http://169.254.169.254/latest/meta-data/"+path).
+			Header("X-aws-ec2-metadata-token", metadataToken).
+			ToString(&result).
+			Fetch(ctx); err != nil {
+			return "", fmt.Errorf("get metadata at %q: %w", path, err)
+		} else if result == "" {
+			return "", fmt.Errorf("empty metadata at %q", path)
+		}
+
+		return result, nil
+	}
+
 	if err := requests.
 		URL("http://169.254.169.254/latest/api/token").
 		Header("X-aws-ec2-metadata-token-ttl-seconds", "600").
@@ -418,59 +433,29 @@ func (b *EC2Bootstrapper) fetchEC2Metadata(ctx context.Context) (EC2Metadata, er
 		return EC2Metadata{}, fmt.Errorf("get token: %w", err)
 	}
 
-	var instanceID string
-	if err := requests.
-		URL("http://169.254.169.254/latest/meta-data/instance-id").
-		Header("X-aws-ec2-metadata-token", metadataToken).
-		ToString(&instanceID).
-		Fetch(ctx); err != nil {
-		return EC2Metadata{}, fmt.Errorf("get instance ID: %w", err)
-	} else if instanceID == "" {
-		return EC2Metadata{}, errors.New("empty instance ID")
+	instanceID, err := fetch(ctx, "instance-id")
+	if err != nil {
+		return EC2Metadata{}, err
 	}
 
-	var instanceType string
-	if err := requests.
-		URL("http://169.254.169.254/latest/meta-data/instance-type").
-		Header("X-aws-ec2-metadata-token", metadataToken).
-		ToString(&instanceType).
-		Fetch(ctx); err != nil {
-		return EC2Metadata{}, fmt.Errorf("get instance type: %w", err)
-	} else if instanceType == "" {
-		return EC2Metadata{}, errors.New("empty instance type")
+	instanceType, err := fetch(ctx, "instance-type")
+	if err != nil {
+		return EC2Metadata{}, err
 	}
 
-	var region string
-	if err := requests.
-		URL("http://169.254.169.254/latest/meta-data/placement/region").
-		Header("X-aws-ec2-metadata-token", metadataToken).
-		ToString(&region).
-		Fetch(ctx); err != nil {
-		return EC2Metadata{}, fmt.Errorf("get region: %w", err)
-	} else if region == "" {
-		return EC2Metadata{}, errors.New("empty region")
+	region, err := fetch(ctx, "placement/region")
+	if err != nil {
+		return EC2Metadata{}, err
 	}
 
-	var privateIPv4 string
-	if err := requests.
-		URL("http://169.254.169.254/latest/meta-data/local-ipv4").
-		Header("X-aws-ec2-metadata-token", metadataToken).
-		ToString(&privateIPv4).
-		Fetch(ctx); err != nil {
-		return EC2Metadata{}, fmt.Errorf("get instance ID: %w", err)
-	} else if privateIPv4 == "" {
-		return EC2Metadata{}, errors.New("empty private IPv4")
+	privateIPv4, err := fetch(ctx, "local-ipv4")
+	if err != nil {
+		return EC2Metadata{}, err
 	}
 
-	var privateDNS string
-	if err := requests.
-		URL("http://169.254.169.254/latest/meta-data/local-hostname").
-		Header("X-aws-ec2-metadata-token", metadataToken).
-		ToString(&privateDNS).
-		Fetch(ctx); err != nil {
-		return EC2Metadata{}, fmt.Errorf("get instance ID: %w", err)
-	} else if privateDNS == "" {
-		return EC2Metadata{}, errors.New("empty private DNS")
+	privateDNS, err := fetch(ctx, "local-hostname")
+	if err != nil {
+		return EC2Metadata{}, err
 	}
 
 	return EC2Metadata{
