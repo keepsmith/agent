@@ -23,7 +23,7 @@ func resolveMTLSClientKeyPEM(ctx context.Context) (string, error) {
 		return "", fmt.Errorf("missing STACKFORGER_API_MTLS_CLIENT_KEY_SECRET_ARN")
 	}
 
-	awsCfg, err := awsconfig.LoadDefaultConfig(ctx)
+	awsCfg, err := awsconfig.LoadDefaultConfig(ctx, awsconfig.WithEC2IMDSRegion())
 	if err != nil {
 		return "", fmt.Errorf("load AWS config: %w", err)
 	}
@@ -39,7 +39,7 @@ func resolveMTLSClientKeyPEM(ctx context.Context) (string, error) {
 }
 
 func buildCloudProvider(ctx context.Context, logger *slog.Logger) (types.CloudProvider, error) {
-	awsCfg, err := awsconfig.LoadDefaultConfig(ctx)
+	awsCfg, err := awsconfig.LoadDefaultConfig(ctx, awsconfig.WithEC2IMDSRegion())
 	if err != nil {
 		return nil, fmt.Errorf("load AWS config: %w", err)
 	}

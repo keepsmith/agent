@@ -41,7 +41,7 @@ func run(ctx context.Context) error {
 		return fmt.Errorf("load env: %w", err)
 	}
 
-	awsCfg, err := awsconfig.LoadDefaultConfig(ctx)
+	awsCfg, err := awsconfig.LoadDefaultConfig(ctx, awsconfig.WithEC2IMDSRegion())
 	if err != nil {
 		return fmt.Errorf("load AWS config: %w", err)
 	}

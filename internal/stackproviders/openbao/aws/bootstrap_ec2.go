@@ -106,7 +106,6 @@ type EC2BootstrapperParams struct {
 	APIEndpoint                                        string `env:"API_ENDPOINT"`
 	APIMTLSClientCertPEM                               string `env:"API_MTLS_CLIENT_CERT_PEM"`
 	APIMTLSClientKeySecretARN                          string `env:"API_MTLS_CLIENT_KEY_SECRET_ARN"`
-	AWSRegion                                          string `env:"AWS_REGION"`
 	AgentStateBucketName                               string `env:"AGENT_STATE_BUCKET_NAME"`
 	AgentURL                                           string `env:"AGENT_URL"`
 	Home                                               string `env:"HOME"`
@@ -192,7 +191,7 @@ func (b *EC2Bootstrapper) Bootstrap(ctx context.Context) (err error) {
 		return fmt.Errorf("development extras: %w", err)
 	}
 
-	instanceID, privateIPv4, privateDNS, err := b.fetchEC2Metadata(ctx)
+	ec2Metadata, err := b.fetchEC2Metadata(ctx)
 	if err != nil {
 		return fmt.Errorf("fetch EC2 metadata: %w", err)
 	}
@@ -201,23 +200,23 @@ func (b *EC2Bootstrapper) Bootstrap(ctx context.Context) (err error) {
 		return fmt.Errorf("ensure CA: %w", err)
 	}
 
-	if err := b.generateOpenBaoCerts(ctx, privateIPv4, privateDNS); err != nil {
+	if err := b.generateOpenBaoCerts(ctx, ec2Metadata); err != nil {
 		return fmt.Errorf("generate certs: %w", err)
 	}
 
-	if err := b.validateNode(ctx, instanceID); err != nil {
+	if err := b.validateNode(ctx, ec2Metadata.instanceID); err != nil {
 		return fmt.Errorf("validate node: %w", err)
 	}
 
-	if err := b.startOpenBao(ctx, instanceID, privateDNS); err != nil {
+	if err := b.startOpenBao(ctx, ec2Metadata); err != nil {
 		return fmt.Errorf("start OpenBao: %w", err)
 	}
 
-	if err := b.installAgent(ctx, instanceID); err != nil {
+	if err := b.installAgent(ctx, ec2Metadata); err != nil {
 		return fmt.Errorf("install agent: %w", err)
 	}
 
-	if err := b.initCluster(ctx, instanceID); err != nil {
+	if err := b.initCluster(ctx, ec2Metadata.instanceID); err != nil {
 		return fmt.Errorf("init cluster: %w", err)
 	}
 
@@ -398,7 +397,15 @@ func (b *EC2Bootstrapper) installLogrotateTimer(ctx context.Context) error {
 	return nil
 }
 
-func (b *EC2Bootstrapper) fetchEC2Metadata(ctx context.Context) (string, string, string, error) {
+// EC2Metadata holds AWS EC2 metadata.
+type EC2Metadata struct {
+	instanceID  string
+	region      string
+	privateDNS  string
+	privateIPv4 string
+}
+
+func (b *EC2Bootstrapper) fetchEC2Metadata(ctx context.Context) (EC2Metadata, error) {
 	var metadataToken string
 
 	if err := requests.
@@ -407,7 +414,7 @@ func (b *EC2Bootstrapper) fetchEC2Metadata(ctx context.Context) (string, string,
 		Method("PUT").
 		ToString(&metadataToken).
 		Fetch(ctx); err != nil {
-		return "", "", "", fmt.Errorf("get token: %w", err)
+		return EC2Metadata{}, fmt.Errorf("get token: %w", err)
 	}
 
 	var instanceID string
@@ -416,9 +423,20 @@ func (b *EC2Bootstrapper) fetchEC2Metadata(ctx context.Context) (string, string,
 		Header("X-aws-ec2-metadata-token", metadataToken).
 		ToString(&instanceID).
 		Fetch(ctx); err != nil {
-		return "", "", "", fmt.Errorf("get instance ID: %w", err)
+		return EC2Metadata{}, fmt.Errorf("get instance ID: %w", err)
 	} else if instanceID == "" {
-		return "", "", "", errors.New("empty instance ID")
+		return EC2Metadata{}, errors.New("empty instance ID")
+	}
+
+	var region string
+	if err := requests.
+		URL("http://169.254.169.254/latest/meta-data/placement/region").
+		Header("X-aws-ec2-metadata-token", metadataToken).
+		ToString(&region).
+		Fetch(ctx); err != nil {
+		return EC2Metadata{}, fmt.Errorf("get region: %w", err)
+	} else if region == "" {
+		return EC2Metadata{}, errors.New("empty region")
 	}
 
 	var privateIPv4 string
@@ -427,9 +445,9 @@ func (b *EC2Bootstrapper) fetchEC2Metadata(ctx context.Context) (string, string,
 		Header("X-aws-ec2-metadata-token", metadataToken).
 		ToString(&privateIPv4).
 		Fetch(ctx); err != nil {
-		return "", "", "", fmt.Errorf("get instance ID: %w", err)
+		return EC2Metadata{}, fmt.Errorf("get instance ID: %w", err)
 	} else if privateIPv4 == "" {
-		return "", "", "", errors.New("empty private IPv4")
+		return EC2Metadata{}, errors.New("empty private IPv4")
 	}
 
 	var privateDNS string
@@ -438,12 +456,17 @@ func (b *EC2Bootstrapper) fetchEC2Metadata(ctx context.Context) (string, string,
 		Header("X-aws-ec2-metadata-token", metadataToken).
 		ToString(&privateDNS).
 		Fetch(ctx); err != nil {
-		return "", "", "", fmt.Errorf("get instance ID: %w", err)
+		return EC2Metadata{}, fmt.Errorf("get instance ID: %w", err)
 	} else if privateDNS == "" {
-		return "", "", "", errors.New("empty private DNS")
+		return EC2Metadata{}, errors.New("empty private DNS")
 	}
 
-	return instanceID, privateIPv4, privateDNS, nil
+	return EC2Metadata{
+		instanceID:  instanceID,
+		region:      region,
+		privateIPv4: privateIPv4,
+		privateDNS:  privateDNS,
+	}, nil
 }
 
 func (b *EC2Bootstrapper) ensureCA(ctx context.Context) error {
@@ -475,7 +498,7 @@ func (b *EC2Bootstrapper) ensureCA(ctx context.Context) error {
 	return nil
 }
 
-func (b *EC2Bootstrapper) generateOpenBaoCerts(ctx context.Context, privateIPv4, privateDNS string) error {
+func (b *EC2Bootstrapper) generateOpenBaoCerts(ctx context.Context, ec2Metadata EC2Metadata) error {
 	cmd := b.buildCmd(ctx,
 		"openssl",
 		"genrsa",
@@ -489,8 +512,8 @@ func (b *EC2Bootstrapper) generateOpenBaoCerts(ctx context.Context, privateIPv4,
 
 	// Generate alternate names section, usually just the private and local ipv4
 	// and local hostname of the instance.
-	ips := []string{privateIPv4, "127.0.0.1"}
-	hosts := []string{privateDNS}
+	ips := []string{ec2Metadata.privateIPv4, "127.0.0.1"}
+	hosts := []string{ec2Metadata.privateDNS}
 	extraHosts, err := b.extraOpenBaoServerAltDNSNames(ctx)
 	if err != nil {
 		b.logger.Error("Error fetching extra alternate names", "err", err)
@@ -633,7 +656,7 @@ const (
 	pluginsDir            = "/opt/openbao/plugins"
 )
 
-func (b *EC2Bootstrapper) startOpenBao(ctx context.Context, instanceID string, privateDNS string) error {
+func (b *EC2Bootstrapper) startOpenBao(ctx context.Context, ec2Metadata EC2Metadata) error {
 	cmd := b.buildCmd(ctx, "chown", "openbao:openbao", primaryAuditLogsDir)
 	if err := b.runCmd(cmd); err != nil {
 		return fmt.Errorf("chown primary audit log dir: %w", err)
@@ -660,9 +683,9 @@ func (b *EC2Bootstrapper) startOpenBao(ctx context.Context, instanceID string, p
 	}
 
 	vars := map[string]string{
-		"AWS_REGION":        b.params.AWSRegion,
-		"EC2_INSTANCE_ID":   instanceID,
-		"EC2_PRIVATE_DNS":   privateDNS,
+		"AWS_REGION":        ec2Metadata.region,
+		"EC2_INSTANCE_ID":   ec2Metadata.instanceID,
+		"EC2_PRIVATE_DNS":   ec2Metadata.privateDNS,
 		"KMS_SEAL_KEY_ARN":  b.params.KMSSealKeyARN,
 		"OPENBAO_DNS_NAME":  b.params.OpenBaoDNSName,
 		"OPENBAO_LOG_LEVEL": b.params.OpenBaoLogLevel,
@@ -695,7 +718,7 @@ func (b *EC2Bootstrapper) startOpenBao(ctx context.Context, instanceID string, p
 	return nil
 }
 
-func (b *EC2Bootstrapper) installAgent(ctx context.Context, instanceID string) error {
+func (b *EC2Bootstrapper) installAgent(ctx context.Context, ec2Metadata EC2Metadata) error {
 	cmd := b.buildCmd(ctx,
 		"useradd",
 		"--system",
@@ -781,12 +804,12 @@ func (b *EC2Bootstrapper) installAgent(ctx context.Context, instanceID string) e
 		"api_mtls_client_cert_pem":       b.params.APIMTLSClientCertPEM,
 		"api_mtls_client_key_secret_arn": b.params.APIMTLSClientKeySecretARN,
 		"audit_logs_bucket_name":         b.params.OpenBaoAuditLogsBucketName,
-		"aws_region":                     b.params.AWSRegion,
-		"ec2_instance_id":                instanceID,
+		"aws_region":                     ec2Metadata.region,
+		"ec2_instance_id":                ec2Metadata.instanceID,
 		"root_credentials_secret_name":   b.params.OpenBaoRootCredentialsSecretName,
 		"snapshots_bucket_name":          b.params.OpenBaoSnapshotsBucketName,
 		"stack_id":                       b.params.StackID,
-		"stackforger_cloud_region":       b.params.AWSRegion,
+		"stackforger_cloud_region":       ec2Metadata.region,
 	}
 	envFile := os.Expand(stackforgerAgentEnvFile, func(key string) string {
 		return vars[key]
