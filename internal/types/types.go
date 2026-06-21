@@ -42,6 +42,7 @@ type CommandHandler interface {
 type CloudProvider interface {
 	Name() string
 	GetInstanceID() string
+	GetInstanceType() string
 	GetRegion() string
 }
 

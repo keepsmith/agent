@@ -79,6 +79,50 @@ func (_c *CloudProvider_GetInstanceID_Call) RunAndReturn(run func() string) *Clo
 	return _c
 }
 
+// GetInstanceType provides a mock function for the type CloudProvider
+func (_mock *CloudProvider) GetInstanceType() string {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetInstanceType")
+	}
+
+	var r0 string
+	if returnFunc, ok := ret.Get(0).(func() string); ok {
+		r0 = returnFunc()
+	} else {
+		r0 = ret.Get(0).(string)
+	}
+	return r0
+}
+
+// CloudProvider_GetInstanceType_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetInstanceType'
+type CloudProvider_GetInstanceType_Call struct {
+	*mock.Call
+}
+
+// GetInstanceType is a helper method to define mock.On call
+func (_e *CloudProvider_Expecter) GetInstanceType() *CloudProvider_GetInstanceType_Call {
+	return &CloudProvider_GetInstanceType_Call{Call: _e.mock.On("GetInstanceType")}
+}
+
+func (_c *CloudProvider_GetInstanceType_Call) Run(run func()) *CloudProvider_GetInstanceType_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *CloudProvider_GetInstanceType_Call) Return(s string) *CloudProvider_GetInstanceType_Call {
+	_c.Call.Return(s)
+	return _c
+}
+
+func (_c *CloudProvider_GetInstanceType_Call) RunAndReturn(run func() string) *CloudProvider_GetInstanceType_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // GetRegion provides a mock function for the type CloudProvider
 func (_mock *CloudProvider) GetRegion() string {
 	ret := _mock.Called()

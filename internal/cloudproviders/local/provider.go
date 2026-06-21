@@ -31,6 +31,11 @@ func (p *Provider) GetInstanceID() string {
 	return p.instanceID
 }
 
+// GetInstanceType implements [types.CloudProvider].
+func (p *Provider) GetInstanceType() string {
+	return "N/A"
+}
+
 // GetRegion implements [types.CloudProvider].
 func (p *Provider) GetRegion() string {
 	return "eu-west-1"

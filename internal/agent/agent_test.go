@@ -59,7 +59,8 @@ func TestAgent(t *testing.T) {
 						CloudProvider:   sharedv1.CloudProvider_CLOUD_PROVIDER_AWS,
 						CloudInstanceId: "i-123",
 					},
-					CloudRegion: "eu-west-1",
+					CloudRegion:  "eu-west-1",
+					InstanceType: "t3.medium",
 				},
 			}).
 			Once().
@@ -99,6 +100,7 @@ func TestAgent(t *testing.T) {
 		cloudProvider := mocks.NewCloudProvider(t)
 		cloudProvider.EXPECT().Name().Return("aws")
 		cloudProvider.EXPECT().GetInstanceID().Return("i-123")
+		cloudProvider.EXPECT().GetInstanceType().Return("t3.medium")
 		cloudProvider.EXPECT().GetRegion().Return("eu-west-1")
 
 		stackProvider := mocks.NewStackProvider(t)
@@ -165,6 +167,7 @@ func TestAgent(t *testing.T) {
 		cloudProvider := mocks.NewCloudProvider(t)
 		cloudProvider.EXPECT().Name().Return("aws")
 		cloudProvider.EXPECT().GetInstanceID().Return("i-123")
+		cloudProvider.EXPECT().GetInstanceType().Return("t3.medium")
 		cloudProvider.EXPECT().GetRegion().Return("eu-west-1")
 
 		stackProvider := mocks.NewStackProvider(t)
@@ -231,6 +234,7 @@ func TestAgent(t *testing.T) {
 		cloudProvider := mocks.NewCloudProvider(t)
 		cloudProvider.EXPECT().Name().Return("aws")
 		cloudProvider.EXPECT().GetInstanceID().Return("i-123")
+		cloudProvider.EXPECT().GetInstanceType().Return("t3.medium")
 		cloudProvider.EXPECT().GetRegion().Return("eu-west-1")
 
 		stackProvider := mocks.NewStackProvider(t)
@@ -279,7 +283,8 @@ func TestAgent(t *testing.T) {
 						CloudProvider:   sharedv1.CloudProvider_CLOUD_PROVIDER_AWS,
 						CloudInstanceId: "i-123",
 					},
-					CloudRegion: "eu-west-1",
+					CloudRegion:  "eu-west-1",
+					InstanceType: "t3.medium",
 				},
 			}).
 			Once().
@@ -329,6 +334,7 @@ func TestAgent(t *testing.T) {
 		cloudProvider := mocks.NewCloudProvider(t)
 		cloudProvider.EXPECT().Name().Return("aws")
 		cloudProvider.EXPECT().GetInstanceID().Return("i-123")
+		cloudProvider.EXPECT().GetInstanceType().Return("t3.medium")
 		cloudProvider.EXPECT().GetRegion().Return("eu-west-1")
 
 		stackProvider := mocks.NewStackProvider(t)
@@ -390,6 +396,7 @@ func TestAgent(t *testing.T) {
 		cloudProvider := mocks.NewCloudProvider(t)
 		cloudProvider.EXPECT().Name().Return("aws")
 		cloudProvider.EXPECT().GetInstanceID().Return("i-123")
+		cloudProvider.EXPECT().GetInstanceType().Return("t3.medium")
 		cloudProvider.EXPECT().GetRegion().Return("eu-west-1")
 
 		stackProvider := mocks.NewStackProvider(t)
@@ -440,6 +447,7 @@ func TestAgentUpgrade(t *testing.T) {
 	cloudProvider := mocks.NewCloudProvider(t)
 	cloudProvider.EXPECT().Name().Return("aws")
 	cloudProvider.EXPECT().GetInstanceID().Return("i-123")
+	cloudProvider.EXPECT().GetInstanceType().Return("t3.medium")
 	cloudProvider.EXPECT().GetRegion().Return("eu-west-1")
 
 	stackProvider := mocks.NewStackProvider(t)

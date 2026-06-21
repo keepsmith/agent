@@ -399,10 +399,11 @@ func (b *EC2Bootstrapper) installLogrotateTimer(ctx context.Context) error {
 
 // EC2Metadata holds AWS EC2 metadata.
 type EC2Metadata struct {
-	instanceID  string
-	region      string
-	privateDNS  string
-	privateIPv4 string
+	instanceID   string
+	instanceType string
+	region       string
+	privateDNS   string
+	privateIPv4  string
 }
 
 func (b *EC2Bootstrapper) fetchEC2Metadata(ctx context.Context) (EC2Metadata, error) {
@@ -426,6 +427,17 @@ func (b *EC2Bootstrapper) fetchEC2Metadata(ctx context.Context) (EC2Metadata, er
 		return EC2Metadata{}, fmt.Errorf("get instance ID: %w", err)
 	} else if instanceID == "" {
 		return EC2Metadata{}, errors.New("empty instance ID")
+	}
+
+	var instanceType string
+	if err := requests.
+		URL("http://169.254.169.254/latest/meta-data/instance-type").
+		Header("X-aws-ec2-metadata-token", metadataToken).
+		ToString(&instanceType).
+		Fetch(ctx); err != nil {
+		return EC2Metadata{}, fmt.Errorf("get instance type: %w", err)
+	} else if instanceType == "" {
+		return EC2Metadata{}, errors.New("empty instance type")
 	}
 
 	var region string
@@ -462,10 +474,11 @@ func (b *EC2Bootstrapper) fetchEC2Metadata(ctx context.Context) (EC2Metadata, er
 	}
 
 	return EC2Metadata{
-		instanceID:  instanceID,
-		region:      region,
-		privateIPv4: privateIPv4,
-		privateDNS:  privateDNS,
+		instanceID:   instanceID,
+		instanceType: instanceType,
+		region:       region,
+		privateIPv4:  privateIPv4,
+		privateDNS:   privateDNS,
 	}, nil
 }
 
@@ -804,8 +817,9 @@ func (b *EC2Bootstrapper) installAgent(ctx context.Context, ec2Metadata EC2Metad
 		"api_mtls_client_cert_pem":       b.params.APIMTLSClientCertPEM,
 		"api_mtls_client_key_secret_arn": b.params.APIMTLSClientKeySecretARN,
 		"audit_logs_bucket_name":         b.params.OpenBaoAuditLogsBucketName,
+		"aws_ec2_instance_id":            ec2Metadata.instanceID,
+		"aws_ec2_instance_type":          ec2Metadata.instanceType,
 		"aws_region":                     ec2Metadata.region,
-		"ec2_instance_id":                ec2Metadata.instanceID,
 		"root_credentials_secret_name":   b.params.OpenBaoRootCredentialsSecretName,
 		"snapshots_bucket_name":          b.params.OpenBaoSnapshotsBucketName,
 		"stack_id":                       b.params.StackID,

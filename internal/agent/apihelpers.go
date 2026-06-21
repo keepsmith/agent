@@ -18,9 +18,10 @@ func buildRegisterNodeRequest(cloudProvider types.CloudProvider, nodeInfo NodeIn
 				CloudProvider:   buildCloudProvider(cloudProvider.Name()),
 				CloudInstanceId: cloudProvider.GetInstanceID(),
 			},
-			Hostname:    nodeInfo.Hostname,
-			PrivateIpv4: nodeInfo.PrivateIPv4,
-			CloudRegion: cloudProvider.GetRegion(),
+			Hostname:     nodeInfo.Hostname,
+			PrivateIpv4:  nodeInfo.PrivateIPv4,
+			CloudRegion:  cloudProvider.GetRegion(),
+			InstanceType: cloudProvider.GetInstanceType(),
 		},
 	}
 }

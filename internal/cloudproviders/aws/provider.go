@@ -47,6 +47,7 @@ type Dependencies struct {
 type Config struct {
 	Region          string
 	InstanceID      string
+	InstanceType    string
 	StateBucketName string
 }
 
@@ -72,6 +73,11 @@ func NewProvider(
 		return nil, errors.New("missing STACKFORGER_AWS_EC2_INSTANCE_ID")
 	}
 
+	instanceType := getEnv("STACKFORGER_AWS_EC2_INSTANCE_TYPE")
+	if instanceType == "" {
+		return nil, errors.New("missing STACKFORGER_AWS_EC2_INSTANCE_TYPE")
+	}
+
 	stateBucketName := getEnv("STACKFORGER_AGENT_STATE_BUCKET_NAME")
 	if stateBucketName == "" {
 		return nil, errors.New("missing STACKFORGER_AGENT_STATE_BUCKET_NAME")
@@ -81,6 +87,7 @@ func NewProvider(
 		cfg: Config{
 			Region:          region,
 			InstanceID:      instanceID,
+			InstanceType:    instanceType,
 			StateBucketName: stateBucketName,
 		},
 		credentialsRetriever: credentialsRetriever,
@@ -98,6 +105,11 @@ func (p *Provider) Name() string {
 // GetInstanceID implements [types.CloudProvider].
 func (p *Provider) GetInstanceID() string {
 	return p.cfg.InstanceID
+}
+
+// GetInstanceType implements [types.CloudProvider].
+func (p *Provider) GetInstanceType() string {
+	return p.cfg.InstanceType
 }
 
 // GetRegion implements [types.CloudProvider].

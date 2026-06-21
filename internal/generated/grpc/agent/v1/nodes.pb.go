@@ -29,6 +29,7 @@ type Node struct {
 	Hostname      string                 `protobuf:"bytes,2,opt,name=hostname,proto3" json:"hostname,omitempty"`
 	PrivateIpv4   string                 `protobuf:"bytes,3,opt,name=private_ipv4,json=privateIpv4,proto3" json:"private_ipv4,omitempty"`
 	CloudRegion   string                 `protobuf:"bytes,4,opt,name=cloud_region,json=cloudRegion,proto3" json:"cloud_region,omitempty"`
+	InstanceType  string                 `protobuf:"bytes,5,opt,name=instance_type,json=instanceType,proto3" json:"instance_type,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -87,6 +88,13 @@ func (x *Node) GetPrivateIpv4() string {
 func (x *Node) GetCloudRegion() string {
 	if x != nil {
 		return x.CloudRegion
+	}
+	return ""
+}
+
+func (x *Node) GetInstanceType() string {
+	if x != nil {
+		return x.InstanceType
 	}
 	return ""
 }
@@ -359,12 +367,13 @@ var File_agent_v1_nodes_proto protoreflect.FileDescriptor
 
 const file_agent_v1_nodes_proto_rawDesc = "" +
 	"\n" +
-	"\x14agent/v1/nodes.proto\x12\bagent.v1\x1a\x1bopenbao/v1/nodeconfig.proto\x1a\x1fopenbao/v1/nodevalidation.proto\x1a\x16shared/v1/shared.proto\"\xa6\x01\n" +
+	"\x14agent/v1/nodes.proto\x12\bagent.v1\x1a\x1bopenbao/v1/nodeconfig.proto\x1a\x1fopenbao/v1/nodevalidation.proto\x1a\x16shared/v1/shared.proto\"\xcb\x01\n" +
 	"\x04Node\x12<\n" +
 	"\rnode_identity\x18\x01 \x01(\v2\x17.shared.v1.NodeIdentityR\fnodeIdentity\x12\x1a\n" +
 	"\bhostname\x18\x02 \x01(\tR\bhostname\x12!\n" +
 	"\fprivate_ipv4\x18\x03 \x01(\tR\vprivateIpv4\x12!\n" +
-	"\fcloud_region\x18\x04 \x01(\tR\vcloudRegion\"L\n" +
+	"\fcloud_region\x18\x04 \x01(\tR\vcloudRegion\x12#\n" +
+	"\rinstance_type\x18\x05 \x01(\tR\finstanceType\"L\n" +
 	"\n" +
 	"NodeConfig\x12.\n" +
 	"\aopenbao\x18\x01 \x01(\v2\x12.openbao.v1.ConfigH\x00R\aopenbaoB\x0e\n" +
