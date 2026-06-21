@@ -34,7 +34,7 @@ alias = "l"
 [tasks.fmt]
 description = "Format .go files"
 dir = "{{config_root}}"
-run = "go tool goimports -w -local github.com/stackforger ."
+run = "find . -name '*.go' -not -path './internal/generated/*' -print0 | xargs -0 go tool goimports -w -local github.com/stackforger"
 alias = "f"
 
 [tasks.generate_proto]

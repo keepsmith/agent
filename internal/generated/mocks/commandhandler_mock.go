@@ -9,7 +9,7 @@ import (
 
 	mock "github.com/stretchr/testify/mock"
 
-	agentv1 "github.com/stackforger/agent/internal/generated/grpc/agent/v1"
+	"github.com/stackforger/agent/internal/generated/grpc/agent/v1"
 	"github.com/stackforger/agent/internal/types"
 )
 

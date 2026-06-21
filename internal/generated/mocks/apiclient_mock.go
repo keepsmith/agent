@@ -10,7 +10,7 @@ import (
 	mock "github.com/stretchr/testify/mock"
 	"google.golang.org/grpc"
 
-	agentv1 "github.com/stackforger/agent/internal/generated/grpc/agent/v1"
+	"github.com/stackforger/agent/internal/generated/grpc/agent/v1"
 )
 
 // NewAPIClient creates a new instance of APIClient. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.
