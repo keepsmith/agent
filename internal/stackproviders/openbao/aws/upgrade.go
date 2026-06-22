@@ -152,13 +152,13 @@ func (c *UpgradeClient) upgradeOpenBao(ctx context.Context, params openbaotypes.
 
 	// Remove the old bao installation, if it exists.
 	// Probably only required due to the package naming change in v2.5.0.
-	cmd = c.commandFunc(ctx, "sudo", "dpkg", "-r", "bao")
+	cmd = c.commandFunc(ctx, "sudo", "apt-get", "-o", "DPkg::Lock::Timeout=300", "remove", "-y", "bao")
 	if err := c.runCmd(cmd); err != nil {
 		logger.Warn("Error removing package", "err", err)
 	}
 
 	// Installing the deb restarts the OpenBao service with the new version.
-	cmd = c.commandFunc(ctx, "sudo", "dpkg", "-i", debFilename)
+	cmd = c.commandFunc(ctx, "sudo", "apt-get", "-o", "DPkg::Lock::Timeout=300", "install", "-y", "./"+debFilename)
 	if err := c.runCmd(cmd); err != nil {
 		return fmt.Errorf("install deb: %w", err)
 	}
