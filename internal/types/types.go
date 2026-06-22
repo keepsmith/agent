@@ -25,7 +25,7 @@ type OpenBaoHTTPClient = HTTPClient
 type APIClient interface {
 	agentv1.NodeServiceClient
 	agentv1.MetricsServiceClient
-	agentv1.CommandServiceClient
+	agentv1.TaskServiceClient
 }
 
 // NodeConfig holds dynamic node configuration retrieved from the API.
@@ -33,9 +33,9 @@ type NodeConfig struct {
 	StackConfig proto.Message
 }
 
-// CommandHandler handles commands.
-type CommandHandler interface {
-	Handle(ctx context.Context, cmd *agentv1.Command, nodeCfg NodeConfig) (map[string]string, error)
+// TaskHandler handles tasks.
+type TaskHandler interface {
+	Handle(ctx context.Context, task *agentv1.Task, nodeCfg NodeConfig) (map[string]string, error)
 }
 
 // CloudProvider is a cloud provider, such as AWS.
@@ -49,7 +49,7 @@ type CloudProvider interface {
 // StackProvider is a stack provider for a particular stack, such as OpenBao.
 type StackProvider interface {
 	GetMetrics(ctx context.Context) (map[string]any, error)
-	GetCommandHandler() CommandHandler
+	GetTaskHandler() TaskHandler
 	IsReady(ctx context.Context) (bool, error)
 	Run(ctx context.Context) error
 }

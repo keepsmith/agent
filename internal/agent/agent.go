@@ -24,21 +24,21 @@ import (
 
 // Agent is a node agent.
 type Agent struct {
-	cloudProvider  types.CloudProvider
-	stackProvider  types.StackProvider
-	commandHandler types.CommandHandler
-	collector      MetricsCollector
-	apiClient      types.APIClient
-	commandFunc    types.CommandFunc
-	cfg            Config
-	logger         *slog.Logger
+	cloudProvider types.CloudProvider
+	stackProvider types.StackProvider
+	taskHandler   types.TaskHandler
+	collector     MetricsCollector
+	apiClient     types.APIClient
+	commandFunc   types.CommandFunc
+	cfg           Config
+	logger        *slog.Logger
 
 	// mutable state
-	mu              sync.Mutex
-	metricsBackoff  time.Duration
-	metricsToSend   []Metrics
-	nodeCfg         types.NodeConfig // requires mutex
-	handlingCommand bool
+	mu             sync.Mutex
+	metricsBackoff time.Duration
+	metricsToSend  []Metrics
+	nodeCfg        types.NodeConfig // requires mutex
+	handlingTask   bool
 }
 
 // Option configures an Agent.
@@ -62,14 +62,14 @@ func New(
 	opts ...Option,
 ) *Agent {
 	a := &Agent{
-		cloudProvider:  cloudProvider,
-		stackProvider:  stackProvider,
-		commandHandler: stackProvider.GetCommandHandler(),
-		collector:      NewCollector(cloudProvider, stackProvider),
-		apiClient:      apiClient,
-		commandFunc:    commandFunc,
-		cfg:            cfg,
-		logger:         logger,
+		cloudProvider: cloudProvider,
+		stackProvider: stackProvider,
+		taskHandler:   stackProvider.GetTaskHandler(),
+		collector:     NewCollector(cloudProvider, stackProvider),
+		apiClient:     apiClient,
+		commandFunc:   commandFunc,
+		cfg:           cfg,
+		logger:        logger,
 	}
 	for _, opt := range opts {
 		opt(a)
@@ -104,7 +104,7 @@ func (a *Agent) Run(ctx context.Context) error {
 	checkStackReadyTicker := time.NewTicker(cmp.Or(a.cfg.CheckStackReadyInterval, DefaultCheckStackReadyInterval))
 	defer checkStackReadyTicker.Stop()
 
-	pollCommandTicker := time.NewTicker(cmp.Or(a.cfg.PollCommandInterval, DefaultPollCommandInterval))
+	pollTaskTicker := time.NewTicker(cmp.Or(a.cfg.PollTaskInterval, DefaultPollTaskInterval))
 	defer registerNodeTicker.Stop()
 
 	var stackReady bool
@@ -134,13 +134,13 @@ func (a *Agent) Run(ctx context.Context) error {
 					}
 				}()
 			}
-		case <-pollCommandTicker.C:
+		case <-pollTaskTicker.C:
 			if !stackReady {
 				continue
 			}
 
-			if err := a.pollCommand(ctx); err != nil {
-				a.logger.Error("Failed to poll command", "err", err)
+			if err := a.pollTask(ctx); err != nil {
+				a.logger.Error("Failed to poll task", "err", err)
 			}
 		}
 	}
@@ -172,73 +172,73 @@ func (a *Agent) registerNode(ctx context.Context) error {
 	return nil
 }
 
-func (a *Agent) pollCommand(ctx context.Context) error {
-	// Commands run in a separate goroutine because they can be arbitarily long,
+func (a *Agent) pollTask(ctx context.Context) error {
+	// Tasks run in a separate goroutine because they can be arbitarily long,
 	// and we don't want to block the main for/select loop because that would
 	// impact e.g. sending metrics. However, we also don't want to run two
-	// commands concurrently, as this could also lead to unexpected results. This
-	// is a bit messy, it might be worth separating command polling into its own
+	// tasks concurrently, as this could also lead to unexpected results. This
+	// is a bit messy, it might be worth separating task polling into its own
 	// separate for/select loop.
 	a.mu.Lock()
-	if a.handlingCommand {
+	if a.handlingTask {
 		a.mu.Unlock()
 		return nil
 	}
 	a.mu.Unlock()
 
-	resp, err := a.apiClient.PollCommand(ctx, &agentv1.PollCommandRequest{
+	resp, err := a.apiClient.PollTask(ctx, &agentv1.PollTaskRequest{
 		NodeIdentity: &sharedv1.NodeIdentity{
 			CloudProvider:   buildCloudProvider(a.cloudProvider.Name()),
 			CloudInstanceId: a.cloudProvider.GetInstanceID(),
 		},
 	})
 	if err != nil {
-		return fmt.Errorf("poll command: %w", err)
+		return fmt.Errorf("poll task: %w", err)
 	}
-	if resp.GetCommand() == nil {
+	if resp.GetTask() == nil {
 		return nil
 	}
 
 	a.mu.Lock()
-	a.handlingCommand = true
+	a.handlingTask = true
 	a.mu.Unlock()
 
-	go a.handleCommand(ctx, resp.GetCommand())
+	go a.handleTask(ctx, resp.GetTask())
 
 	return nil
 }
 
-const dispatchCommandTimeout = 10 * time.Minute
+const dispatchTaskTimeout = 10 * time.Minute
 
-func (a *Agent) handleCommand(ctx context.Context, cmd *agentv1.Command) {
+func (a *Agent) handleTask(ctx context.Context, task *agentv1.Task) {
 	defer func() {
 		a.mu.Lock()
-		a.handlingCommand = false
+		a.handlingTask = false
 		a.mu.Unlock()
 	}()
 
-	cmdCtx, cancel := context.WithTimeout(ctx, dispatchCommandTimeout)
+	taskCtx, cancel := context.WithTimeout(ctx, dispatchTaskTimeout)
 	defer cancel()
 
 	done := make(chan struct{})
 	defer close(done)
 
-	// output of the command:
+	// output of the task:
 	var labels map[string]string
-	var cmdErr error
+	var taskErr error
 
 	defer func() {
 		var errPtr *string
-		if cmdErr != nil {
-			errPtr = new(cmdErr.Error())
+		if taskErr != nil {
+			errPtr = new(taskErr.Error())
 		}
 
-		if _, err := a.apiClient.CompleteCommand(context.WithoutCancel(ctx), &agentv1.CompleteCommandRequest{
-			CommandId: cmd.GetId(),
-			Labels:    labels,
-			Error:     errPtr,
+		if _, err := a.apiClient.CompleteTask(context.WithoutCancel(ctx), &agentv1.CompleteTaskRequest{
+			TaskId: task.GetId(),
+			Labels: labels,
+			Error:  errPtr,
 		}); err != nil {
-			a.logger.Error("Error marking command as completed", "err", err)
+			a.logger.Error("Error marking task as completed", "err", err)
 		}
 	}()
 
@@ -247,8 +247,8 @@ func (a *Agent) handleCommand(ctx context.Context, cmd *agentv1.Command) {
 		for {
 			select {
 			case <-ticker.C:
-				if _, err := a.apiClient.Heartbeat(ctx, &agentv1.HeartbeatRequest{CommandId: cmd.GetId()}); err != nil {
-					a.logger.Error("Failed to update command heartbeat", "err", err)
+				if _, err := a.apiClient.Heartbeat(ctx, &agentv1.HeartbeatRequest{TaskId: task.GetId()}); err != nil {
+					a.logger.Error("Failed to update task heartbeat", "err", err)
 				}
 			case <-done:
 				return
@@ -258,20 +258,20 @@ func (a *Agent) handleCommand(ctx context.Context, cmd *agentv1.Command) {
 		}
 	}()
 
-	labels, cmdErr = a.dispatchCommand(cmdCtx, cmd)
+	labels, taskErr = a.dispatchTask(taskCtx, task)
 }
 
-// dispatchCommand dispatches a command for execution, either by a central
-// handler or if that does not exist by the command handler provided by a stack
+// dispatchTask dispatches a task for execution, either by a central
+// handler or if that does not exist by the task handler provided by a stack
 // provider.
-func (a *Agent) dispatchCommand(ctx context.Context, cmd *agentv1.Command) (labels map[string]string, err error) {
+func (a *Agent) dispatchTask(ctx context.Context, cmd *agentv1.Task) (labels map[string]string, err error) {
 	switch c := cmd.GetPayload().(type) {
-	case *agentv1.Command_Nop:
-		a.logger.Info("Received no-op command")
-	case *agentv1.Command_UpgradeAgent:
-		a.logger.Info("Received upgrade agent command")
+	case *agentv1.Task_Nop:
+		a.logger.Info("Received no-op task")
+	case *agentv1.Task_UpgradeAgent:
+		a.logger.Info("Received upgrade agent task")
 		// NOTE: if the upgrade is successful, [syscall.Exec] replaces the current
-		// binary which means the defer functions, and especially CompleteCommand,
+		// binary which means the defer functions, and especially CompleteTask,
 		// will never be called. Instead, this will be handled in
 		// [completeUpgradeIfPending].
 		if err := upgradeAgent(ctx, c.UpgradeAgent.GetDownloadUrl(), cmd.GetId(), a.commandFunc, a.logger); err != nil {
@@ -284,8 +284,8 @@ func (a *Agent) dispatchCommand(ctx context.Context, cmd *agentv1.Command) (labe
 		nodeCfg = a.nodeCfg
 		a.mu.Unlock()
 
-		if labels, err := a.commandHandler.Handle(ctx, cmd, nodeCfg); err != nil {
-			a.logger.Info("Failed to process command", "err", err)
+		if labels, err := a.taskHandler.Handle(ctx, cmd, nodeCfg); err != nil {
+			a.logger.Info("Failed to process task", "err", err)
 			return labels, err
 		}
 	}

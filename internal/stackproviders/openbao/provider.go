@@ -34,7 +34,7 @@ type Provider struct {
 	auditLogsUploader openbaotypes.AuditLogsUploader
 	authenticator     openbaotypes.Authenticator
 	cloudProvider     types.CloudProvider
-	commandHandler    types.CommandHandler
+	taskHandler       types.TaskHandler
 	logger            *slog.Logger
 }
 
@@ -78,7 +78,7 @@ func NewProvider(
 	}
 
 	authenticator := openBaoCloudProvider.GetAuthenticator(httpClient, cfg)
-	commandHandler, err := NewCommandHandler(
+	taskHandler, err := NewTaskHandler(
 		stackID,
 		cloudProvider,
 		authenticator,
@@ -93,7 +93,7 @@ func NewProvider(
 		logger,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("new command handler: %w", err)
+		return nil, fmt.Errorf("new task handler: %w", err)
 	}
 
 	return &Provider{
@@ -102,15 +102,15 @@ func NewProvider(
 		apiClient:         apiClient,
 		auditLogsUploader: openBaoCloudProvider.GetAuditLogsUploader(),
 		authenticator:     authenticator,
-		commandHandler:    commandHandler,
+		taskHandler:       taskHandler,
 		cloudProvider:     cloudProvider,
 		logger:            logger,
 	}, nil
 }
 
-// GetCommandHandler implements [types.StackProvider].
-func (p *Provider) GetCommandHandler() types.CommandHandler {
-	return p.commandHandler
+// GetTaskHandler implements [types.StackProvider].
+func (p *Provider) GetTaskHandler() types.TaskHandler {
+	return p.taskHandler
 }
 
 // IsReady implements [types.StackProvider].

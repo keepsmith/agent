@@ -24,7 +24,7 @@ packages:
     interfaces:
       APIClient:
       CloudProvider:
-      CommandHandler:
+      TaskHandler:
       HTTPClient:
       StackProvider:
   github.com/stackforger/agent/internal/stackproviders/openbao/types:

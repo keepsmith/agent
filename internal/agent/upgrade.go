@@ -16,23 +16,23 @@ import (
 	"github.com/stackforger/agent/internal/types"
 )
 
-// pendingCompleteEnvVar is the environment variable used to pass a command ID
+// pendingCompleteEnvVar is the environment variable used to pass a task ID
 // across an exec boundary so the restarted process can complete it.
-const pendingCompleteEnvVar = "STACKFORGER_UPGRADE_COMPLETE_COMMAND_ID"
+const pendingCompleteEnvVar = "STACKFORGER_UPGRADE_COMPLETE_TASK_ID"
 
 // upgradeAgent downloads the binary at url, and a GPG signature at {{url}}.sig.
 // It then verifies the downloaded binary using Stackforger's GPG public key. If
 // verification succeeds, it proceeds to atomically overwrite the current binary
 // and os.Exec into a new process.
 //
-// commandID is injected into the new process's environment so that
-// [completeUpgradeIfPending] can mark the command complete after the restart.
+// taskID is injected into the new process's environment so that
+// [completeUpgradeIfPending] can mark the task complete after the restart.
 //
 // Note that in the success case - this function never returns.
 func upgradeAgent(
 	ctx context.Context,
 	url string,
-	commandID string,
+	taskID string,
 	commandFunc types.CommandFunc,
 	logger *slog.Logger,
 ) error {
@@ -93,26 +93,26 @@ func upgradeAgent(
 	}
 
 	logger.Info("Executing updated binary", "url", url)
-	env := append(os.Environ(), pendingCompleteEnvVar+"="+commandID)
+	env := append(os.Environ(), pendingCompleteEnvVar+"="+taskID)
 	return syscall.Exec(execPath, os.Args, env) //nolint:gosec // execPath is safe.
 }
 
-// completeUpgradeIfPending checks for a pending command completion left by a
+// completeUpgradeIfPending checks for a pending task completion left by a
 // previous self-upgrade exec and, if found, marks it complete via the API.
 func completeUpgradeIfPending(ctx context.Context, apiClient types.APIClient, logger *slog.Logger) {
-	commandID := os.Getenv(pendingCompleteEnvVar)
-	if commandID == "" {
+	taskID := os.Getenv(pendingCompleteEnvVar)
+	if taskID == "" {
 		return
 	}
 	os.Unsetenv(pendingCompleteEnvVar) //nolint:errcheck
 
-	if _, err := apiClient.CompleteCommand(ctx, &agentv1.CompleteCommandRequest{
-		CommandId: commandID,
-		Labels:    map[string]string{"agent_version": buildinfo.String()},
+	if _, err := apiClient.CompleteTask(ctx, &agentv1.CompleteTaskRequest{
+		TaskId: taskID,
+		Labels: map[string]string{"agent_version": buildinfo.String()},
 	}); err != nil {
-		logger.Error("Failed to complete upgrade command after restart", "command_id", commandID, "err", err)
+		logger.Error("Failed to complete upgrade task after restart", "task_id", taskID, "err", err)
 		return
 	}
 
-	logger.Info("Upgraded agent successfully", "command_id", commandID)
+	logger.Info("Upgraded agent successfully", "task_id", taskID)
 }

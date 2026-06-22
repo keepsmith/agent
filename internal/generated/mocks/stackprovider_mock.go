@@ -39,52 +39,6 @@ func (_m *StackProvider) EXPECT() *StackProvider_Expecter {
 	return &StackProvider_Expecter{mock: &_m.Mock}
 }
 
-// GetCommandHandler provides a mock function for the type StackProvider
-func (_mock *StackProvider) GetCommandHandler() types.CommandHandler {
-	ret := _mock.Called()
-
-	if len(ret) == 0 {
-		panic("no return value specified for GetCommandHandler")
-	}
-
-	var r0 types.CommandHandler
-	if returnFunc, ok := ret.Get(0).(func() types.CommandHandler); ok {
-		r0 = returnFunc()
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(types.CommandHandler)
-		}
-	}
-	return r0
-}
-
-// StackProvider_GetCommandHandler_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetCommandHandler'
-type StackProvider_GetCommandHandler_Call struct {
-	*mock.Call
-}
-
-// GetCommandHandler is a helper method to define mock.On call
-func (_e *StackProvider_Expecter) GetCommandHandler() *StackProvider_GetCommandHandler_Call {
-	return &StackProvider_GetCommandHandler_Call{Call: _e.mock.On("GetCommandHandler")}
-}
-
-func (_c *StackProvider_GetCommandHandler_Call) Run(run func()) *StackProvider_GetCommandHandler_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		run()
-	})
-	return _c
-}
-
-func (_c *StackProvider_GetCommandHandler_Call) Return(commandHandler types.CommandHandler) *StackProvider_GetCommandHandler_Call {
-	_c.Call.Return(commandHandler)
-	return _c
-}
-
-func (_c *StackProvider_GetCommandHandler_Call) RunAndReturn(run func() types.CommandHandler) *StackProvider_GetCommandHandler_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
 // GetMetrics provides a mock function for the type StackProvider
 func (_mock *StackProvider) GetMetrics(ctx context.Context) (map[string]any, error) {
 	ret := _mock.Called(ctx)
@@ -143,6 +97,52 @@ func (_c *StackProvider_GetMetrics_Call) Return(stringToV map[string]any, err er
 }
 
 func (_c *StackProvider_GetMetrics_Call) RunAndReturn(run func(ctx context.Context) (map[string]any, error)) *StackProvider_GetMetrics_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetTaskHandler provides a mock function for the type StackProvider
+func (_mock *StackProvider) GetTaskHandler() types.TaskHandler {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetTaskHandler")
+	}
+
+	var r0 types.TaskHandler
+	if returnFunc, ok := ret.Get(0).(func() types.TaskHandler); ok {
+		r0 = returnFunc()
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(types.TaskHandler)
+		}
+	}
+	return r0
+}
+
+// StackProvider_GetTaskHandler_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetTaskHandler'
+type StackProvider_GetTaskHandler_Call struct {
+	*mock.Call
+}
+
+// GetTaskHandler is a helper method to define mock.On call
+func (_e *StackProvider_Expecter) GetTaskHandler() *StackProvider_GetTaskHandler_Call {
+	return &StackProvider_GetTaskHandler_Call{Call: _e.mock.On("GetTaskHandler")}
+}
+
+func (_c *StackProvider_GetTaskHandler_Call) Run(run func()) *StackProvider_GetTaskHandler_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *StackProvider_GetTaskHandler_Call) Return(taskHandler types.TaskHandler) *StackProvider_GetTaskHandler_Call {
+	_c.Call.Return(taskHandler)
+	return _c
+}
+
+func (_c *StackProvider_GetTaskHandler_Call) RunAndReturn(run func() types.TaskHandler) *StackProvider_GetTaskHandler_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -41,11 +41,11 @@ func TestAgent(t *testing.T) {
 			Return(agent.Metrics{CPUPercent: 50.0}, nil).
 			Once()
 
-		cmd := &agentv1.Command{
+		task := &agentv1.Task{
 			Id:        "e470c76f-9a7f-4fdc-97cd-77159d034e12",
 			CreatedAt: timestamppb.Now(),
-			Payload: &agentv1.Command_OpenbaoCreateSnapshot{
-				OpenbaoCreateSnapshot: &openbaov1.CreateSnapshotCommand{Scheduled: true},
+			Payload: &agentv1.Task_OpenbaoCreateSnapshot{
+				OpenbaoCreateSnapshot: &openbaov1.CreateSnapshotTask{Scheduled: true},
 			},
 		}
 
@@ -82,20 +82,20 @@ func TestAgent(t *testing.T) {
 			Return(&agentv1.PostMetricsResponse{}, nil)
 		apiClient.
 			EXPECT().
-			PollCommand(mock.Anything, &agentv1.PollCommandRequest{
+			PollTask(mock.Anything, &agentv1.PollTaskRequest{
 				NodeIdentity: &sharedv1.NodeIdentity{
 					CloudProvider:   sharedv1.CloudProvider_CLOUD_PROVIDER_AWS,
 					CloudInstanceId: "i-123",
 				},
 			}).
-			Return(&agentv1.PollCommandResponse{Command: cmd}, nil)
+			Return(&agentv1.PollTaskResponse{Task: task}, nil)
 		apiClient.
 			EXPECT().
-			CompleteCommand(mock.Anything, &agentv1.CompleteCommandRequest{CommandId: "e470c76f-9a7f-4fdc-97cd-77159d034e12"}).
-			Return(&agentv1.CompleteCommandResponse{}, nil)
+			CompleteTask(mock.Anything, &agentv1.CompleteTaskRequest{TaskId: "e470c76f-9a7f-4fdc-97cd-77159d034e12"}).
+			Return(&agentv1.CompleteTaskResponse{}, nil)
 
-		commandHandler := mocks.NewCommandHandler(t)
-		commandHandler.EXPECT().Handle(mock.Anything, cmd, mock.Anything).Return(nil, nil)
+		taskHandler := mocks.NewTaskHandler(t)
+		taskHandler.EXPECT().Handle(mock.Anything, task, mock.Anything).Return(nil, nil)
 
 		cloudProvider := mocks.NewCloudProvider(t)
 		cloudProvider.EXPECT().Name().Return("aws")
@@ -104,7 +104,7 @@ func TestAgent(t *testing.T) {
 		cloudProvider.EXPECT().GetRegion().Return("eu-west-1")
 
 		stackProvider := mocks.NewStackProvider(t)
-		stackProvider.EXPECT().GetCommandHandler().Return(commandHandler)
+		stackProvider.EXPECT().GetTaskHandler().Return(taskHandler)
 		stackProvider.EXPECT().IsReady(mock.Anything).Return(true, nil)
 		stackProvider.EXPECT().Run(mock.Anything).Return(nil)
 
@@ -112,7 +112,7 @@ func TestAgent(t *testing.T) {
 			StackID:                 uuid.MustParse("7420da0d-5c58-440a-9f02-5d6e383eaea8"),
 			SendInterval:            time.Hour,
 			CheckStackReadyInterval: 10 * time.Millisecond,
-			PollCommandInterval:     20 * time.Millisecond,
+			PollTaskInterval:        20 * time.Millisecond,
 			AgentVersion:            "test",
 		}
 
@@ -162,7 +162,7 @@ func TestAgent(t *testing.T) {
 		collector.EXPECT().CollectNodeInfo(mock.Anything).Return(agent.NodeInfo{Hostname: "test-host"}, nil).Once()
 		collector.EXPECT().CollectMetrics(mock.Anything).Return(agent.Metrics{}, nil)
 
-		commandHandler := mocks.NewCommandHandler(t)
+		taskHandler := mocks.NewTaskHandler(t)
 
 		cloudProvider := mocks.NewCloudProvider(t)
 		cloudProvider.EXPECT().Name().Return("aws")
@@ -171,7 +171,7 @@ func TestAgent(t *testing.T) {
 		cloudProvider.EXPECT().GetRegion().Return("eu-west-1")
 
 		stackProvider := mocks.NewStackProvider(t)
-		stackProvider.EXPECT().GetCommandHandler().Return(commandHandler)
+		stackProvider.EXPECT().GetTaskHandler().Return(taskHandler)
 		stackProvider.EXPECT().IsReady(mock.Anything).Return(true, nil)
 		stackProvider.EXPECT().Run(mock.Anything).Return(nil)
 
@@ -229,7 +229,7 @@ func TestAgent(t *testing.T) {
 		collector.EXPECT().CollectNodeInfo(mock.Anything).Return(agent.NodeInfo{Hostname: "test-host"}, nil).Once()
 		collector.EXPECT().CollectMetrics(mock.Anything).Return(agent.Metrics{}, nil)
 
-		commandHandler := mocks.NewCommandHandler(t)
+		taskHandler := mocks.NewTaskHandler(t)
 
 		cloudProvider := mocks.NewCloudProvider(t)
 		cloudProvider.EXPECT().Name().Return("aws")
@@ -238,7 +238,7 @@ func TestAgent(t *testing.T) {
 		cloudProvider.EXPECT().GetRegion().Return("eu-west-1")
 
 		stackProvider := mocks.NewStackProvider(t)
-		stackProvider.EXPECT().GetCommandHandler().Return(commandHandler)
+		stackProvider.EXPECT().GetTaskHandler().Return(taskHandler)
 		stackProvider.EXPECT().IsReady(mock.Anything).Return(true, nil)
 		stackProvider.EXPECT().Run(mock.Anything).Return(nil)
 
@@ -255,7 +255,7 @@ func TestAgent(t *testing.T) {
 		assert.Equal(t, 3, requestCount)
 	})
 
-	t.Run("handles a failing command, and sends the error", func(t *testing.T) {
+	t.Run("handles a failing task, and sends the error", func(t *testing.T) {
 		collector := mocks.NewMetricsCollector(t)
 		collector.EXPECT().
 			CollectNodeInfo(mock.Anything).
@@ -265,11 +265,11 @@ func TestAgent(t *testing.T) {
 			Return(agent.Metrics{CPUPercent: 50.0}, nil).
 			Once()
 
-		cmd := &agentv1.Command{
+		task := &agentv1.Task{
 			Id:        "e470c76f-9a7f-4fdc-97cd-77159d034e12",
 			CreatedAt: timestamppb.Now(),
-			Payload: &agentv1.Command_OpenbaoCreateSnapshot{
-				OpenbaoCreateSnapshot: &openbaov1.CreateSnapshotCommand{Scheduled: true},
+			Payload: &agentv1.Task_OpenbaoCreateSnapshot{
+				OpenbaoCreateSnapshot: &openbaov1.CreateSnapshotTask{Scheduled: true},
 			},
 		}
 
@@ -306,30 +306,30 @@ func TestAgent(t *testing.T) {
 			Return(&agentv1.PostMetricsResponse{}, nil)
 		apiClient.
 			EXPECT().
-			PollCommand(mock.Anything, &agentv1.PollCommandRequest{
+			PollTask(mock.Anything, &agentv1.PollTaskRequest{
 				NodeIdentity: &sharedv1.NodeIdentity{
 					CloudProvider:   sharedv1.CloudProvider_CLOUD_PROVIDER_AWS,
 					CloudInstanceId: "i-123",
 				},
 			}).
-			Return(&agentv1.PollCommandResponse{Command: cmd}, nil)
+			Return(&agentv1.PollTaskResponse{Task: task}, nil)
 		apiClient.
 			EXPECT().
-			CompleteCommand(
+			CompleteTask(
 				mock.Anything,
-				&agentv1.CompleteCommandRequest{
-					CommandId: "e470c76f-9a7f-4fdc-97cd-77159d034e12",
-					Labels:    map[string]string{"foo": "bar"},
-					Error:     new("command failed"),
+				&agentv1.CompleteTaskRequest{
+					TaskId: "e470c76f-9a7f-4fdc-97cd-77159d034e12",
+					Labels: map[string]string{"foo": "bar"},
+					Error:  new("task failed"),
 				},
 			).
-			Return(&agentv1.CompleteCommandResponse{}, nil)
+			Return(&agentv1.CompleteTaskResponse{}, nil)
 
-		commandHandler := mocks.NewCommandHandler(t)
-		commandHandler.
+		taskHandler := mocks.NewTaskHandler(t)
+		taskHandler.
 			EXPECT().
-			Handle(mock.Anything, cmd, mock.Anything).
-			Return(map[string]string{"foo": "bar"}, errors.New("command failed"))
+			Handle(mock.Anything, task, mock.Anything).
+			Return(map[string]string{"foo": "bar"}, errors.New("task failed"))
 
 		cloudProvider := mocks.NewCloudProvider(t)
 		cloudProvider.EXPECT().Name().Return("aws")
@@ -338,7 +338,7 @@ func TestAgent(t *testing.T) {
 		cloudProvider.EXPECT().GetRegion().Return("eu-west-1")
 
 		stackProvider := mocks.NewStackProvider(t)
-		stackProvider.EXPECT().GetCommandHandler().Return(commandHandler)
+		stackProvider.EXPECT().GetTaskHandler().Return(taskHandler)
 		stackProvider.EXPECT().IsReady(mock.Anything).Return(true, nil)
 		stackProvider.EXPECT().Run(mock.Anything).Return(nil)
 
@@ -346,7 +346,7 @@ func TestAgent(t *testing.T) {
 			StackID:                 uuid.MustParse("7420da0d-5c58-440a-9f02-5d6e383eaea8"),
 			SendInterval:            time.Hour,
 			CheckStackReadyInterval: 10 * time.Millisecond,
-			PollCommandInterval:     20 * time.Millisecond,
+			PollTaskInterval:        20 * time.Millisecond,
 			AgentVersion:            "test",
 		}
 
@@ -391,7 +391,7 @@ func TestAgent(t *testing.T) {
 			PostMetrics(mock.Anything, mock.Anything).
 			Return(&agentv1.PostMetricsResponse{}, nil)
 
-		commandHandler := mocks.NewCommandHandler(t)
+		taskHandler := mocks.NewTaskHandler(t)
 
 		cloudProvider := mocks.NewCloudProvider(t)
 		cloudProvider.EXPECT().Name().Return("aws")
@@ -400,7 +400,7 @@ func TestAgent(t *testing.T) {
 		cloudProvider.EXPECT().GetRegion().Return("eu-west-1")
 
 		stackProvider := mocks.NewStackProvider(t)
-		stackProvider.EXPECT().GetCommandHandler().Return(commandHandler)
+		stackProvider.EXPECT().GetTaskHandler().Return(taskHandler)
 		stackProvider.EXPECT().IsReady(mock.Anything).Return(true, nil)
 		stackProvider.EXPECT().Run(mock.Anything).Return(nil)
 
@@ -437,12 +437,12 @@ func TestAgentUpgrade(t *testing.T) {
 		StackID:                 uuid.MustParse("7420da0d-5c58-440a-9f02-5d6e383eaea8"),
 		SendInterval:            time.Hour,
 		CheckStackReadyInterval: 10 * time.Millisecond,
-		PollCommandInterval:     10 * time.Millisecond,
+		PollTaskInterval:        10 * time.Millisecond,
 		AgentVersion:            "test",
 	}
 
-	const commandID = "9f991ca2-e1a4-4ecb-9011-b2a918ead52c"
-	t.Setenv("STACKFORGER_UPGRADE_COMPLETE_COMMAND_ID", commandID)
+	const taskID = "9f991ca2-e1a4-4ecb-9011-b2a918ead52c"
+	t.Setenv("STACKFORGER_UPGRADE_COMPLETE_TASK_ID", taskID)
 
 	cloudProvider := mocks.NewCloudProvider(t)
 	cloudProvider.EXPECT().Name().Return("aws")
@@ -451,7 +451,7 @@ func TestAgentUpgrade(t *testing.T) {
 	cloudProvider.EXPECT().GetRegion().Return("eu-west-1")
 
 	stackProvider := mocks.NewStackProvider(t)
-	stackProvider.EXPECT().GetCommandHandler().Return(mocks.NewCommandHandler(t))
+	stackProvider.EXPECT().GetTaskHandler().Return(mocks.NewTaskHandler(t))
 	stackProvider.EXPECT().IsReady(mock.Anything).Return(true, nil).Maybe()
 	stackProvider.EXPECT().Run(mock.Anything).Return(nil)
 
@@ -470,13 +470,13 @@ func TestAgentUpgrade(t *testing.T) {
 		},
 	}, nil)
 	apiClient.EXPECT().PostMetrics(mock.Anything, mock.Anything).Return(&agentv1.PostMetricsResponse{}, nil).Maybe()
-	apiClient.EXPECT().PollCommand(mock.Anything, mock.Anything).Return(&agentv1.PollCommandResponse{}, nil).Maybe()
+	apiClient.EXPECT().PollTask(mock.Anything, mock.Anything).Return(&agentv1.PollTaskResponse{}, nil).Maybe()
 	apiClient.EXPECT().
-		CompleteCommand(mock.Anything, &agentv1.CompleteCommandRequest{
-			CommandId: commandID,
-			Labels:    map[string]string{"agent_version": buildinfo.String()},
+		CompleteTask(mock.Anything, &agentv1.CompleteTaskRequest{
+			TaskId: taskID,
+			Labels: map[string]string{"agent_version": buildinfo.String()},
 		}).
-		Return(&agentv1.CompleteCommandResponse{}, nil).
+		Return(&agentv1.CompleteTaskResponse{}, nil).
 		Once()
 
 	ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)

@@ -11,7 +11,7 @@ type Config struct {
 	StackID                  uuid.UUID
 	SendInterval             time.Duration
 	UpdateNodeConfigInterval time.Duration
-	PollCommandInterval      time.Duration
+	PollTaskInterval         time.Duration
 	CheckStackReadyInterval  time.Duration
 	AgentVersion             string
 	DryRun                   bool
@@ -21,7 +21,7 @@ type Config struct {
 const (
 	DefaultSendInterval             = 15 * time.Second
 	DefaultUpdateNodeConfigInterval = time.Hour
-	DefaultPollCommandInterval      = 30 * time.Second
+	DefaultPollTaskInterval         = 30 * time.Second
 	DefaultCheckStackReadyInterval  = 3 * time.Second
 	MinBackoff                      = 500 * time.Millisecond
 	MaxBackoff                      = 30 * time.Second

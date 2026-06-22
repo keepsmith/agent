@@ -40,8 +40,8 @@ func (_m *APIClient) EXPECT() *APIClient_Expecter {
 	return &APIClient_Expecter{mock: &_m.Mock}
 }
 
-// CompleteCommand provides a mock function for the type APIClient
-func (_mock *APIClient) CompleteCommand(ctx context.Context, in *agentv1.CompleteCommandRequest, opts ...grpc.CallOption) (*agentv1.CompleteCommandResponse, error) {
+// CompleteTask provides a mock function for the type APIClient
+func (_mock *APIClient) CompleteTask(ctx context.Context, in *agentv1.CompleteTaskRequest, opts ...grpc.CallOption) (*agentv1.CompleteTaskResponse, error) {
 	var tmpRet mock.Arguments
 	if len(opts) > 0 {
 		tmpRet = _mock.Called(ctx, in, opts)
@@ -51,22 +51,22 @@ func (_mock *APIClient) CompleteCommand(ctx context.Context, in *agentv1.Complet
 	ret := tmpRet
 
 	if len(ret) == 0 {
-		panic("no return value specified for CompleteCommand")
+		panic("no return value specified for CompleteTask")
 	}
 
-	var r0 *agentv1.CompleteCommandResponse
+	var r0 *agentv1.CompleteTaskResponse
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *agentv1.CompleteCommandRequest, ...grpc.CallOption) (*agentv1.CompleteCommandResponse, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *agentv1.CompleteTaskRequest, ...grpc.CallOption) (*agentv1.CompleteTaskResponse, error)); ok {
 		return returnFunc(ctx, in, opts...)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *agentv1.CompleteCommandRequest, ...grpc.CallOption) *agentv1.CompleteCommandResponse); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *agentv1.CompleteTaskRequest, ...grpc.CallOption) *agentv1.CompleteTaskResponse); ok {
 		r0 = returnFunc(ctx, in, opts...)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*agentv1.CompleteCommandResponse)
+			r0 = ret.Get(0).(*agentv1.CompleteTaskResponse)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *agentv1.CompleteCommandRequest, ...grpc.CallOption) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *agentv1.CompleteTaskRequest, ...grpc.CallOption) error); ok {
 		r1 = returnFunc(ctx, in, opts...)
 	} else {
 		r1 = ret.Error(1)
@@ -74,29 +74,29 @@ func (_mock *APIClient) CompleteCommand(ctx context.Context, in *agentv1.Complet
 	return r0, r1
 }
 
-// APIClient_CompleteCommand_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CompleteCommand'
-type APIClient_CompleteCommand_Call struct {
+// APIClient_CompleteTask_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CompleteTask'
+type APIClient_CompleteTask_Call struct {
 	*mock.Call
 }
 
-// CompleteCommand is a helper method to define mock.On call
+// CompleteTask is a helper method to define mock.On call
 //   - ctx context.Context
-//   - in *agentv1.CompleteCommandRequest
+//   - in *agentv1.CompleteTaskRequest
 //   - opts ...grpc.CallOption
-func (_e *APIClient_Expecter) CompleteCommand(ctx any, in any, opts ...any) *APIClient_CompleteCommand_Call {
-	return &APIClient_CompleteCommand_Call{Call: _e.mock.On("CompleteCommand",
+func (_e *APIClient_Expecter) CompleteTask(ctx any, in any, opts ...any) *APIClient_CompleteTask_Call {
+	return &APIClient_CompleteTask_Call{Call: _e.mock.On("CompleteTask",
 		append([]any{ctx, in}, opts...)...)}
 }
 
-func (_c *APIClient_CompleteCommand_Call) Run(run func(ctx context.Context, in *agentv1.CompleteCommandRequest, opts ...grpc.CallOption)) *APIClient_CompleteCommand_Call {
+func (_c *APIClient_CompleteTask_Call) Run(run func(ctx context.Context, in *agentv1.CompleteTaskRequest, opts ...grpc.CallOption)) *APIClient_CompleteTask_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 *agentv1.CompleteCommandRequest
+		var arg1 *agentv1.CompleteTaskRequest
 		if args[1] != nil {
-			arg1 = args[1].(*agentv1.CompleteCommandRequest)
+			arg1 = args[1].(*agentv1.CompleteTaskRequest)
 		}
 		var arg2 []grpc.CallOption
 		var variadicArgs []grpc.CallOption
@@ -113,12 +113,12 @@ func (_c *APIClient_CompleteCommand_Call) Run(run func(ctx context.Context, in *
 	return _c
 }
 
-func (_c *APIClient_CompleteCommand_Call) Return(completeCommandResponse *agentv1.CompleteCommandResponse, err error) *APIClient_CompleteCommand_Call {
-	_c.Call.Return(completeCommandResponse, err)
+func (_c *APIClient_CompleteTask_Call) Return(completeTaskResponse *agentv1.CompleteTaskResponse, err error) *APIClient_CompleteTask_Call {
+	_c.Call.Return(completeTaskResponse, err)
 	return _c
 }
 
-func (_c *APIClient_CompleteCommand_Call) RunAndReturn(run func(ctx context.Context, in *agentv1.CompleteCommandRequest, opts ...grpc.CallOption) (*agentv1.CompleteCommandResponse, error)) *APIClient_CompleteCommand_Call {
+func (_c *APIClient_CompleteTask_Call) RunAndReturn(run func(ctx context.Context, in *agentv1.CompleteTaskRequest, opts ...grpc.CallOption) (*agentv1.CompleteTaskResponse, error)) *APIClient_CompleteTask_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -206,8 +206,8 @@ func (_c *APIClient_Heartbeat_Call) RunAndReturn(run func(ctx context.Context, i
 	return _c
 }
 
-// PollCommand provides a mock function for the type APIClient
-func (_mock *APIClient) PollCommand(ctx context.Context, in *agentv1.PollCommandRequest, opts ...grpc.CallOption) (*agentv1.PollCommandResponse, error) {
+// PollTask provides a mock function for the type APIClient
+func (_mock *APIClient) PollTask(ctx context.Context, in *agentv1.PollTaskRequest, opts ...grpc.CallOption) (*agentv1.PollTaskResponse, error) {
 	var tmpRet mock.Arguments
 	if len(opts) > 0 {
 		tmpRet = _mock.Called(ctx, in, opts)
@@ -217,22 +217,22 @@ func (_mock *APIClient) PollCommand(ctx context.Context, in *agentv1.PollCommand
 	ret := tmpRet
 
 	if len(ret) == 0 {
-		panic("no return value specified for PollCommand")
+		panic("no return value specified for PollTask")
 	}
 
-	var r0 *agentv1.PollCommandResponse
+	var r0 *agentv1.PollTaskResponse
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *agentv1.PollCommandRequest, ...grpc.CallOption) (*agentv1.PollCommandResponse, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *agentv1.PollTaskRequest, ...grpc.CallOption) (*agentv1.PollTaskResponse, error)); ok {
 		return returnFunc(ctx, in, opts...)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *agentv1.PollCommandRequest, ...grpc.CallOption) *agentv1.PollCommandResponse); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *agentv1.PollTaskRequest, ...grpc.CallOption) *agentv1.PollTaskResponse); ok {
 		r0 = returnFunc(ctx, in, opts...)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*agentv1.PollCommandResponse)
+			r0 = ret.Get(0).(*agentv1.PollTaskResponse)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *agentv1.PollCommandRequest, ...grpc.CallOption) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *agentv1.PollTaskRequest, ...grpc.CallOption) error); ok {
 		r1 = returnFunc(ctx, in, opts...)
 	} else {
 		r1 = ret.Error(1)
@@ -240,29 +240,29 @@ func (_mock *APIClient) PollCommand(ctx context.Context, in *agentv1.PollCommand
 	return r0, r1
 }
 
-// APIClient_PollCommand_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'PollCommand'
-type APIClient_PollCommand_Call struct {
+// APIClient_PollTask_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'PollTask'
+type APIClient_PollTask_Call struct {
 	*mock.Call
 }
 
-// PollCommand is a helper method to define mock.On call
+// PollTask is a helper method to define mock.On call
 //   - ctx context.Context
-//   - in *agentv1.PollCommandRequest
+//   - in *agentv1.PollTaskRequest
 //   - opts ...grpc.CallOption
-func (_e *APIClient_Expecter) PollCommand(ctx any, in any, opts ...any) *APIClient_PollCommand_Call {
-	return &APIClient_PollCommand_Call{Call: _e.mock.On("PollCommand",
+func (_e *APIClient_Expecter) PollTask(ctx any, in any, opts ...any) *APIClient_PollTask_Call {
+	return &APIClient_PollTask_Call{Call: _e.mock.On("PollTask",
 		append([]any{ctx, in}, opts...)...)}
 }
 
-func (_c *APIClient_PollCommand_Call) Run(run func(ctx context.Context, in *agentv1.PollCommandRequest, opts ...grpc.CallOption)) *APIClient_PollCommand_Call {
+func (_c *APIClient_PollTask_Call) Run(run func(ctx context.Context, in *agentv1.PollTaskRequest, opts ...grpc.CallOption)) *APIClient_PollTask_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 *agentv1.PollCommandRequest
+		var arg1 *agentv1.PollTaskRequest
 		if args[1] != nil {
-			arg1 = args[1].(*agentv1.PollCommandRequest)
+			arg1 = args[1].(*agentv1.PollTaskRequest)
 		}
 		var arg2 []grpc.CallOption
 		var variadicArgs []grpc.CallOption
@@ -279,12 +279,12 @@ func (_c *APIClient_PollCommand_Call) Run(run func(ctx context.Context, in *agen
 	return _c
 }
 
-func (_c *APIClient_PollCommand_Call) Return(pollCommandResponse *agentv1.PollCommandResponse, err error) *APIClient_PollCommand_Call {
-	_c.Call.Return(pollCommandResponse, err)
+func (_c *APIClient_PollTask_Call) Return(pollTaskResponse *agentv1.PollTaskResponse, err error) *APIClient_PollTask_Call {
+	_c.Call.Return(pollTaskResponse, err)
 	return _c
 }
 
-func (_c *APIClient_PollCommand_Call) RunAndReturn(run func(ctx context.Context, in *agentv1.PollCommandRequest, opts ...grpc.CallOption) (*agentv1.PollCommandResponse, error)) *APIClient_PollCommand_Call {
+func (_c *APIClient_PollTask_Call) RunAndReturn(run func(ctx context.Context, in *agentv1.PollTaskRequest, opts ...grpc.CallOption) (*agentv1.PollTaskResponse, error)) *APIClient_PollTask_Call {
 	_c.Call.Return(run)
 	return _c
 }
