@@ -74,7 +74,22 @@ checksum:
 changelog:
   use: github
   sort: asc
+  abbrev: 8
+  format: "`{{ .SHA }}` {{ .Message }}"
+  groups:
+    - title: Features
+      regexp: '^.*?feat(\([[:word:]]+\))??!?:.+$'
+      order: 0
+    - title: Bug fixes
+      regexp: '^.*?fix(\([[:word:]]+\))??!?:.+$'
+      order: 1
+    - title: Refactors
+      regexp: '^.*?refactor(\([[:word:]]+\))??!?:.+$'
+      order: 2
+    - title: Chores
+      regexp: '^.*?chore(\([[:word:]]+\))??!?:.+$'
+      order: 3
   filters:
     exclude:
-      - "^chore:"
       - "^docs:"
+      - "^build:"

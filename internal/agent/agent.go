@@ -84,8 +84,6 @@ var ErrRetriable = errors.New("retriable")
 func (a *Agent) Run(ctx context.Context) error {
 	a.logger.Info("Starting agent", "stack_id", a.cfg.StackID, "interval", a.cfg.SendInterval, "version", buildinfo.String())
 
-	completeUpgradeIfPending(ctx, a.apiClient, a.logger)
-
 	// Register the node with the collected node info.
 	// If this fails, it is intentionally a fatal error.
 	if err := a.registerNode(ctx); err != nil {
@@ -265,19 +263,9 @@ func (a *Agent) handleTask(ctx context.Context, task *agentv1.Task) {
 // handler or if that does not exist by the task handler provided by a stack
 // provider.
 func (a *Agent) dispatchTask(ctx context.Context, cmd *agentv1.Task) (labels map[string]string, err error) {
-	switch c := cmd.GetPayload().(type) {
+	switch cmd.GetPayload().(type) {
 	case *agentv1.Task_Nop:
 		a.logger.Info("Received no-op task")
-	case *agentv1.Task_UpgradeAgent:
-		a.logger.Info("Received upgrade agent task")
-		// NOTE: if the upgrade is successful, [syscall.Exec] replaces the current
-		// binary which means the defer functions, and especially CompleteTask,
-		// will never be called. Instead, this will be handled in
-		// [completeUpgradeIfPending].
-		if err := upgradeAgent(ctx, c.UpgradeAgent.GetDownloadUrl(), cmd.GetId(), a.commandFunc, a.logger); err != nil {
-			a.logger.Info("Error upgrading agent", "err", err)
-			return nil, err
-		}
 	default:
 		a.mu.Lock()
 		var nodeCfg types.NodeConfig
