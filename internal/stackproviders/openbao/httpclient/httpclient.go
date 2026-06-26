@@ -95,6 +95,38 @@ func GetHealthBytes(ctx context.Context, serverAddr string, httpClient openbaoty
 	return body, nil
 }
 
+// GetHealthInitialized reports whether the OpenBao server at serverAddr is
+// initialized, treating sealed and uninitialized nodes as reachable rather than
+// as errors.
+func GetHealthInitialized(ctx context.Context, serverAddr string, httpClient openbaotypes.OpenBaoHTTPClient) (bool, error) {
+	req, err := http.NewRequestWithContext(ctx, "GET", serverAddr+"/v1/sys/health?standbyok=true&sealedcode=200&uninitcode=200", nil)
+	if err != nil {
+		return false, fmt.Errorf("new request: %w", err)
+	}
+
+	resp, err := httpClient.Do(req)
+	if err != nil {
+		return false, fmt.Errorf("fetch sys/health: %w", err)
+	}
+	defer resp.Body.Close() //nolint:errcheck
+
+	if resp.StatusCode >= 500 {
+		return false, fmt.Errorf("unexpected status code: %d", resp.StatusCode)
+	}
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return false, fmt.Errorf("read body: %w", err)
+	}
+
+	var health HealthResponse
+	if err := json.Unmarshal(body, &health); err != nil {
+		return false, fmt.Errorf("parse response: %w", err)
+	}
+
+	return health.Initialized, nil
+}
+
 // GetRaftStateBytes is a helper function that fetches the
 // /v1/sys/storage/raft/autopilot/state endpoint.
 func GetRaftStateBytes(ctx context.Context, serverAddr, token string, httpClient openbaotypes.OpenBaoHTTPClient) ([]byte, error) {

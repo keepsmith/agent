@@ -32,4 +32,5 @@ packages:
       Authenticator:
   github.com/stackforger/agent/internal/stackproviders/openbao/aws:
     interfaces:
+      EC2Client:
       SecretsManagerClient:

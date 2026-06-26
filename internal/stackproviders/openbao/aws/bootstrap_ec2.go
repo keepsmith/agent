@@ -19,6 +19,7 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/ec2"
+	ec2types "github.com/aws/aws-sdk-go-v2/service/ec2/types"
 	"github.com/aws/aws-sdk-go-v2/service/secretsmanager"
 	secretsmanagertypes "github.com/aws/aws-sdk-go-v2/service/secretsmanager/types"
 	"github.com/carlmjohnson/requests"
@@ -29,6 +30,7 @@ import (
 	openbaov1 "github.com/stackforger/agent/internal/generated/grpc/openbao/v1"
 	sharedv1 "github.com/stackforger/agent/internal/generated/grpc/shared/v1"
 	"github.com/stackforger/agent/internal/signing"
+	"github.com/stackforger/agent/internal/stackproviders/openbao/httpclient"
 	openbaosigning "github.com/stackforger/agent/internal/stackproviders/openbao/signing"
 	openbaotypes "github.com/stackforger/agent/internal/stackproviders/openbao/types"
 	"github.com/stackforger/agent/internal/types"
@@ -49,11 +51,19 @@ type SecretsManagerClient interface {
 }
 
 const (
-	openBaoGithubBaseURL             = "https://github.com/openbao/openbao/releases"
-	openBaoClusterOperatorPolicyName = "stackforger-cluster-operator"
 	doneFile                         = "/var/lib/bootstrap.done"
-	workDir                          = "/tmp/work"
 	initLockKey                      = "cluster-initializing"
+	openBaoCACertPath                = "/opt/openbao/tls/ca.crt"
+	openBaoClusterOperatorPolicyName = "stackforger-cluster-operator"
+	openBaoGithubBaseURL             = "https://github.com/openbao/openbao/releases"
+	workDir                          = "/tmp/work"
+)
+
+const (
+	discoveryAttempts     = 6               // discoveryAttempts is the number of discovery attempts to make.
+	discoveryInterval     = 5 * time.Second // discoveryInterval is the interval between attempts to discover an active cluster.
+	discoveryProbeTimeout = 5 * time.Second // peerProbeTimeout is the timeout for connecting to a peer during cluster discovery.
+	openBaoAutojoinTagKey = "tag:stackforger:openbao-autojoin"
 )
 
 // RootToken is the OpenBao root token.
@@ -96,6 +106,7 @@ type EC2Bootstrapper struct {
 	ec2Client            EC2Client
 	secretsManagerClient SecretsManagerClient
 	apiClient            agentv1.NodeServiceClient
+	httpClient           openbaotypes.OpenBaoHTTPClient
 	buildCmd             types.CommandFunc // commandFunc builds commands to execute in the workDir
 	logger               *slog.Logger
 }
@@ -149,6 +160,7 @@ func NewEC2Bootstrapper(
 		ec2Client:            ec2Client,
 		secretsManagerClient: secretsManagerClient,
 		apiClient:            apiClient,
+		httpClient:           httpclient.New(openBaoCACertPath),
 		buildCmd:             buildCmd,
 		logger:               logger,
 	}
@@ -859,12 +871,33 @@ func (b *EC2Bootstrapper) initCluster(ctx context.Context, instanceID string) er
 		return fmt.Errorf("wait for cluster: %w", err)
 	}
 
-	if initialized, err := b.isClusterInitialized(ctx); err != nil {
+	if initialized, err := b.isNodeInitialized(ctx); err != nil {
 		return fmt.Errorf("check cluster status: %w", err)
 	} else if initialized {
-		b.logger.Info("Cluster is initialized. This node will join via retry_join")
+		b.logger.Info("This node is already initialized with Raft data.")
 		return nil
 	}
+
+	for attempt := range discoveryAttempts {
+		discovered, err := b.discoverCluster(ctx, instanceID)
+		if err != nil {
+			return fmt.Errorf("discover cluster: %w", err)
+		}
+		if discovered {
+			b.logger.Info("Cluster discovered. This node will join via retry_join")
+			return nil
+		}
+
+		if attempt < discoveryAttempts-1 {
+			select {
+			case <-ctx.Done():
+				return ctx.Err()
+			case <-time.After(discoveryInterval):
+			}
+		}
+	}
+
+	b.logger.Info("Initializing new cluster")
 
 	owner, isHeld, err := b.leaser.IsHeld(ctx, initLockKey)
 	if err != nil {
@@ -1090,7 +1123,7 @@ func isInstanceTerminated(output *ec2.DescribeInstancesOutput) bool {
 	return false
 }
 
-func (b *EC2Bootstrapper) isClusterInitialized(ctx context.Context) (bool, error) {
+func (b *EC2Bootstrapper) isNodeInitialized(ctx context.Context) (bool, error) {
 	var stdout bytes.Buffer
 	cmd := b.baoCmd(ctx, "status", "-format", "json")
 	cmd.Stdout = &stdout
@@ -1114,10 +1147,65 @@ func (b *EC2Bootstrapper) isClusterInitialized(ctx context.Context) (bool, error
 	return status.Initialized, nil
 }
 
+// discoverCluster attempts to discover an already running cluster.
+func (b *EC2Bootstrapper) discoverCluster(ctx context.Context, selfInstanceID string) (bool, error) {
+	output, err := b.ec2Client.DescribeInstances(ctx, &ec2.DescribeInstancesInput{
+		Filters: []ec2types.Filter{
+			{Name: aws.String(openBaoAutojoinTagKey), Values: []string{b.params.StackIDShort}},
+			{Name: aws.String("instance-state-name"), Values: []string{"running"}},
+		},
+	})
+	if err != nil {
+		return false, fmt.Errorf("describe instances: %w", err)
+	}
+
+	var addrs []string
+	for _, reservation := range output.Reservations {
+		for _, instance := range reservation.Instances {
+			if aws.ToString(instance.InstanceId) == selfInstanceID || instance.PrivateIpAddress == nil {
+				continue
+			}
+			addrs = append(addrs, fmt.Sprintf("https://%s:8200", aws.ToString(instance.PrivateIpAddress)))
+		}
+	}
+
+	if len(addrs) == 0 {
+		return false, nil
+	}
+
+	results := make(chan bool, len(addrs))
+	for _, addr := range addrs {
+		go func() {
+			initialized, err := b.probePeerInitialized(ctx, addr)
+			if err != nil {
+				b.logger.Debug("Peer initialization probe failed", "addr", addr, "err", err)
+			}
+			results <- initialized
+		}()
+	}
+
+	for range addrs {
+		if <-results {
+			return true, nil
+		}
+	}
+
+	return false, nil
+}
+
+// probePeerInitialized reports whether the peer at addr is part of an
+// initialized cluster.
+func (b *EC2Bootstrapper) probePeerInitialized(ctx context.Context, addr string) (bool, error) {
+	ctx, cancel := context.WithTimeout(ctx, discoveryProbeTimeout)
+	defer cancel()
+
+	return httpclient.GetHealthInitialized(ctx, addr, b.httpClient)
+}
+
 func (b *EC2Bootstrapper) baoCmd(ctx context.Context, args ...string) *exec.Cmd {
 	cmd := b.buildCmd(ctx, "bao", args...)
 	cmd.Env = append(cmd.Env, "BAO_ADDR=https://127.0.0.1:8200")
-	cmd.Env = append(cmd.Env, "BAO_CACERT=/opt/openbao/tls/ca.crt")
+	cmd.Env = append(cmd.Env, "BAO_CACERT="+openBaoCACertPath)
 	return cmd
 }
 
