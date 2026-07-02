@@ -51,7 +51,7 @@ func TestClusterDiscovery(t *testing.T) {
 
 	newBootstrapper := func(ec2Client EC2Client, httpClient *mocks.HTTPClient) *EC2Bootstrapper {
 		return &EC2Bootstrapper{
-			params:     EC2BootstrapperParams{StackIDShort: "abc123"},
+			params:     EC2BootstrapperParams{StackID: "abc123"},
 			ec2Client:  ec2Client,
 			httpClient: httpClient,
 			logger:     logger,

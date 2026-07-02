@@ -14,8 +14,6 @@ import (
 
 	"google.golang.org/grpc"
 
-	"github.com/google/uuid"
-
 	openbaov1 "github.com/stackforger/agent/internal/generated/grpc/openbao/v1"
 	sharedv1 "github.com/stackforger/agent/internal/generated/grpc/shared/v1"
 	"github.com/stackforger/agent/internal/stackproviders/openbao/httpclient"
@@ -40,7 +38,6 @@ type Provider struct {
 
 // NewProvider builds a new *Provider.
 func NewProvider(
-	stackID uuid.UUID,
 	cloudProvider types.CloudProvider,
 	apiConn *grpc.ClientConn,
 	logger *slog.Logger,
@@ -79,7 +76,6 @@ func NewProvider(
 
 	authenticator := openBaoCloudProvider.GetAuthenticator(httpClient, cfg)
 	taskHandler, err := NewTaskHandler(
-		stackID,
 		cloudProvider,
 		authenticator,
 		openBaoCloudProvider.GetSnapshotClient(),

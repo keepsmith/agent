@@ -11,7 +11,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
@@ -108,7 +107,6 @@ func TestAgent(t *testing.T) {
 		stackProvider.EXPECT().Run(mock.Anything).Return(nil)
 
 		cfg := agent.Config{
-			StackID:                 uuid.MustParse("7420da0d-5c58-440a-9f02-5d6e383eaea8"),
 			SendInterval:            time.Hour,
 			CheckStackReadyInterval: 10 * time.Millisecond,
 			PollTaskInterval:        20 * time.Millisecond,
@@ -175,7 +173,6 @@ func TestAgent(t *testing.T) {
 		stackProvider.EXPECT().Run(mock.Anything).Return(nil)
 
 		cfg := agent.Config{
-			StackID:                 uuid.MustParse("66199ac9-5367-45ad-92c2-e676ad9af39a"),
 			SendInterval:            50 * time.Millisecond,
 			CheckStackReadyInterval: 10 * time.Millisecond,
 			AgentVersion:            "test",
@@ -242,7 +239,6 @@ func TestAgent(t *testing.T) {
 		stackProvider.EXPECT().Run(mock.Anything).Return(nil)
 
 		cfg := agent.Config{
-			StackID:                 uuid.MustParse("66199ac9-5367-45ad-92c2-e676ad9af39a"),
 			SendInterval:            50 * time.Millisecond,
 			CheckStackReadyInterval: 10 * time.Millisecond,
 			AgentVersion:            "test",
@@ -342,7 +338,6 @@ func TestAgent(t *testing.T) {
 		stackProvider.EXPECT().Run(mock.Anything).Return(nil)
 
 		cfg := agent.Config{
-			StackID:                 uuid.MustParse("7420da0d-5c58-440a-9f02-5d6e383eaea8"),
 			SendInterval:            time.Hour,
 			CheckStackReadyInterval: 10 * time.Millisecond,
 			PollTaskInterval:        20 * time.Millisecond,
@@ -404,7 +399,6 @@ func TestAgent(t *testing.T) {
 		stackProvider.EXPECT().Run(mock.Anything).Return(nil)
 
 		cfg := agent.Config{
-			StackID:                 uuid.MustParse("a24e4c21-987a-48b3-b385-87b2b8f953d7"),
 			SendInterval:            time.Hour,
 			CheckStackReadyInterval: 10 * time.Millisecond,
 			AgentVersion:            "test",

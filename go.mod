@@ -10,7 +10,6 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/secretsmanager v1.41.3
 	github.com/aws/smithy-go v1.24.2
 	github.com/carlmjohnson/requests v0.25.1
-	github.com/google/uuid v1.6.0
 	github.com/shirou/gopsutil/v4 v4.26.2
 	github.com/stretchr/testify v1.11.1
 	google.golang.org/grpc v1.79.2

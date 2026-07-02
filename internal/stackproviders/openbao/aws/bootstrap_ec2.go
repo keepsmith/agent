@@ -135,7 +135,6 @@ type EC2BootstrapperParams struct {
 	OpenBaoSnapshotsBucketName                         string `env:"OPENBAO_SNAPSHOTS_BUCKET_NAME"`
 	OpenBaoVersion                                     string `env:"OPENBAO_VERSION"`
 	StackID                                            string `env:"STACK_ID"`
-	StackIDShort                                       string `env:"STACK_ID_SHORT"`
 
 	// developmentBuildParams holds parameters required only by development
 	// builds.
@@ -699,7 +698,7 @@ func (b *EC2Bootstrapper) startOpenBao(ctx context.Context, ec2Metadata EC2Metad
 		"KMS_SEAL_KEY_ARN":  b.params.KMSSealKeyARN,
 		"OPENBAO_DNS_NAME":  b.params.OpenBaoDNSName,
 		"OPENBAO_LOG_LEVEL": b.params.OpenBaoLogLevel,
-		"STACK_ID_SHORT":    b.params.StackIDShort,
+		"STACK_ID":          b.params.StackID,
 	}
 	cfgFile := os.Expand(openBaoConfig, func(key string) string {
 		return vars[key]
@@ -1151,7 +1150,7 @@ func (b *EC2Bootstrapper) isNodeInitialized(ctx context.Context) (bool, error) {
 func (b *EC2Bootstrapper) discoverCluster(ctx context.Context, selfInstanceID string) (bool, error) {
 	output, err := b.ec2Client.DescribeInstances(ctx, &ec2.DescribeInstancesInput{
 		Filters: []ec2types.Filter{
-			{Name: aws.String(openBaoAutojoinTagKey), Values: []string{b.params.StackIDShort}},
+			{Name: aws.String(openBaoAutojoinTagKey), Values: []string{b.params.StackID}},
 			{Name: aws.String("instance-state-name"), Values: []string{"running"}},
 		},
 	})

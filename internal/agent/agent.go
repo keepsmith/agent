@@ -82,7 +82,7 @@ var ErrRetriable = errors.New("retriable")
 
 // Run runs the agent until the context terminates.
 func (a *Agent) Run(ctx context.Context) error {
-	a.logger.Info("Starting agent", "stack_id", a.cfg.StackID, "interval", a.cfg.SendInterval, "version", buildinfo.String())
+	a.logger.Info("Starting agent", "send_interval", a.cfg.SendInterval, "version", buildinfo.String())
 
 	// Register the node with the collected node info.
 	// If this fails, it is intentionally a fatal error.
@@ -318,7 +318,6 @@ func (a *Agent) sendMetrics(ctx context.Context) {
 	}
 
 	payload := MetricsPayload{
-		StackID:      a.cfg.StackID.String(),
 		AgentVersion: a.cfg.AgentVersion,
 		Metrics:      a.metricsToSend,
 	}

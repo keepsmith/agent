@@ -14,8 +14,6 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/google/uuid"
-
 	agentv1 "github.com/stackforger/agent/internal/generated/grpc/agent/v1"
 	openbaov1 "github.com/stackforger/agent/internal/generated/grpc/openbao/v1"
 	sharedv1 "github.com/stackforger/agent/internal/generated/grpc/shared/v1"
@@ -25,7 +23,6 @@ import (
 
 // TaskHandler is an OpenBao action handler.
 type TaskHandler struct {
-	stackID            uuid.UUID
 	cloudProvider      types.CloudProvider
 	authenticator      openbaotypes.Authenticator
 	snapshotClient     openbaotypes.SnapshotClient
@@ -41,7 +38,6 @@ type TaskHandler struct {
 
 // NewTaskHandler returns a new OpenBao action handler.
 func NewTaskHandler(
-	stackID uuid.UUID,
 	cloudProvider types.CloudProvider,
 	authenticator openbaotypes.Authenticator,
 	snapshotClient openbaotypes.SnapshotClient,
@@ -55,7 +51,6 @@ func NewTaskHandler(
 	logger *slog.Logger,
 ) (*TaskHandler, error) {
 	return &TaskHandler{
-		stackID:            stackID,
 		cloudProvider:      cloudProvider,
 		authenticator:      authenticator,
 		snapshotClient:     snapshotClient,

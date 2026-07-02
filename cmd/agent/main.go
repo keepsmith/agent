@@ -11,8 +11,6 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/google/uuid"
-
 	"github.com/stackforger/agent/internal/agent"
 	"github.com/stackforger/agent/internal/buildinfo"
 	agentv1 "github.com/stackforger/agent/internal/generated/grpc/agent/v1"
@@ -32,19 +30,9 @@ func run(ctx context.Context) error {
 	apiEndpoint := os.Getenv("STACKFORGER_API_ENDPOINT")
 	apiCACertPEM := os.Getenv("STACKFORGER_API_CA_CERT_PEM")
 	apiMTLSClientCertPEM := os.Getenv("STACKFORGER_API_MTLS_CLIENT_CERT_PEM")
-	stackIDArg := os.Getenv("STACKFORGER_STACK_ID")
 	interval := envDurationOrDefault("STACKFORGER_INTERVAL", agent.DefaultSendInterval)
 	debug := envBool("STACKFORGER_DEBUG")
 	dryRun := envBool("STACKFORGER_DRY_RUN")
-
-	if stackIDArg == "" {
-		return fmt.Errorf("missing STACKFORGER_STACK_ID")
-	}
-
-	stackID, err := uuid.Parse(stackIDArg)
-	if err != nil {
-		return fmt.Errorf("parse stack ID: %w", err)
-	}
 
 	if !dryRun {
 		if apiEndpoint == "" {
@@ -96,13 +84,12 @@ func run(ctx context.Context) error {
 		return fmt.Errorf("build cloud provider: %w", err)
 	}
 
-	stackProvider, err := buildStackProvider(stackID, provider, apiConn, logger)
+	stackProvider, err := buildStackProvider(provider, apiConn, logger)
 	if err != nil {
 		return fmt.Errorf("build stack provider: %w", err)
 	}
 
 	cfg := agent.Config{
-		StackID:      stackID,
 		SendInterval: interval,
 		AgentVersion: buildinfo.String(),
 		DryRun:       dryRun,

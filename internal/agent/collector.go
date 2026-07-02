@@ -51,7 +51,6 @@ type Metrics struct {
 
 // MetricsPayload wraps all metrics data for transport.
 type MetricsPayload struct {
-	StackID      string
 	AgentVersion string
 	Metrics      []Metrics
 }
