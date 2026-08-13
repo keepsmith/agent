@@ -103,7 +103,7 @@ func (a *Agent) Run(ctx context.Context) error {
 	defer checkStackReadyTicker.Stop()
 
 	pollTaskTicker := time.NewTicker(cmp.Or(a.cfg.PollTaskInterval, DefaultPollTaskInterval))
-	defer registerNodeTicker.Stop()
+	defer pollTaskTicker.Stop()
 
 	var stackReady bool
 	for {
