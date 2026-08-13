@@ -123,6 +123,89 @@ func (_c *APIClient_CompleteTask_Call) RunAndReturn(run func(ctx context.Context
 	return _c
 }
 
+// GetNodeRegistrationStatus provides a mock function for the type APIClient
+func (_mock *APIClient) GetNodeRegistrationStatus(ctx context.Context, in *agentv1.GetNodeRegistrationStatusRequest, opts ...grpc.CallOption) (*agentv1.GetNodeRegistrationStatusResponse, error) {
+	var tmpRet mock.Arguments
+	if len(opts) > 0 {
+		tmpRet = _mock.Called(ctx, in, opts)
+	} else {
+		tmpRet = _mock.Called(ctx, in)
+	}
+	ret := tmpRet
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetNodeRegistrationStatus")
+	}
+
+	var r0 *agentv1.GetNodeRegistrationStatusResponse
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *agentv1.GetNodeRegistrationStatusRequest, ...grpc.CallOption) (*agentv1.GetNodeRegistrationStatusResponse, error)); ok {
+		return returnFunc(ctx, in, opts...)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *agentv1.GetNodeRegistrationStatusRequest, ...grpc.CallOption) *agentv1.GetNodeRegistrationStatusResponse); ok {
+		r0 = returnFunc(ctx, in, opts...)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*agentv1.GetNodeRegistrationStatusResponse)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *agentv1.GetNodeRegistrationStatusRequest, ...grpc.CallOption) error); ok {
+		r1 = returnFunc(ctx, in, opts...)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// APIClient_GetNodeRegistrationStatus_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetNodeRegistrationStatus'
+type APIClient_GetNodeRegistrationStatus_Call struct {
+	*mock.Call
+}
+
+// GetNodeRegistrationStatus is a helper method to define mock.On call
+//   - ctx context.Context
+//   - in *agentv1.GetNodeRegistrationStatusRequest
+//   - opts ...grpc.CallOption
+func (_e *APIClient_Expecter) GetNodeRegistrationStatus(ctx any, in any, opts ...any) *APIClient_GetNodeRegistrationStatus_Call {
+	return &APIClient_GetNodeRegistrationStatus_Call{Call: _e.mock.On("GetNodeRegistrationStatus",
+		append([]any{ctx, in}, opts...)...)}
+}
+
+func (_c *APIClient_GetNodeRegistrationStatus_Call) Run(run func(ctx context.Context, in *agentv1.GetNodeRegistrationStatusRequest, opts ...grpc.CallOption)) *APIClient_GetNodeRegistrationStatus_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *agentv1.GetNodeRegistrationStatusRequest
+		if args[1] != nil {
+			arg1 = args[1].(*agentv1.GetNodeRegistrationStatusRequest)
+		}
+		var arg2 []grpc.CallOption
+		var variadicArgs []grpc.CallOption
+		if len(args) > 2 {
+			variadicArgs = args[2].([]grpc.CallOption)
+		}
+		arg2 = variadicArgs
+		run(
+			arg0,
+			arg1,
+			arg2...,
+		)
+	})
+	return _c
+}
+
+func (_c *APIClient_GetNodeRegistrationStatus_Call) Return(getNodeRegistrationStatusResponse *agentv1.GetNodeRegistrationStatusResponse, err error) *APIClient_GetNodeRegistrationStatus_Call {
+	_c.Call.Return(getNodeRegistrationStatusResponse, err)
+	return _c
+}
+
+func (_c *APIClient_GetNodeRegistrationStatus_Call) RunAndReturn(run func(ctx context.Context, in *agentv1.GetNodeRegistrationStatusRequest, opts ...grpc.CallOption) (*agentv1.GetNodeRegistrationStatusResponse, error)) *APIClient_GetNodeRegistrationStatus_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Heartbeat provides a mock function for the type APIClient
 func (_mock *APIClient) Heartbeat(ctx context.Context, in *agentv1.HeartbeatRequest, opts ...grpc.CallOption) (*agentv1.HeartbeatResponse, error) {
 	var tmpRet mock.Arguments

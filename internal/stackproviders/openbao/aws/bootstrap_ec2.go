@@ -227,6 +227,10 @@ func (b *EC2Bootstrapper) Bootstrap(ctx context.Context) (err error) {
 		return fmt.Errorf("install agent: %w", err)
 	}
 
+	if err := b.waitForNodeRegistration(ctx, ec2Metadata.instanceID); err != nil {
+		return fmt.Errorf("wait for node registration: %w", err)
+	}
+
 	if err := b.initCluster(ctx, ec2Metadata.instanceID); err != nil {
 		return fmt.Errorf("init cluster: %w", err)
 	}
@@ -852,6 +856,60 @@ func (b *EC2Bootstrapper) installAgent(ctx context.Context, ec2Metadata EC2Metad
 	}
 
 	return nil
+}
+
+func (b *EC2Bootstrapper) waitForNodeRegistration(ctx context.Context, instanceID string) error {
+	const (
+		interval = 10 * time.Second
+		timeout  = 5 * time.Minute
+	)
+
+	timer := time.NewTimer(0)
+	defer timer.Stop()
+
+	ctx, cancel := context.WithTimeoutCause(ctx, timeout, fmt.Errorf("timed out after %v waiting for node registration", timeout))
+	defer cancel()
+
+	var err error
+	for {
+		select {
+		case <-timer.C:
+			var resp *agentv1.GetNodeRegistrationStatusResponse
+			resp, err = b.apiClient.GetNodeRegistrationStatus(ctx, &agentv1.GetNodeRegistrationStatusRequest{
+				NodeIdentity: &sharedv1.NodeIdentity{
+					CloudProvider:   sharedv1.CloudProvider_CLOUD_PROVIDER_AWS,
+					CloudInstanceId: instanceID,
+				},
+			})
+			if err != nil {
+				b.logger.Info("Failed to check node registration", "err", err)
+				timer.Reset(interval)
+				continue
+			}
+
+			switch resp.GetStatus() {
+			case agentv1.NodeRegistrationStatus_NODE_REGISTRATION_STATUS_UNSPECIFIED:
+				return errors.New("node registration status unspecified")
+			case agentv1.NodeRegistrationStatus_NODE_REGISTRATION_STATUS_WAITING:
+				b.logger.Info("Node not yet registered")
+				timer.Reset(interval)
+				continue
+			case agentv1.NodeRegistrationStatus_NODE_REGISTRATION_STATUS_REGISTERED:
+				b.logger.Info("Node registered")
+				return nil
+			case agentv1.NodeRegistrationStatus_NODE_REGISTRATION_STATUS_FAILED:
+				return errors.New("node registration failed")
+			default:
+				return fmt.Errorf("unexpected node registration status: %s", resp.GetStatus())
+			}
+		case <-ctx.Done():
+			if err != nil {
+				return fmt.Errorf("%w: %w", context.Cause(ctx), err)
+			}
+
+			return context.Cause(ctx)
+		}
+	}
 }
 
 type initOpenBaoResponse struct {
