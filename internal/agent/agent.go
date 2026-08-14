@@ -105,7 +105,6 @@ func (a *Agent) Run(ctx context.Context) error {
 	pollTaskTicker := time.NewTicker(cmp.Or(a.cfg.PollTaskInterval, DefaultPollTaskInterval))
 	defer pollTaskTicker.Stop()
 
-	var stackReady bool
 	for {
 		select {
 		case <-ctx.Done():
@@ -123,20 +122,15 @@ func (a *Agent) Run(ctx context.Context) error {
 				a.logger.Error("Failed to check stack ready", "err", err)
 			} else if ready {
 				a.logger.Info("Stack is ready")
-				stackReady = true
 				checkStackReadyTicker.Stop()
 
 				go func() {
 					if runErr := a.stackProvider.Run(ctx); runErr != nil && !errors.Is(runErr, context.Canceled) {
-						a.logger.Error("StackProvider.Run returned an error", "err", err)
+						a.logger.Error("StackProvider.Run returned an error", "err", runErr)
 					}
 				}()
 			}
 		case <-pollTaskTicker.C:
-			if !stackReady {
-				continue
-			}
-
 			if err := a.pollTask(ctx); err != nil {
 				a.logger.Error("Failed to poll task", "err", err)
 			}
