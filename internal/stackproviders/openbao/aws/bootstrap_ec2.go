@@ -240,7 +240,7 @@ func (b *EC2Bootstrapper) Bootstrap(ctx context.Context) (err error) {
 
 const (
 	mountWaitInterval    = time.Second
-	mountWaitMaxAttempts = 300
+	mountWaitMaxAttempts = 120
 )
 
 func (b *EC2Bootstrapper) mountVolumes(ctx context.Context) error {
@@ -315,7 +315,7 @@ func (b *EC2Bootstrapper) installOpenBao(ctx context.Context) error {
 		"curl",
 		curlargs.New(
 			debURL,
-			curlargs.WithRetryCount(24),
+			curlargs.WithRetryCount(12),
 			curlargs.WithOutput(debFilename),
 		)...,
 	)
@@ -633,7 +633,7 @@ func (b *EC2Bootstrapper) generateOpenBaoCerts(ctx context.Context, ec2Metadata 
 
 func (b *EC2Bootstrapper) validateNode(ctx context.Context, instanceID string) error {
 	const validateNodeInterval = 20 * time.Second
-	const validateNodeMaxAttempts = 30
+	const validateNodeMaxAttempts = 6
 
 	// There is a race condition waiting for the TLS cert to become available in
 	// the control plane. Retry to workaround this.
@@ -763,7 +763,7 @@ func (b *EC2Bootstrapper) installAgent(ctx context.Context, ec2Metadata EC2Metad
 		"curl",
 		curlargs.New(
 			b.params.AgentURL,
-			curlargs.WithRetryCount(24),
+			curlargs.WithRetryCount(12),
 			curlargs.WithOutput("stackforger-agent"),
 		)...,
 	)
