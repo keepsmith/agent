@@ -11,6 +11,7 @@ import (
 	"math"
 	"math/rand/v2"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"google.golang.org/grpc/codes"
@@ -200,7 +201,10 @@ func (a *Agent) pollTask(ctx context.Context) error {
 	return nil
 }
 
-const dispatchTaskTimeout = 10 * time.Minute
+const (
+	dispatchTaskTimeout = 10 * time.Minute
+	heartbeatInterval   = 10 * time.Second
+)
 
 func (a *Agent) handleTask(ctx context.Context, task *agentv1.Task) {
 	defer func() {
@@ -219,27 +223,50 @@ func (a *Agent) handleTask(ctx context.Context, task *agentv1.Task) {
 	var labels map[string]string
 	var taskErr error
 
+	// revoked is set when the control plane reports the task expired and this
+	// agent therefore no longer holds the claim:
+	var revoked atomic.Bool
+
 	defer func() {
-		var errPtr *string
+		if revoked.Load() {
+			a.logger.Info("Not reporting completion of revoked task", "task_id", task.GetId(), "task_err", taskErr)
+			return
+		}
+
+		var taskErrPtr *string
 		if taskErr != nil {
-			errPtr = new(taskErr.Error())
+			taskErrPtr = new(taskErr.Error())
 		}
 
 		if _, err := a.apiClient.CompleteTask(context.WithoutCancel(ctx), &agentv1.CompleteTaskRequest{
 			TaskId: task.GetId(),
 			Labels: labels,
-			Error:  errPtr,
+			Error:  taskErrPtr,
 		}); err != nil {
+			if status.Code(err) == codes.FailedPrecondition {
+				a.logger.Info("Completion of revoked task was rejected", "task_id", task.GetId(), "task_err", taskErr)
+				return
+			}
+
 			a.logger.Error("Error marking task as completed", "err", err)
 		}
 	}()
 
 	go func() {
-		ticker := time.NewTicker(10 * time.Second)
+		ticker := time.NewTicker(heartbeatInterval)
+		defer ticker.Stop()
+
 		for {
 			select {
 			case <-ticker.C:
 				if _, err := a.apiClient.Heartbeat(ctx, &agentv1.HeartbeatRequest{TaskId: task.GetId()}); err != nil {
+					if status.Code(err) == codes.FailedPrecondition {
+						a.logger.Warn("Task is no longer in progress, stopping work on it", "task_id", task.GetId())
+						revoked.Store(true)
+						cancel()
+						return
+					}
+
 					a.logger.Error("Failed to update task heartbeat", "err", err)
 				}
 			case <-done:
