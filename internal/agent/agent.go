@@ -202,8 +202,12 @@ func (a *Agent) pollTask(ctx context.Context) error {
 }
 
 const (
-	dispatchTaskTimeout = 10 * time.Minute
-	heartbeatInterval   = 10 * time.Second
+	// dispatchTaskTimeout bounds the execution of a single task. It must stay
+	// below the control plane's own wait timeout, otherwise a caller gives up
+	// at the same moment the agent does and the reported error is arbitrary.
+	dispatchTaskTimeout = 8 * time.Minute
+
+	heartbeatInterval = 10 * time.Second
 )
 
 func (a *Agent) handleTask(ctx context.Context, task *agentv1.Task) {

@@ -97,7 +97,12 @@ func (h *TaskHandler) handleSnapshotsCreate(ctx context.Context, task *openbaov1
 		if recentScheduledSnapshotExists, err := h.recentScheduledSnapshotExists(ctx, nodeCfg); err != nil {
 			return nil, fmt.Errorf("check snapshot exists: %w", err)
 		} else if recentScheduledSnapshotExists {
-			return nil, fmt.Errorf("snapshot already created within threshold period")
+			h.logger.Info("Skipping scheduled snapshot, one already exists within the threshold period")
+
+			return map[string]string{
+				"skipped":   "true",
+				"scheduled": "true",
+			}, nil
 		}
 	}
 
