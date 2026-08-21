@@ -1,6 +1,6 @@
 # Stackforger Agent
 
-![Build](https://github.com/stackforger/agent/actions/workflows/ci.yml/badge.svg)
+![Build](https://github.com/keepsmith/agent/actions/workflows/ci.yml/badge.svg)
 
 Stackforger's agent and instance bootstrap code, which is deployed to run inside customers' cloud accounts.
 
@@ -28,7 +28,7 @@ Binary|Runtime privilege level|Ephemerality|Use case
 
 ## Contributing
 
-We welcome contributions, but please [open an issue](https://github.com/stackforger/agent/issues/new) first to discuss
+We welcome contributions, but please [open an issue](https://github.com/keepsmith/agent/issues/new) first to discuss
 any non-trivial changes.
 
 ## Security
