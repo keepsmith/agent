@@ -16,7 +16,7 @@ import (
 	"os"
 	"time"
 
-	openbaotypes "github.com/stackforger/agent/internal/stackproviders/openbao/types"
+	openbaotypes "github.com/keepsmith/agent/internal/stackproviders/openbao/types"
 )
 
 // ErrTokenRejected is returned when the server rejects the provided token with

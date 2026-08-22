@@ -6,9 +6,9 @@ import (
 
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	agentv1 "github.com/stackforger/agent/internal/generated/grpc/agent/v1"
-	sharedv1 "github.com/stackforger/agent/internal/generated/grpc/shared/v1"
-	"github.com/stackforger/agent/internal/types"
+	agentv1 "github.com/keepsmith/agent/internal/generated/grpc/agent/v1"
+	sharedv1 "github.com/keepsmith/agent/internal/generated/grpc/shared/v1"
+	"github.com/keepsmith/agent/internal/types"
 )
 
 func buildRegisterNodeRequest(cloudProvider types.CloudProvider, nodeInfo NodeInfo) *agentv1.RegisterNodeRequest {

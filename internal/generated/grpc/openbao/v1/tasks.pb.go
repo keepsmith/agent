@@ -378,9 +378,9 @@ const file_openbao_v1_tasks_proto_rawDesc = "" +
 	"\x13UploadAuditLogsTask*M\n" +
 	"\x0eDownloadSource\x12\x1f\n" +
 	"\x1bDOWNLOAD_SOURCE_UNSPECIFIED\x10\x00\x12\x1a\n" +
-	"\x16DOWNLOAD_SOURCE_GITHUB\x10\x01B\xb0\x01\n" +
+	"\x16DOWNLOAD_SOURCE_GITHUB\x10\x01B\xae\x01\n" +
 	"\x0ecom.openbao.v1B\n" +
-	"TasksProtoP\x01ZIgithub.com/stackforger/agent/internal/generated/grpc/openbao/v1;openbaov1\xa2\x02\x03OXX\xaa\x02\n" +
+	"TasksProtoP\x01ZGgithub.com/keepsmith/agent/internal/generated/grpc/openbao/v1;openbaov1\xa2\x02\x03OXX\xaa\x02\n" +
 	"Openbao.V1\xca\x02\n" +
 	"Openbao\\V1\xe2\x02\x16Openbao\\V1\\GPBMetadata\xea\x02\vOpenbao::V1b\x06proto3"
 

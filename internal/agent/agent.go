@@ -17,10 +17,10 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/stackforger/agent/internal/buildinfo"
-	agentv1 "github.com/stackforger/agent/internal/generated/grpc/agent/v1"
-	sharedv1 "github.com/stackforger/agent/internal/generated/grpc/shared/v1"
-	"github.com/stackforger/agent/internal/types"
+	"github.com/keepsmith/agent/internal/buildinfo"
+	agentv1 "github.com/keepsmith/agent/internal/generated/grpc/agent/v1"
+	sharedv1 "github.com/keepsmith/agent/internal/generated/grpc/shared/v1"
+	"github.com/keepsmith/agent/internal/types"
 )
 
 // Agent is a node agent.

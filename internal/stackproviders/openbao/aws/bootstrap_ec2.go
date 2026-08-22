@@ -24,16 +24,16 @@ import (
 	secretsmanagertypes "github.com/aws/aws-sdk-go-v2/service/secretsmanager/types"
 	"github.com/carlmjohnson/requests"
 
-	"github.com/stackforger/agent/internal/buildinfo"
-	"github.com/stackforger/agent/internal/curlargs"
-	agentv1 "github.com/stackforger/agent/internal/generated/grpc/agent/v1"
-	openbaov1 "github.com/stackforger/agent/internal/generated/grpc/openbao/v1"
-	sharedv1 "github.com/stackforger/agent/internal/generated/grpc/shared/v1"
-	"github.com/stackforger/agent/internal/signing"
-	"github.com/stackforger/agent/internal/stackproviders/openbao/httpclient"
-	openbaosigning "github.com/stackforger/agent/internal/stackproviders/openbao/signing"
-	openbaotypes "github.com/stackforger/agent/internal/stackproviders/openbao/types"
-	"github.com/stackforger/agent/internal/types"
+	"github.com/keepsmith/agent/internal/buildinfo"
+	"github.com/keepsmith/agent/internal/curlargs"
+	agentv1 "github.com/keepsmith/agent/internal/generated/grpc/agent/v1"
+	openbaov1 "github.com/keepsmith/agent/internal/generated/grpc/openbao/v1"
+	sharedv1 "github.com/keepsmith/agent/internal/generated/grpc/shared/v1"
+	"github.com/keepsmith/agent/internal/signing"
+	"github.com/keepsmith/agent/internal/stackproviders/openbao/httpclient"
+	openbaosigning "github.com/keepsmith/agent/internal/stackproviders/openbao/signing"
+	openbaotypes "github.com/keepsmith/agent/internal/stackproviders/openbao/types"
+	"github.com/keepsmith/agent/internal/types"
 )
 
 // EC2Client is an EC2 client.

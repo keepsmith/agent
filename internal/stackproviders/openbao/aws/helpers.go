@@ -12,7 +12,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/stackforger/agent/internal/types"
+	"github.com/keepsmith/agent/internal/types"
 )
 
 func workDirCommandFunc(commandFunc types.CommandFunc) types.CommandFunc {

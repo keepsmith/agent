@@ -133,8 +133,8 @@ const file_shared_v1_shared_proto_rawDesc = "" +
 	"\rCloudProvider\x12\x1e\n" +
 	"\x1aCLOUD_PROVIDER_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14CLOUD_PROVIDER_LOCAL\x10\x01\x12\x16\n" +
-	"\x12CLOUD_PROVIDER_AWS\x10\x02B\xaa\x01\n" +
-	"\rcom.shared.v1B\vSharedProtoP\x01ZGgithub.com/stackforger/agent/internal/generated/grpc/shared/v1;sharedv1\xa2\x02\x03SXX\xaa\x02\tShared.V1\xca\x02\tShared\\V1\xe2\x02\x15Shared\\V1\\GPBMetadata\xea\x02\n" +
+	"\x12CLOUD_PROVIDER_AWS\x10\x02B\xa8\x01\n" +
+	"\rcom.shared.v1B\vSharedProtoP\x01ZEgithub.com/keepsmith/agent/internal/generated/grpc/shared/v1;sharedv1\xa2\x02\x03SXX\xaa\x02\tShared.V1\xca\x02\tShared\\V1\xe2\x02\x15Shared\\V1\\GPBMetadata\xea\x02\n" +
 	"Shared::V1b\x06proto3"
 
 var (

@@ -13,8 +13,8 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/stackforger/agent/internal/generated/mocks"
-	"github.com/stackforger/agent/internal/stackproviders/openbao/httpclient"
+	"github.com/keepsmith/agent/internal/generated/mocks"
+	"github.com/keepsmith/agent/internal/stackproviders/openbao/httpclient"
 )
 
 func TestGetHealthInitialized(t *testing.T) {

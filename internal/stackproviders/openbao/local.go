@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/stackforger/agent/internal/cloudproviders/local"
-	openbaolocal "github.com/stackforger/agent/internal/stackproviders/openbao/local"
-	openbaotypes "github.com/stackforger/agent/internal/stackproviders/openbao/types"
-	"github.com/stackforger/agent/internal/types"
+	"github.com/keepsmith/agent/internal/cloudproviders/local"
+	openbaolocal "github.com/keepsmith/agent/internal/stackproviders/openbao/local"
+	openbaotypes "github.com/keepsmith/agent/internal/stackproviders/openbao/types"
+	"github.com/keepsmith/agent/internal/types"
 )
 
 func buildOpenBaoCloudProvider(

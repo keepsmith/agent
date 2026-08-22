@@ -9,7 +9,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/secretsmanager"
 
-	openbaotypes "github.com/stackforger/agent/internal/stackproviders/openbao/types"
+	openbaotypes "github.com/keepsmith/agent/internal/stackproviders/openbao/types"
 )
 
 // CredentialsManagerSecretsManagerClient is the subset of the AWS Secrets

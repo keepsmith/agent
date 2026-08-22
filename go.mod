@@ -1,4 +1,4 @@
-module github.com/stackforger/agent
+module github.com/keepsmith/agent
 
 go 1.26.4
 

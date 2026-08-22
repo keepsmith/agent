@@ -7,8 +7,8 @@
 package agentv1
 
 import (
-	v11 "github.com/stackforger/agent/internal/generated/grpc/openbao/v1"
-	v1 "github.com/stackforger/agent/internal/generated/grpc/shared/v1"
+	v11 "github.com/keepsmith/agent/internal/generated/grpc/openbao/v1"
+	v1 "github.com/keepsmith/agent/internal/generated/grpc/shared/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -540,9 +540,9 @@ const file_agent_v1_nodes_proto_rawDesc = "" +
 	"\vNodeService\x12O\n" +
 	"\fValidateNode\x12\x1d.agent.v1.ValidateNodeRequest\x1a\x1e.agent.v1.ValidateNodeResponse\"\x00\x12O\n" +
 	"\fRegisterNode\x12\x1d.agent.v1.RegisterNodeRequest\x1a\x1e.agent.v1.RegisterNodeResponse\"\x00\x12v\n" +
-	"\x19GetNodeRegistrationStatus\x12*.agent.v1.GetNodeRegistrationStatusRequest\x1a+.agent.v1.GetNodeRegistrationStatusResponse\"\x00B\xa2\x01\n" +
+	"\x19GetNodeRegistrationStatus\x12*.agent.v1.GetNodeRegistrationStatusRequest\x1a+.agent.v1.GetNodeRegistrationStatusResponse\"\x00B\xa0\x01\n" +
 	"\fcom.agent.v1B\n" +
-	"NodesProtoP\x01ZEgithub.com/stackforger/agent/internal/generated/grpc/agent/v1;agentv1\xa2\x02\x03AXX\xaa\x02\bAgent.V1\xca\x02\bAgent\\V1\xe2\x02\x14Agent\\V1\\GPBMetadata\xea\x02\tAgent::V1b\x06proto3"
+	"NodesProtoP\x01ZCgithub.com/keepsmith/agent/internal/generated/grpc/agent/v1;agentv1\xa2\x02\x03AXX\xaa\x02\bAgent.V1\xca\x02\bAgent\\V1\xe2\x02\x14Agent\\V1\\GPBMetadata\xea\x02\tAgent::V1b\x06proto3"
 
 var (
 	file_agent_v1_nodes_proto_rawDescOnce sync.Once

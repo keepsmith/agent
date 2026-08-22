@@ -16,11 +16,11 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/smithy-go"
 
-	"github.com/stackforger/agent/internal/cloudproviders/aws"
-	openbaov1 "github.com/stackforger/agent/internal/generated/grpc/openbao/v1"
-	sharedv1 "github.com/stackforger/agent/internal/generated/grpc/shared/v1"
-	openbaotypes "github.com/stackforger/agent/internal/stackproviders/openbao/types"
-	"github.com/stackforger/agent/internal/types"
+	"github.com/keepsmith/agent/internal/cloudproviders/aws"
+	openbaov1 "github.com/keepsmith/agent/internal/generated/grpc/openbao/v1"
+	sharedv1 "github.com/keepsmith/agent/internal/generated/grpc/shared/v1"
+	openbaotypes "github.com/keepsmith/agent/internal/stackproviders/openbao/types"
+	"github.com/keepsmith/agent/internal/types"
 )
 
 const (

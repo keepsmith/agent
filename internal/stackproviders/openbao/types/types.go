@@ -10,7 +10,7 @@ import (
 	"net/http"
 	"time"
 
-	openbaov1 "github.com/stackforger/agent/internal/generated/grpc/openbao/v1"
+	openbaov1 "github.com/keepsmith/agent/internal/generated/grpc/openbao/v1"
 )
 
 // OpenBaoCloudProvider provides cloud functionality for OpenBao deployments.

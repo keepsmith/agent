@@ -19,11 +19,11 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/stackforger/agent/internal/agent"
-	agentv1 "github.com/stackforger/agent/internal/generated/grpc/agent/v1"
-	openbaov1 "github.com/stackforger/agent/internal/generated/grpc/openbao/v1"
-	sharedv1 "github.com/stackforger/agent/internal/generated/grpc/shared/v1"
-	"github.com/stackforger/agent/internal/generated/mocks"
+	"github.com/keepsmith/agent/internal/agent"
+	agentv1 "github.com/keepsmith/agent/internal/generated/grpc/agent/v1"
+	openbaov1 "github.com/keepsmith/agent/internal/generated/grpc/openbao/v1"
+	sharedv1 "github.com/keepsmith/agent/internal/generated/grpc/shared/v1"
+	"github.com/keepsmith/agent/internal/generated/mocks"
 )
 
 func TestAgent(t *testing.T) {

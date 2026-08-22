@@ -11,8 +11,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/stackforger/agent/internal/curlargs"
-	"github.com/stackforger/agent/internal/types"
+	"github.com/keepsmith/agent/internal/curlargs"
+	"github.com/keepsmith/agent/internal/types"
 )
 
 //go:embed keys/openbao.asc

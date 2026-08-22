@@ -16,7 +16,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/secretsmanager"
 	secretsmanagertypes "github.com/aws/aws-sdk-go-v2/service/secretsmanager/types"
 
-	"github.com/stackforger/agent/internal/types"
+	"github.com/keepsmith/agent/internal/types"
 )
 
 // OpenBaoCAStore is a store for the OpenBao cluster certificate authority.

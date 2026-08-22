@@ -6,7 +6,7 @@ import (
 	"context"
 	"log/slog"
 
-	openbaotypes "github.com/stackforger/agent/internal/stackproviders/openbao/types"
+	openbaotypes "github.com/keepsmith/agent/internal/stackproviders/openbao/types"
 )
 
 // UpgradeClient is a client that handles upgrades.

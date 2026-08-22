@@ -6,8 +6,8 @@ import (
 	"context"
 	"log/slog"
 
-	"github.com/stackforger/agent/internal/cloudproviders/local"
-	openbaotypes "github.com/stackforger/agent/internal/stackproviders/openbao/types"
+	"github.com/keepsmith/agent/internal/cloudproviders/local"
+	openbaotypes "github.com/keepsmith/agent/internal/stackproviders/openbao/types"
 )
 
 // Provider is an OpenBao local cloud provider.

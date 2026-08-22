@@ -13,8 +13,8 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/stackforger/agent/internal/generated/mocks"
-	openbaotypes "github.com/stackforger/agent/internal/stackproviders/openbao/types"
+	"github.com/keepsmith/agent/internal/generated/mocks"
+	openbaotypes "github.com/keepsmith/agent/internal/stackproviders/openbao/types"
 )
 
 func TestGetMetrics_InvalidatesTokenOnRaftState403(t *testing.T) {

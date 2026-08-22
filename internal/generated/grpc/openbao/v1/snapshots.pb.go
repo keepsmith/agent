@@ -140,8 +140,8 @@ const file_openbao_v1_snapshots_proto_rawDesc = "" +
 	"\vsnapshot_id\x18\x01 \x01(\tR\n" +
 	"snapshotId2s\n" +
 	"\x10SnapshotsService\x12_\n" +
-	"\x10RegisterSnapshot\x12#.openbao.v1.RegisterSnapshotRequest\x1a$.openbao.v1.RegisterSnapshotResponse\"\x00B\xb4\x01\n" +
-	"\x0ecom.openbao.v1B\x0eSnapshotsProtoP\x01ZIgithub.com/stackforger/agent/internal/generated/grpc/openbao/v1;openbaov1\xa2\x02\x03OXX\xaa\x02\n" +
+	"\x10RegisterSnapshot\x12#.openbao.v1.RegisterSnapshotRequest\x1a$.openbao.v1.RegisterSnapshotResponse\"\x00B\xb2\x01\n" +
+	"\x0ecom.openbao.v1B\x0eSnapshotsProtoP\x01ZGgithub.com/keepsmith/agent/internal/generated/grpc/openbao/v1;openbaov1\xa2\x02\x03OXX\xaa\x02\n" +
 	"Openbao.V1\xca\x02\n" +
 	"Openbao\\V1\xe2\x02\x16Openbao\\V1\\GPBMetadata\xea\x02\vOpenbao::V1b\x06proto3"
 

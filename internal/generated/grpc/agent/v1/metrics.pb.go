@@ -7,7 +7,7 @@
 package agentv1
 
 import (
-	v1 "github.com/stackforger/agent/internal/generated/grpc/shared/v1"
+	v1 "github.com/keepsmith/agent/internal/generated/grpc/shared/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -334,8 +334,8 @@ const file_agent_v1_metrics_proto_rawDesc = "" +
 	"\ametrics\x18\x03 \x03(\v2\x11.agent.v1.MetricsR\ametrics\"\x15\n" +
 	"\x13PostMetricsResponse2^\n" +
 	"\x0eMetricsService\x12L\n" +
-	"\vPostMetrics\x12\x1c.agent.v1.PostMetricsRequest\x1a\x1d.agent.v1.PostMetricsResponse\"\x00B\xa4\x01\n" +
-	"\fcom.agent.v1B\fMetricsProtoP\x01ZEgithub.com/stackforger/agent/internal/generated/grpc/agent/v1;agentv1\xa2\x02\x03AXX\xaa\x02\bAgent.V1\xca\x02\bAgent\\V1\xe2\x02\x14Agent\\V1\\GPBMetadata\xea\x02\tAgent::V1b\x06proto3"
+	"\vPostMetrics\x12\x1c.agent.v1.PostMetricsRequest\x1a\x1d.agent.v1.PostMetricsResponse\"\x00B\xa2\x01\n" +
+	"\fcom.agent.v1B\fMetricsProtoP\x01ZCgithub.com/keepsmith/agent/internal/generated/grpc/agent/v1;agentv1\xa2\x02\x03AXX\xaa\x02\bAgent.V1\xca\x02\bAgent\\V1\xe2\x02\x14Agent\\V1\\GPBMetadata\xea\x02\tAgent::V1b\x06proto3"
 
 var (
 	file_agent_v1_metrics_proto_rawDescOnce sync.Once

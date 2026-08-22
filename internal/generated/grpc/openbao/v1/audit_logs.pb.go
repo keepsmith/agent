@@ -7,7 +7,7 @@
 package openbaov1
 
 import (
-	v1 "github.com/stackforger/agent/internal/generated/grpc/shared/v1"
+	v1 "github.com/keepsmith/agent/internal/generated/grpc/shared/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -187,8 +187,8 @@ const file_openbao_v1_audit_logs_proto_rawDesc = "" +
 	"\auploads\x18\x02 \x03(\v2\x1a.openbao.v1.AuditLogUploadR\auploads\"\x1f\n" +
 	"\x1dRecordUploadAuditLogsResponse2\x82\x01\n" +
 	"\x10AuditLogsService\x12n\n" +
-	"\x15RecordUploadAuditLogs\x12(.openbao.v1.RecordUploadAuditLogsRequest\x1a).openbao.v1.RecordUploadAuditLogsResponse\"\x00B\xb4\x01\n" +
-	"\x0ecom.openbao.v1B\x0eAuditLogsProtoP\x01ZIgithub.com/stackforger/agent/internal/generated/grpc/openbao/v1;openbaov1\xa2\x02\x03OXX\xaa\x02\n" +
+	"\x15RecordUploadAuditLogs\x12(.openbao.v1.RecordUploadAuditLogsRequest\x1a).openbao.v1.RecordUploadAuditLogsResponse\"\x00B\xb2\x01\n" +
+	"\x0ecom.openbao.v1B\x0eAuditLogsProtoP\x01ZGgithub.com/keepsmith/agent/internal/generated/grpc/openbao/v1;openbaov1\xa2\x02\x03OXX\xaa\x02\n" +
 	"Openbao.V1\xca\x02\n" +
 	"Openbao\\V1\xe2\x02\x16Openbao\\V1\\GPBMetadata\xea\x02\vOpenbao::V1b\x06proto3"
 

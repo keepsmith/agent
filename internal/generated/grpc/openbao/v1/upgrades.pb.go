@@ -7,7 +7,7 @@
 package openbaov1
 
 import (
-	v1 "github.com/stackforger/agent/internal/generated/grpc/shared/v1"
+	v1 "github.com/keepsmith/agent/internal/generated/grpc/shared/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -122,8 +122,8 @@ const file_openbao_v1_upgrades_proto_rawDesc = "" +
 	"\x06_error\"\x1e\n" +
 	"\x1cMarkUpgradeCompletedResponse2~\n" +
 	"\x0fUpgradesService\x12k\n" +
-	"\x14MarkUpgradeCompleted\x12'.openbao.v1.MarkUpgradeCompletedRequest\x1a(.openbao.v1.MarkUpgradeCompletedResponse\"\x00B\xb3\x01\n" +
-	"\x0ecom.openbao.v1B\rUpgradesProtoP\x01ZIgithub.com/stackforger/agent/internal/generated/grpc/openbao/v1;openbaov1\xa2\x02\x03OXX\xaa\x02\n" +
+	"\x14MarkUpgradeCompleted\x12'.openbao.v1.MarkUpgradeCompletedRequest\x1a(.openbao.v1.MarkUpgradeCompletedResponse\"\x00B\xb1\x01\n" +
+	"\x0ecom.openbao.v1B\rUpgradesProtoP\x01ZGgithub.com/keepsmith/agent/internal/generated/grpc/openbao/v1;openbaov1\xa2\x02\x03OXX\xaa\x02\n" +
 	"Openbao.V1\xca\x02\n" +
 	"Openbao\\V1\xe2\x02\x16Openbao\\V1\\GPBMetadata\xea\x02\vOpenbao::V1b\x06proto3"
 

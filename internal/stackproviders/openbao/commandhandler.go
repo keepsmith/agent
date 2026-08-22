@@ -14,11 +14,11 @@ import (
 	"strconv"
 	"time"
 
-	agentv1 "github.com/stackforger/agent/internal/generated/grpc/agent/v1"
-	openbaov1 "github.com/stackforger/agent/internal/generated/grpc/openbao/v1"
-	sharedv1 "github.com/stackforger/agent/internal/generated/grpc/shared/v1"
-	openbaotypes "github.com/stackforger/agent/internal/stackproviders/openbao/types"
-	"github.com/stackforger/agent/internal/types"
+	agentv1 "github.com/keepsmith/agent/internal/generated/grpc/agent/v1"
+	openbaov1 "github.com/keepsmith/agent/internal/generated/grpc/openbao/v1"
+	sharedv1 "github.com/keepsmith/agent/internal/generated/grpc/shared/v1"
+	openbaotypes "github.com/keepsmith/agent/internal/stackproviders/openbao/types"
+	"github.com/keepsmith/agent/internal/types"
 )
 
 // TaskHandler is an OpenBao action handler.

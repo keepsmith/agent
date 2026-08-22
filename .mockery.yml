@@ -7,30 +7,30 @@ force-file-write: true
 formatter: goimports
 formatter-options:
   goimports:
-    local-prefix: github.com/stackforger
+    local-prefix: github.com/keepsmith
 log-level: info
 pkgname: mocks
 recursive: false
 template: testify
 build-tags: aws,openbao
 packages:
-  github.com/stackforger/agent/internal/agent:
+  github.com/keepsmith/agent/internal/agent:
     interfaces:
       MetricsCollector:
-  github.com/stackforger/agent/internal/cloudproviders/aws:
+  github.com/keepsmith/agent/internal/cloudproviders/aws:
     interfaces:
       S3Client:
-  github.com/stackforger/agent/internal/types:
+  github.com/keepsmith/agent/internal/types:
     interfaces:
       APIClient:
       CloudProvider:
       TaskHandler:
       HTTPClient:
       StackProvider:
-  github.com/stackforger/agent/internal/stackproviders/openbao/types:
+  github.com/keepsmith/agent/internal/stackproviders/openbao/types:
     interfaces:
       Authenticator:
-  github.com/stackforger/agent/internal/stackproviders/openbao/aws:
+  github.com/keepsmith/agent/internal/stackproviders/openbao/aws:
     interfaces:
       EC2Client:
       SecretsManagerClient:

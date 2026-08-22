@@ -15,11 +15,11 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/secretsmanager"
 
-	"github.com/stackforger/agent/internal/agent"
-	cloudprovidersaws "github.com/stackforger/agent/internal/cloudproviders/aws"
-	env "github.com/stackforger/agent/internal/envhelpers"
-	agentv1 "github.com/stackforger/agent/internal/generated/grpc/agent/v1"
-	"github.com/stackforger/agent/internal/stackproviders/openbao/aws"
+	"github.com/keepsmith/agent/internal/agent"
+	cloudprovidersaws "github.com/keepsmith/agent/internal/cloudproviders/aws"
+	env "github.com/keepsmith/agent/internal/envhelpers"
+	agentv1 "github.com/keepsmith/agent/internal/generated/grpc/agent/v1"
+	"github.com/keepsmith/agent/internal/stackproviders/openbao/aws"
 )
 
 func main() {

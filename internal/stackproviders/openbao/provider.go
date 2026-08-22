@@ -14,11 +14,11 @@ import (
 
 	"google.golang.org/grpc"
 
-	openbaov1 "github.com/stackforger/agent/internal/generated/grpc/openbao/v1"
-	sharedv1 "github.com/stackforger/agent/internal/generated/grpc/shared/v1"
-	"github.com/stackforger/agent/internal/stackproviders/openbao/httpclient"
-	openbaotypes "github.com/stackforger/agent/internal/stackproviders/openbao/types"
-	"github.com/stackforger/agent/internal/types"
+	openbaov1 "github.com/keepsmith/agent/internal/generated/grpc/openbao/v1"
+	sharedv1 "github.com/keepsmith/agent/internal/generated/grpc/shared/v1"
+	"github.com/keepsmith/agent/internal/stackproviders/openbao/httpclient"
+	openbaotypes "github.com/keepsmith/agent/internal/stackproviders/openbao/types"
+	"github.com/keepsmith/agent/internal/types"
 )
 
 // Authenticator authenticates using ambient cloud credentials.

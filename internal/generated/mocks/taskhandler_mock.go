@@ -9,8 +9,8 @@ import (
 
 	mock "github.com/stretchr/testify/mock"
 
-	"github.com/stackforger/agent/internal/generated/grpc/agent/v1"
-	"github.com/stackforger/agent/internal/types"
+	"github.com/keepsmith/agent/internal/generated/grpc/agent/v1"
+	"github.com/keepsmith/agent/internal/types"
 )
 
 // NewTaskHandler creates a new instance of TaskHandler. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.

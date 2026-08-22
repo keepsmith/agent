@@ -3,7 +3,7 @@ managed:
   enabled: true
   override:
     - file_option: go_package_prefix
-      value: github.com/stackforger/agent/internal/generated/grpc
+      value: github.com/keepsmith/agent/internal/generated/grpc
 plugins:
   - remote: buf.build/protocolbuffers/go
     out: internal/generated/grpc

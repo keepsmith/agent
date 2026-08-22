@@ -72,8 +72,8 @@ const file_openbao_v1_nodevalidation_proto_rawDesc = "" +
 	"\x1fopenbao/v1/nodevalidation.proto\x12\n" +
 	"openbao.v1\"9\n" +
 	"\x0eNodeValidation\x12'\n" +
-	"\x0fopenbao_version\x18\x01 \x01(\tR\x0eopenbaoVersionB\xb9\x01\n" +
-	"\x0ecom.openbao.v1B\x13NodevalidationProtoP\x01ZIgithub.com/stackforger/agent/internal/generated/grpc/openbao/v1;openbaov1\xa2\x02\x03OXX\xaa\x02\n" +
+	"\x0fopenbao_version\x18\x01 \x01(\tR\x0eopenbaoVersionB\xb7\x01\n" +
+	"\x0ecom.openbao.v1B\x13NodevalidationProtoP\x01ZGgithub.com/keepsmith/agent/internal/generated/grpc/openbao/v1;openbaov1\xa2\x02\x03OXX\xaa\x02\n" +
 	"Openbao.V1\xca\x02\n" +
 	"Openbao\\V1\xe2\x02\x16Openbao\\V1\\GPBMetadata\xea\x02\vOpenbao::V1b\x06proto3"
 

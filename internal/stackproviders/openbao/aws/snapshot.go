@@ -20,8 +20,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	s3types "github.com/aws/aws-sdk-go-v2/service/s3/types"
 
-	"github.com/stackforger/agent/internal/cloudproviders/aws"
-	openbaotypes "github.com/stackforger/agent/internal/stackproviders/openbao/types"
+	"github.com/keepsmith/agent/internal/cloudproviders/aws"
+	openbaotypes "github.com/keepsmith/agent/internal/stackproviders/openbao/types"
 )
 
 const metadataKey = "openbao/snapshots/metadata.json"

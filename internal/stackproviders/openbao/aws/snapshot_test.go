@@ -17,8 +17,8 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/stackforger/agent/internal/generated/mocks"
-	"github.com/stackforger/agent/internal/stackproviders/openbao/aws"
+	"github.com/keepsmith/agent/internal/generated/mocks"
+	"github.com/keepsmith/agent/internal/stackproviders/openbao/aws"
 )
 
 func TestPutSnapshot(t *testing.T) {

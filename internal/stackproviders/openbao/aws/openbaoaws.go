@@ -8,8 +8,8 @@ import (
 	"os"
 	"os/exec"
 
-	"github.com/stackforger/agent/internal/cloudproviders/aws"
-	openbaotypes "github.com/stackforger/agent/internal/stackproviders/openbao/types"
+	"github.com/keepsmith/agent/internal/cloudproviders/aws"
+	openbaotypes "github.com/keepsmith/agent/internal/stackproviders/openbao/types"
 )
 
 // Provider implements [openbaotypes.OpenBaoCloudProvider].

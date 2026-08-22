@@ -13,8 +13,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/secretsmanager"
 
-	"github.com/stackforger/agent/internal/cloudproviders/aws"
-	"github.com/stackforger/agent/internal/types"
+	"github.com/keepsmith/agent/internal/cloudproviders/aws"
+	"github.com/keepsmith/agent/internal/types"
 )
 
 func resolveMTLSClientKeyPEM(ctx context.Context) (string, error) {

@@ -13,11 +13,11 @@ import (
 	"os/exec"
 	"time"
 
-	"github.com/stackforger/agent/internal/curlargs"
-	"github.com/stackforger/agent/internal/stackproviders/openbao/httpclient"
-	openbaosigning "github.com/stackforger/agent/internal/stackproviders/openbao/signing"
-	openbaotypes "github.com/stackforger/agent/internal/stackproviders/openbao/types"
-	"github.com/stackforger/agent/internal/types"
+	"github.com/keepsmith/agent/internal/curlargs"
+	"github.com/keepsmith/agent/internal/stackproviders/openbao/httpclient"
+	openbaosigning "github.com/keepsmith/agent/internal/stackproviders/openbao/signing"
+	openbaotypes "github.com/keepsmith/agent/internal/stackproviders/openbao/types"
+	"github.com/keepsmith/agent/internal/types"
 )
 
 const (

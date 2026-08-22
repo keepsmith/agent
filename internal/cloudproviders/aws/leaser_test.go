@@ -9,7 +9,7 @@ import (
 	"log/slog"
 	"testing"
 
-	"github.com/stackforger/agent/internal/cloudproviders/aws"
+	"github.com/keepsmith/agent/internal/cloudproviders/aws"
 
 	awssdk "github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
@@ -18,8 +18,8 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/stackforger/agent/internal/generated/mocks"
-	"github.com/stackforger/agent/internal/types"
+	"github.com/keepsmith/agent/internal/generated/mocks"
+	"github.com/keepsmith/agent/internal/types"
 )
 
 func TestLeaseLock(t *testing.T) {

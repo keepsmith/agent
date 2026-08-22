@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	openbaotypes "github.com/stackforger/agent/internal/stackproviders/openbao/types"
+	openbaotypes "github.com/keepsmith/agent/internal/stackproviders/openbao/types"
 )
 
 // SnapshotClient is a snapshot client that stores snapshots in a local temporary directory.

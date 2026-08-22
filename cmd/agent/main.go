@@ -11,9 +11,9 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/stackforger/agent/internal/agent"
-	"github.com/stackforger/agent/internal/buildinfo"
-	agentv1 "github.com/stackforger/agent/internal/generated/grpc/agent/v1"
+	"github.com/keepsmith/agent/internal/agent"
+	"github.com/keepsmith/agent/internal/buildinfo"
+	agentv1 "github.com/keepsmith/agent/internal/generated/grpc/agent/v1"
 )
 
 func main() {

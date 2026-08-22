@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/stackforger/agent/internal/curlargs"
+	"github.com/keepsmith/agent/internal/curlargs"
 )
 
 func TestCurlArgs(t *testing.T) {

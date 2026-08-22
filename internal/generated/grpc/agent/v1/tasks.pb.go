@@ -7,8 +7,8 @@
 package agentv1
 
 import (
-	v1 "github.com/stackforger/agent/internal/generated/grpc/openbao/v1"
-	v11 "github.com/stackforger/agent/internal/generated/grpc/shared/v1"
+	v1 "github.com/keepsmith/agent/internal/generated/grpc/openbao/v1"
+	v11 "github.com/keepsmith/agent/internal/generated/grpc/shared/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -578,9 +578,9 @@ const file_agent_v1_tasks_proto_rawDesc = "" +
 	"\vTaskService\x12C\n" +
 	"\bPollTask\x12\x19.agent.v1.PollTaskRequest\x1a\x1a.agent.v1.PollTaskResponse\"\x00\x12F\n" +
 	"\tHeartbeat\x12\x1a.agent.v1.HeartbeatRequest\x1a\x1b.agent.v1.HeartbeatResponse\"\x00\x12O\n" +
-	"\fCompleteTask\x12\x1d.agent.v1.CompleteTaskRequest\x1a\x1e.agent.v1.CompleteTaskResponse\"\x00B\xa2\x01\n" +
+	"\fCompleteTask\x12\x1d.agent.v1.CompleteTaskRequest\x1a\x1e.agent.v1.CompleteTaskResponse\"\x00B\xa0\x01\n" +
 	"\fcom.agent.v1B\n" +
-	"TasksProtoP\x01ZEgithub.com/stackforger/agent/internal/generated/grpc/agent/v1;agentv1\xa2\x02\x03AXX\xaa\x02\bAgent.V1\xca\x02\bAgent\\V1\xe2\x02\x14Agent\\V1\\GPBMetadata\xea\x02\tAgent::V1b\x06proto3"
+	"TasksProtoP\x01ZCgithub.com/keepsmith/agent/internal/generated/grpc/agent/v1;agentv1\xa2\x02\x03AXX\xaa\x02\bAgent.V1\xca\x02\bAgent\\V1\xe2\x02\x14Agent\\V1\\GPBMetadata\xea\x02\tAgent::V1b\x06proto3"
 
 var (
 	file_agent_v1_tasks_proto_rawDescOnce sync.Once

@@ -5,7 +5,7 @@
 
 set -euo pipefail
 
-PKG="github.com/stackforger/agent/internal/buildinfo"
+PKG="github.com/keepsmith/agent/internal/buildinfo"
 GIT_SHA=$(git rev-parse --short=8 HEAD)
 GIT_DIRTY=$(test -n "$(git status --porcelain)" && echo "true" || echo "false")
 

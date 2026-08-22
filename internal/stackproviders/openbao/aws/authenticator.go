@@ -17,9 +17,9 @@ import (
 
 	v4 "github.com/aws/aws-sdk-go-v2/aws/signer/v4"
 
-	"github.com/stackforger/agent/internal/cloudproviders/aws"
-	openbaotypes "github.com/stackforger/agent/internal/stackproviders/openbao/types"
-	"github.com/stackforger/agent/internal/types"
+	"github.com/keepsmith/agent/internal/cloudproviders/aws"
+	openbaotypes "github.com/keepsmith/agent/internal/stackproviders/openbao/types"
+	"github.com/keepsmith/agent/internal/types"
 )
 
 // STSAuthenticator can be used to authenticate with an OpenBao instance via an

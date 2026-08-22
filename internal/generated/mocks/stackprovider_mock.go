@@ -9,7 +9,7 @@ import (
 
 	mock "github.com/stretchr/testify/mock"
 
-	"github.com/stackforger/agent/internal/types"
+	"github.com/keepsmith/agent/internal/types"
 )
 
 // NewStackProvider creates a new instance of StackProvider. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.

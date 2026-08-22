@@ -9,8 +9,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/stackforger/agent/internal/signing"
-	"github.com/stackforger/agent/internal/types"
+	"github.com/keepsmith/agent/internal/signing"
+	"github.com/keepsmith/agent/internal/types"
 )
 
 func TestVerifyBinary(t *testing.T) {

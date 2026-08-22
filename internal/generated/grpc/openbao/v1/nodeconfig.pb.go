@@ -118,8 +118,8 @@ const file_openbao_v1_nodeconfig_proto_rawDesc = "" +
 	"\x0eSnapshotConfig\x12:\n" +
 	"\x19periodic_interval_seconds\x18\x01 \x01(\x05R\x17periodicIntervalSeconds\"M\n" +
 	"\x06Config\x12C\n" +
-	"\x0fsnapshot_config\x18\x01 \x01(\v2\x1a.openbao.v1.SnapshotConfigR\x0esnapshotConfigB\xb5\x01\n" +
-	"\x0ecom.openbao.v1B\x0fNodeconfigProtoP\x01ZIgithub.com/stackforger/agent/internal/generated/grpc/openbao/v1;openbaov1\xa2\x02\x03OXX\xaa\x02\n" +
+	"\x0fsnapshot_config\x18\x01 \x01(\v2\x1a.openbao.v1.SnapshotConfigR\x0esnapshotConfigB\xb3\x01\n" +
+	"\x0ecom.openbao.v1B\x0fNodeconfigProtoP\x01ZGgithub.com/keepsmith/agent/internal/generated/grpc/openbao/v1;openbaov1\xa2\x02\x03OXX\xaa\x02\n" +
 	"Openbao.V1\xca\x02\n" +
 	"Openbao\\V1\xe2\x02\x16Openbao\\V1\\GPBMetadata\xea\x02\vOpenbao::V1b\x06proto3"
 

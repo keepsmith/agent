@@ -9,7 +9,7 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
-	agentv1 "github.com/stackforger/agent/internal/generated/grpc/agent/v1"
+	agentv1 "github.com/keepsmith/agent/internal/generated/grpc/agent/v1"
 )
 
 // HTTPClient is an HTTP client.

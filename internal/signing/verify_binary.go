@@ -9,8 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/stackforger/agent/internal/curlargs"
-	"github.com/stackforger/agent/internal/types"
+	"github.com/keepsmith/agent/internal/curlargs"
+	"github.com/keepsmith/agent/internal/types"
 )
 
 // VerifyBinary downloads the detached GPG signature for a binary and verifies

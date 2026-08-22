@@ -7,8 +7,8 @@ import (
 
 	"google.golang.org/grpc"
 
-	"github.com/stackforger/agent/internal/stackproviders/openbao"
-	"github.com/stackforger/agent/internal/types"
+	"github.com/keepsmith/agent/internal/stackproviders/openbao"
+	"github.com/keepsmith/agent/internal/types"
 )
 
 func buildStackProvider(

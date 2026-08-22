@@ -11,9 +11,9 @@ builds:
     flags:
       - -tags={{ .Env.BUILD_TAGS }}
     ldflags:
-      - -X github.com/stackforger/agent/internal/buildinfo.Version={{ .Env.VERSION_BASE }}
-      - -X github.com/stackforger/agent/internal/buildinfo.GitSHA={{ .Env.RELEASE_SHA }}
-      - -X github.com/stackforger/agent/internal/buildinfo.Dirty=false
+      - -X github.com/keepsmith/agent/internal/buildinfo.Version={{ .Env.VERSION_BASE }}
+      - -X github.com/keepsmith/agent/internal/buildinfo.GitSHA={{ .Env.RELEASE_SHA }}
+      - -X github.com/keepsmith/agent/internal/buildinfo.Dirty=false
 
   - id: bootstrap
     main: ./cmd/openbao/aws-ec2/bootstrap
@@ -23,9 +23,9 @@ builds:
     flags:
       - -tags={{ .Env.BUILD_TAGS }}
     ldflags:
-      - -X github.com/stackforger/agent/internal/buildinfo.Version={{ .Env.VERSION_BASE }}
-      - -X github.com/stackforger/agent/internal/buildinfo.GitSHA={{ .Env.RELEASE_SHA }}
-      - -X github.com/stackforger/agent/internal/buildinfo.Dirty=false
+      - -X github.com/keepsmith/agent/internal/buildinfo.Version={{ .Env.VERSION_BASE }}
+      - -X github.com/keepsmith/agent/internal/buildinfo.GitSHA={{ .Env.RELEASE_SHA }}
+      - -X github.com/keepsmith/agent/internal/buildinfo.Dirty=false
 
 archives:
   - id: agent

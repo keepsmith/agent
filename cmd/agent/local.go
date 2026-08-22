@@ -7,8 +7,8 @@ import (
 	"log/slog"
 	"os"
 
-	"github.com/stackforger/agent/internal/cloudproviders/local"
-	"github.com/stackforger/agent/internal/types"
+	"github.com/keepsmith/agent/internal/cloudproviders/local"
+	"github.com/keepsmith/agent/internal/types"
 )
 
 func resolveMTLSClientKeyPEM(_ context.Context) (string, error) {
