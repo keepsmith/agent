@@ -54,7 +54,7 @@ const (
 	doneFile                         = "/var/lib/bootstrap.done"
 	initLockKey                      = "cluster-initializing"
 	openBaoCACertPath                = "/opt/openbao/tls/ca.crt"
-	openBaoClusterOperatorPolicyName = "stackforger-cluster-operator"
+	openBaoClusterOperatorPolicyName = "keepsmith-cluster-operator"
 	openBaoGithubBaseURL             = "https://github.com/openbao/openbao/releases"
 	workDir                          = "/tmp/work"
 )
@@ -63,7 +63,7 @@ const (
 	discoveryAttempts     = 6               // discoveryAttempts is the number of discovery attempts to make.
 	discoveryInterval     = 5 * time.Second // discoveryInterval is the interval between attempts to discover an active cluster.
 	discoveryProbeTimeout = 5 * time.Second // peerProbeTimeout is the timeout for connecting to a peer during cluster discovery.
-	openBaoAutojoinTagKey = "tag:stackforger:openbao-autojoin"
+	openBaoAutojoinTagKey = "tag:keepsmith:openbao-autojoin"
 )
 
 // RootToken is the OpenBao root token.
@@ -79,14 +79,14 @@ var (
 	//go:embed templates/openbao.hcl
 	openBaoConfig string
 
-	//go:embed templates/stackforger-agent.service
-	stackforgerAgentService []byte
+	//go:embed templates/keepsmith-agent.service
+	keepsmithAgentService []byte
 
 	//go:embed templates/agent.env
-	stackforgerAgentEnvFile string
+	keepsmithAgentEnvFile string
 
-	//go:embed templates/sudoers-stackforger
-	stackforgerSudoers []byte
+	//go:embed templates/sudoers-keepsmith
+	keepsmithSudoers []byte
 
 	//go:embed templates/logrotate-openbao
 	logrotateOpenBao []byte
@@ -362,7 +362,7 @@ func (b *EC2Bootstrapper) installLogrotate(ctx context.Context) error {
 		"-g", "root",
 		"-m", "0644",
 		"logrotate-openbao",
-		"/etc/stackforger/logrotate-openbao.conf",
+		"/etc/keepsmith/logrotate-openbao.conf",
 	)
 	if err := b.runCmd(cmd); err != nil {
 		return fmt.Errorf("install logrotate config: %w", err)
@@ -738,13 +738,13 @@ func (b *EC2Bootstrapper) installAgent(ctx context.Context, ec2Metadata EC2Metad
 		"--no-create-home",
 		"--shell", "/usr/sbin/nologin",
 		"--groups", "openbao",
-		"stackforger",
+		"keepsmith",
 	)
 	if err := b.runCmd(cmd); err != nil {
-		return fmt.Errorf("create stackforger user: %w", err)
+		return fmt.Errorf("create keepsmith user: %w", err)
 	}
 
-	if err := os.WriteFile(filepath.Join(workDir, "sudoers-stackforger"), stackforgerSudoers, 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(workDir, "sudoers-keepsmith"), keepsmithSudoers, 0600); err != nil {
 		return fmt.Errorf("write sudoers: %w", err)
 	}
 	cmd = b.buildCmd(ctx,
@@ -752,8 +752,8 @@ func (b *EC2Bootstrapper) installAgent(ctx context.Context, ec2Metadata EC2Metad
 		"-o", "root",
 		"-g", "root",
 		"-m", "0440",
-		"sudoers-stackforger",
-		"/etc/sudoers.d/stackforger",
+		"sudoers-keepsmith",
+		"/etc/sudoers.d/keepsmith",
 	)
 	if err := b.runCmd(cmd); err != nil {
 		return fmt.Errorf("install sudoers: %w", err)
@@ -764,7 +764,7 @@ func (b *EC2Bootstrapper) installAgent(ctx context.Context, ec2Metadata EC2Metad
 		curlargs.New(
 			b.params.AgentURL,
 			curlargs.WithRetryCount(12),
-			curlargs.WithOutput("stackforger-agent"),
+			curlargs.WithOutput("keepsmith-agent"),
 		)...,
 	)
 	if err := b.runCmd(cmd); err != nil {
@@ -772,15 +772,15 @@ func (b *EC2Bootstrapper) installAgent(ctx context.Context, ec2Metadata EC2Metad
 	}
 
 	sigURL := b.params.AgentURL + ".sig"
-	if err := signing.VerifyBinary(ctx, b.buildCmd, b.logger, workDir, "stackforger-agent", sigURL); err != nil {
+	if err := signing.VerifyBinary(ctx, b.buildCmd, b.logger, workDir, "keepsmith-agent", sigURL); err != nil {
 		return fmt.Errorf("verify agent: %w", err)
 	}
 
-	const binDir = "/opt/stackforger/bin"
+	const binDir = "/opt/keepsmith/bin"
 	if err := os.MkdirAll(binDir, 0700); err != nil {
 		return fmt.Errorf("mkdir: %w", err)
 	}
-	cmd = b.buildCmd(ctx, "chown", "--recursive", "stackforger:stackforger", "/opt/stackforger")
+	cmd = b.buildCmd(ctx, "chown", "--recursive", "keepsmith:keepsmith", "/opt/keepsmith")
 	if err := b.runCmd(cmd); err != nil {
 		return fmt.Errorf("chown: %w", err)
 	}
@@ -788,22 +788,22 @@ func (b *EC2Bootstrapper) installAgent(ctx context.Context, ec2Metadata EC2Metad
 	cmd = b.buildCmd(ctx,
 		"install",
 		"-m", "0755",
-		"-o", "stackforger",
-		"-g", "stackforger",
-		"stackforger-agent",
-		binDir+"/stackforger-agent",
+		"-o", "keepsmith",
+		"-g", "keepsmith",
+		"keepsmith-agent",
+		binDir+"/keepsmith-agent",
 	)
 	if err := b.runCmd(cmd); err != nil {
 		return fmt.Errorf("install agent binary: %w", err)
 	}
 
-	if err := os.WriteFile(filepath.Join(workDir, "stackforger-agent.service"), stackforgerAgentService, 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(workDir, "keepsmith-agent.service"), keepsmithAgentService, 0600); err != nil {
 		return fmt.Errorf("write OpenBao config: %w", err)
 	}
 	cmd = b.buildCmd(ctx,
 		"install",
 		"-m", "0644",
-		"stackforger-agent.service",
+		"keepsmith-agent.service",
 		"/etc/systemd/system/",
 	)
 	if err := b.runCmd(cmd); err != nil {
@@ -823,9 +823,8 @@ func (b *EC2Bootstrapper) installAgent(ctx context.Context, ec2Metadata EC2Metad
 		"root_credentials_secret_name":   b.params.OpenBaoRootCredentialsSecretName,
 		"snapshots_bucket_name":          b.params.OpenBaoSnapshotsBucketName,
 		"stack_id":                       b.params.StackID,
-		"stackforger_cloud_region":       ec2Metadata.region,
 	}
-	envFile := os.Expand(stackforgerAgentEnvFile, func(key string) string {
+	envFile := os.Expand(keepsmithAgentEnvFile, func(key string) string {
 		return vars[key]
 	})
 
@@ -835,11 +834,11 @@ func (b *EC2Bootstrapper) installAgent(ctx context.Context, ec2Metadata EC2Metad
 	cmd = b.buildCmd(ctx,
 		"install",
 		"-D",
-		"-o", "stackforger",
-		"-g", "stackforger",
+		"-o", "keepsmith",
+		"-g", "keepsmith",
 		"-m", "0600",
 		"agent.env",
-		"/etc/stackforger/agent.env",
+		"/etc/keepsmith/agent.env",
 	)
 	if err := b.runCmd(cmd); err != nil {
 		return fmt.Errorf("install agent env file: %w", err)
@@ -850,7 +849,7 @@ func (b *EC2Bootstrapper) installAgent(ctx context.Context, ec2Metadata EC2Metad
 		return fmt.Errorf("daemon reload: %w", err)
 	}
 
-	cmd = b.buildCmd(ctx, "systemctl", "enable", "--now", "stackforger-agent.service")
+	cmd = b.buildCmd(ctx, "systemctl", "enable", "--now", "keepsmith-agent.service")
 	if err := b.runCmd(cmd); err != nil {
 		return fmt.Errorf("enable agent: %w", err)
 	}
@@ -1100,7 +1099,7 @@ func (b *EC2Bootstrapper) configureIAM(ctx context.Context, rootToken RootToken)
 	cmd := b.baoCmd(ctx,
 		"auth",
 		"enable",
-		"-path", "stackforger-internal",
+		"-path", "keepsmith-internal",
 		"aws",
 	)
 	cmd.Env = append(cmd.Env, "BAO_TOKEN="+string(rootToken))

@@ -1,1 +1,0 @@
-stackforger ALL=(root) NOPASSWD: /usr/bin/systemctl stop openbao, /usr/bin/systemctl start openbao, /usr/bin/apt-get -o DPkg\:\:Lock\:\:Timeout\=300 remove -y bao, /usr/bin/apt-get -o DPkg\:\:Lock\:\:Timeout\=300 install -y *, /usr/sbin/logrotate --force --state /var/lib/logrotate/openbao.status /etc/stackforger/logrotate-openbao.conf

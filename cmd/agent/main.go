@@ -27,16 +27,16 @@ func main() {
 
 //go:generate mise run generate
 func run(ctx context.Context) error {
-	apiEndpoint := os.Getenv("STACKFORGER_API_ENDPOINT")
-	apiCACertPEM := os.Getenv("STACKFORGER_API_CA_CERT_PEM")
-	apiMTLSClientCertPEM := os.Getenv("STACKFORGER_API_MTLS_CLIENT_CERT_PEM")
-	interval := envDurationOrDefault("STACKFORGER_INTERVAL", agent.DefaultSendInterval)
-	debug := envBool("STACKFORGER_DEBUG")
-	dryRun := envBool("STACKFORGER_DRY_RUN")
+	apiEndpoint := os.Getenv("KEEPSMITH_API_ENDPOINT")
+	apiCACertPEM := os.Getenv("KEEPSMITH_API_CA_CERT_PEM")
+	apiMTLSClientCertPEM := os.Getenv("KEEPSMITH_API_MTLS_CLIENT_CERT_PEM")
+	interval := envDurationOrDefault("KEEPSMITH_INTERVAL", agent.DefaultSendInterval)
+	debug := envBool("KEEPSMITH_DEBUG")
+	dryRun := envBool("KEEPSMITH_DRY_RUN")
 
 	if !dryRun {
 		if apiEndpoint == "" {
-			return fmt.Errorf("missing STACKFORGER_API_ENDPOINT")
+			return fmt.Errorf("missing KEEPSMITH_API_ENDPOINT")
 		}
 	}
 

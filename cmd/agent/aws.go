@@ -18,9 +18,9 @@ import (
 )
 
 func resolveMTLSClientKeyPEM(ctx context.Context) (string, error) {
-	secretARN := os.Getenv("STACKFORGER_API_MTLS_CLIENT_KEY_SECRET_ARN")
+	secretARN := os.Getenv("KEEPSMITH_API_MTLS_CLIENT_KEY_SECRET_ARN")
 	if secretARN == "" {
-		return "", fmt.Errorf("missing STACKFORGER_API_MTLS_CLIENT_KEY_SECRET_ARN")
+		return "", fmt.Errorf("missing KEEPSMITH_API_MTLS_CLIENT_KEY_SECRET_ARN")
 	}
 
 	awsCfg, err := awsconfig.LoadDefaultConfig(ctx, awsconfig.WithEC2IMDSRegion())

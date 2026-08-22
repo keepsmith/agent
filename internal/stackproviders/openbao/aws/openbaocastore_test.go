@@ -20,7 +20,7 @@ import (
 	"github.com/keepsmith/agent/internal/stackproviders/openbao/aws"
 )
 
-const testCASecretName = "stackforger-openbao-ca-abc123"
+const testCASecretName = "keepsmith-openbao-ca-abc123"
 
 func newCAStore(sm aws.SecretsManagerClient) *aws.OpenBaoCAStore {
 	return aws.NewOpenBaoCAStore(sm, testCASecretName, nil, "", slog.New(slog.DiscardHandler))

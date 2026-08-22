@@ -32,19 +32,19 @@ func NewProvider(
 	cfg openbaotypes.Config,
 	logger *slog.Logger,
 ) (*Provider, error) {
-	snapshotsBucketName := os.Getenv("STACKFORGER_AWS_SNAPSHOTS_BUCKET_NAME")
+	snapshotsBucketName := os.Getenv("KEEPSMITH_AWS_SNAPSHOTS_BUCKET_NAME")
 	if snapshotsBucketName == "" {
-		return nil, fmt.Errorf("missing STACKFORGER_AWS_SNAPSHOTS_BUCKET_NAME")
+		return nil, fmt.Errorf("missing KEEPSMITH_AWS_SNAPSHOTS_BUCKET_NAME")
 	}
 
-	auditLogsBucketName := os.Getenv("STACKFORGER_AWS_AUDIT_LOGS_BUCKET_NAME")
+	auditLogsBucketName := os.Getenv("KEEPSMITH_AWS_AUDIT_LOGS_BUCKET_NAME")
 	if auditLogsBucketName == "" {
-		return nil, fmt.Errorf("missing STACKFORGER_AWS_AUDIT_LOGS_BUCKET_NAME")
+		return nil, fmt.Errorf("missing KEEPSMITH_AWS_AUDIT_LOGS_BUCKET_NAME")
 	}
 
-	rootCredentialsSecretName := os.Getenv("STACKFORGER_AWS_ROOT_CREDENTIALS_SECRET_NAME")
+	rootCredentialsSecretName := os.Getenv("KEEPSMITH_AWS_ROOT_CREDENTIALS_SECRET_NAME")
 	if rootCredentialsSecretName == "" {
-		return nil, fmt.Errorf("missing STACKFORGER_AWS_ROOT_CREDENTIALS_SECRET_NAME")
+		return nil, fmt.Errorf("missing KEEPSMITH_AWS_ROOT_CREDENTIALS_SECRET_NAME")
 	}
 
 	return &Provider{

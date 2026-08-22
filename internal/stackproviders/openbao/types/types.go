@@ -42,11 +42,11 @@ type Authenticator interface {
 	Invalidate(role string, mount string)
 }
 
-// Authenticator constants matching the role and mount created for stackforger
+// Authenticator constants matching the role and mount created for keepsmith
 // usage during bootstrap.
 const (
 	AuthenticatorRoleClusterOperator  = "cluster-operator"
-	AuthenticatorMountClusterOperator = "stackforger-internal"
+	AuthenticatorMountClusterOperator = "keepsmith-internal"
 )
 
 // SnapshotMetadata holds metadata about the current snapshot state.

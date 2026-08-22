@@ -68,19 +68,19 @@ func NewProvider(
 		return nil, errors.New("missing AWS_REGION")
 	}
 
-	instanceID := getEnv("STACKFORGER_AWS_EC2_INSTANCE_ID")
+	instanceID := getEnv("KEEPSMITH_AWS_EC2_INSTANCE_ID")
 	if instanceID == "" {
-		return nil, errors.New("missing STACKFORGER_AWS_EC2_INSTANCE_ID")
+		return nil, errors.New("missing KEEPSMITH_AWS_EC2_INSTANCE_ID")
 	}
 
-	instanceType := getEnv("STACKFORGER_AWS_EC2_INSTANCE_TYPE")
+	instanceType := getEnv("KEEPSMITH_AWS_EC2_INSTANCE_TYPE")
 	if instanceType == "" {
-		return nil, errors.New("missing STACKFORGER_AWS_EC2_INSTANCE_TYPE")
+		return nil, errors.New("missing KEEPSMITH_AWS_EC2_INSTANCE_TYPE")
 	}
 
-	stateBucketName := getEnv("STACKFORGER_AGENT_STATE_BUCKET_NAME")
+	stateBucketName := getEnv("KEEPSMITH_AGENT_STATE_BUCKET_NAME")
 	if stateBucketName == "" {
-		return nil, errors.New("missing STACKFORGER_AGENT_STATE_BUCKET_NAME")
+		return nil, errors.New("missing KEEPSMITH_AGENT_STATE_BUCKET_NAME")
 	}
 
 	return &Provider{

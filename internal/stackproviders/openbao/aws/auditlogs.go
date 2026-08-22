@@ -24,7 +24,7 @@ import (
 )
 
 const (
-	logrotateConfigPath = "/etc/stackforger/logrotate-openbao.conf"
+	logrotateConfigPath = "/etc/keepsmith/logrotate-openbao.conf"
 	logrotateStatePath  = "/var/lib/logrotate/openbao.status"
 )
 
