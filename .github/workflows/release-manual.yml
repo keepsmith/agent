@@ -53,7 +53,7 @@ jobs:
 
       - name: Set environment config
         run: |
-          echo "S3_BUCKET=stackforger-downloads-${{ inputs.environment }}" >> "$GITHUB_ENV"
+          echo "S3_BUCKET=keepsmith-downloads-${{ inputs.environment }}" >> "$GITHUB_ENV"
           echo "BUILD_TAGS=aws,openbao,${{ inputs.environment }}" >> "$GITHUB_ENV"
 
       - name: Set up mise
@@ -88,7 +88,7 @@ jobs:
           TAG=$(jq -r .tag dist/metadata.json)
           jq -r '.[] | select(.type == "Binary" and .extra.Format == "binary") | [.name, .path, .extra.Binary] | @tsv' dist/artifacts.json \
             | while IFS=$'\t' read -r name path binary; do
-                s3dir="${binary#stackforger-}"
+                s3dir="${binary#keepsmith-}"
                 sig="${path%/*}/${binary}.sig"
                 latest="${name/${TAG}/latest}"
                 aws s3 cp "$sig" "s3://${S3_BUCKET}/releases/${s3dir}/${name}.sig"

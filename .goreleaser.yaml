@@ -1,11 +1,11 @@
 version: 2
 
-project_name: stackforger-agent
+project_name: keepsmith-agent
 
 builds:
   - id: agent
     main: ./cmd/agent
-    binary: stackforger-agent
+    binary: keepsmith-agent
     goos: [linux]
     goarch: [amd64]
     flags:
@@ -17,7 +17,7 @@ builds:
 
   - id: bootstrap
     main: ./cmd/openbao/aws-ec2/bootstrap
-    binary: stackforger-bootstrap
+    binary: keepsmith-bootstrap
     goos: [linux]
     goarch: [amd64]
     flags:
@@ -31,12 +31,12 @@ archives:
   - id: agent
     ids: [agent]
     formats: [binary]
-    name_template: "stackforger-agent-{{ .Os }}-{{ .Arch }}-{{ .Tag }}"
+    name_template: "keepsmith-agent-{{ .Os }}-{{ .Arch }}-{{ .Tag }}"
 
   - id: bootstrap
     ids: [bootstrap]
     formats: [binary]
-    name_template: "stackforger-bootstrap-{{ .Os }}-{{ .Arch }}-{{ .Tag }}"
+    name_template: "keepsmith-bootstrap-{{ .Os }}-{{ .Arch }}-{{ .Tag }}"
 
 signs:
   - artifacts: all

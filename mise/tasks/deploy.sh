@@ -9,15 +9,15 @@ set -euo pipefail
 # shellcheck disable=SC2154 # usage_env is injected by mise from #USAGE flags
 case "${usage_env}" in
     development)
-        BUCKET="stackforger-downloads-development"
+        BUCKET="keepsmith-downloads-development"
         SIGNING_KEY="75B62DDED29794704BCC44F702A80B4EBAAD55C7"
         ;;
     staging)
-        BUCKET="stackforger-downloads-staging"
+        BUCKET="keepsmith-downloads-staging"
         SIGNING_KEY="E24E01C08CEDDFF4F339E006E3B7DDAC62B9203E"
         ;;
     production)
-        BUCKET="stackforger-downloads"
+        BUCKET="keepsmith-downloads"
         SIGNING_KEY=""  # TODO: generate and add production key
         ;;
     *)
@@ -29,22 +29,22 @@ esac
 BUILD_TAGS="aws,openbao,${usage_env}"
 LDFLAGS=$(mise/tasks/go_ldflags.sh)
 
-go build -tags "$BUILD_TAGS" -ldflags "$LDFLAGS" -o tmp/stackforger-bootstrap ./cmd/openbao/aws-ec2/bootstrap
-go build -tags "$BUILD_TAGS" -ldflags "$LDFLAGS" -o tmp/stackforger-agent ./cmd/agent
+go build -tags "$BUILD_TAGS" -ldflags "$LDFLAGS" -o tmp/keepsmith-bootstrap ./cmd/openbao/aws-ec2/bootstrap
+go build -tags "$BUILD_TAGS" -ldflags "$LDFLAGS" -o tmp/keepsmith-agent ./cmd/agent
 
 gpg --batch --yes --detach-sign \
     --armor \
     --local-user "$SIGNING_KEY" \
-    --output tmp/stackforger-bootstrap.sig \
-    tmp/stackforger-bootstrap
+    --output tmp/keepsmith-bootstrap.sig \
+    tmp/keepsmith-bootstrap
 
 gpg --batch --yes --detach-sign \
     --armor \
     --local-user "$SIGNING_KEY" \
-    --output tmp/stackforger-agent.sig \
-    tmp/stackforger-agent
+    --output tmp/keepsmith-agent.sig \
+    tmp/keepsmith-agent
 
-aws s3 cp tmp/stackforger-bootstrap     "s3://${BUCKET}/bootstrap/stackforger-bootstrap-linux-amd64-latest"
-aws s3 cp tmp/stackforger-bootstrap.sig "s3://${BUCKET}/bootstrap/stackforger-bootstrap-linux-amd64-latest.sig"
-aws s3 cp tmp/stackforger-agent         "s3://${BUCKET}/agent/stackforger-agent-linux-amd64-latest"
-aws s3 cp tmp/stackforger-agent.sig     "s3://${BUCKET}/agent/stackforger-agent-linux-amd64-latest.sig"
+aws s3 cp tmp/keepsmith-bootstrap     "s3://${BUCKET}/bootstrap/keepsmith-bootstrap-linux-amd64-latest"
+aws s3 cp tmp/keepsmith-bootstrap.sig "s3://${BUCKET}/bootstrap/keepsmith-bootstrap-linux-amd64-latest.sig"
+aws s3 cp tmp/keepsmith-agent         "s3://${BUCKET}/agent/keepsmith-agent-linux-amd64-latest"
+aws s3 cp tmp/keepsmith-agent.sig     "s3://${BUCKET}/agent/keepsmith-agent-linux-amd64-latest.sig"

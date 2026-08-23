@@ -34,7 +34,7 @@ func main() {
 func run(ctx context.Context) error {
 	logger := slog.
 		New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelDebug})).
-		With("component", "stackforger-bootstrap")
+		With("component", "keepsmith-bootstrap")
 
 	var params aws.EC2BootstrapperParams
 	if err := env.Load(&params); err != nil {

@@ -18,7 +18,7 @@ import (
 // homedir and must already exist. binaryFile is the local filename of the
 // binary relative to workDir. sigURL is the full URL of the .sig file.
 func VerifyBinary(ctx context.Context, commandFunc types.CommandFunc, logger *slog.Logger, workDir, binaryFile, sigURL string) error {
-	keyFile := filepath.Join(workDir, "stackforger.asc")
+	keyFile := filepath.Join(workDir, "keepsmith.asc")
 	if err := os.WriteFile(keyFile, pubKey, 0600); err != nil {
 		return fmt.Errorf("write public key: %w", err)
 	}

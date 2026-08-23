@@ -17,7 +17,7 @@ jobs:
     environment: production
     env:
       BUILD_TAGS: aws,openbao,production
-      S3_BUCKET: stackforger-downloads
+      S3_BUCKET: keepsmith-downloads
       AWS_DEFAULT_REGION: eu-central-1
     steps:
       - name: Checkout
@@ -70,7 +70,7 @@ jobs:
         run: |
           jq -r '.[] | select(.type == "Binary" and .extra.Format == "binary") | [.name, .path, .extra.Binary] | @tsv' dist/artifacts.json \
             | while IFS=$'\t' read -r name path binary; do
-                s3dir="${binary#stackforger-}"
+                s3dir="${binary#keepsmith-}"
                 sig="${path%/*}/${binary}.sig"
                 aws s3 cp "$sig" "s3://${S3_BUCKET}/releases/${s3dir}/${name}.sig"
               done

@@ -4,5 +4,5 @@ package signing
 
 import _ "embed"
 
-//go:embed keys/stackforger_staging.asc
+//go:embed keys/keepsmith_staging.asc
 var pubKey []byte

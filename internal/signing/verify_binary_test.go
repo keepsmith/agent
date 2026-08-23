@@ -38,15 +38,15 @@ func TestVerifyBinary(t *testing.T) {
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			workDir := t.TempDir()
-			require.NoError(t, os.WriteFile(workDir+"/stackforger-agent", []byte("binary"), 0600))
+			require.NoError(t, os.WriteFile(workDir+"/keepsmith-agent", []byte("binary"), 0600))
 
 			err := signing.VerifyBinary(
 				t.Context(),
 				tc.cmdFunc,
 				slog.New(slog.DiscardHandler),
 				workDir,
-				"stackforger-agent",
-				"https://example.com/stackforger-agent.sig",
+				"keepsmith-agent",
+				"https://example.com/keepsmith-agent.sig",
 			)
 
 			if tc.wantErr == "" {
