@@ -98,7 +98,7 @@ var (
 	openbaoLogrotateTimer []byte
 )
 
-// EC2Bootstrapper bootstraps an EC2 instance with a Stackforger OpenBao installation.
+// EC2Bootstrapper bootstraps an EC2 instance with a Keepsmith OpenBao installation.
 type EC2Bootstrapper struct {
 	params               EC2BootstrapperParams
 	leaser               types.Leaser
@@ -1044,7 +1044,7 @@ func (b *EC2Bootstrapper) initCluster(ctx context.Context, instanceID string) er
 		return fmt.Errorf("wait for command: %w", err)
 	}
 
-	// The root token is used to configure IAM access for Stackforger cluster
+	// The root token is used to configure IAM access for Keepsmith cluster
 	// operator role, and then discarded.
 	if err := b.configureIAM(ctx, resp.RootToken); err != nil {
 		return fmt.Errorf("configure IAM: %w", err)

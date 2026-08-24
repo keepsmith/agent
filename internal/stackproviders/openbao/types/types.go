@@ -102,7 +102,7 @@ type OpenBaoHTTPClient interface {
 	Do(*http.Request) (*http.Response, error)
 }
 
-// APIClient is a gRPC client for the Stackforger OpenBao API.
+// APIClient is a gRPC client for the Keepsmith OpenBao API.
 type APIClient interface {
 	openbaov1.SnapshotsServiceClient
 	openbaov1.UpgradesServiceClient

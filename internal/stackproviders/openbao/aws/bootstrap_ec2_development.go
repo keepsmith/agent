@@ -12,7 +12,7 @@ import (
 
 // developmentBuildParams holds parameters only present in development builds.
 //
-//   - Tailscale enables communication between Stackforger nodes and a
+//   - Tailscale enables communication between Keepsmith nodes and a
 //     locally-hosted control plane. It is not included in non-development builds.
 type developmentBuildParams struct {
 	TailscaleInstall bool   `env:"TAILSCALE_INSTALL" optional:"true"`

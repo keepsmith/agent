@@ -1,10 +1,10 @@
-# Stackforger Agent
+# Keepsmith Agent
 
 ![Build](https://github.com/keepsmith/agent/actions/workflows/ci.yml/badge.svg)
 
-Stackforger's agent and instance bootstrap code, which is deployed to run inside customers' cloud accounts.
+Keepsmith's agent and instance bootstrap code, which is deployed to run inside customers' cloud accounts.
 
-https://www.stackforger.com
+https://www.keepsmith.io
 
 ## Stack and Cloud Providers
 
@@ -33,8 +33,8 @@ any non-trivial changes.
 
 ## Security
 
-If you believe you've discovered a security issue in Stackforger's products and services, please contact us directly.
-See [Security](https://www.stackforger.com/security).
+If you believe you've discovered a security issue in Keepsmith's products and services, please contact us directly.
+See [Security](https://www.keepsmith.io/security).
 
 ## License
 
@@ -42,4 +42,4 @@ TODO
 
 ## Contact
 
-You can reach us via support at stackforger.com.
+You can reach us via support at keepsmith.io.

@@ -10,6 +10,6 @@ openssl genrsa -out tmp/local/ca.key 4096
 
 # Generate CA certificate (valid for 10 years)
 openssl req -new -x509 -days 3650 -key tmp/local/ca.key -out tmp/local/ca.crt \
-  -subj "/C=US/ST=State/L=City/O=Organization/CN=Stackforger CA"
+  -subj "/C=US/ST=State/L=City/O=Organization/CN=Keepsmith CA"
 
 echo "Generated ca.key and ca.crt"

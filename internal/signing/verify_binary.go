@@ -1,4 +1,4 @@
-// Package signing provides utilities for verifying Stackforger binary signatures.
+// Package signing provides utilities for verifying Keepsmith binary signatures.
 package signing
 
 import (
@@ -14,7 +14,7 @@ import (
 )
 
 // VerifyBinary downloads the detached GPG signature for a binary and verifies
-// it against the embedded Stackforger public key. workDir is used as the GPG
+// it against the embedded Keepsmith public key. workDir is used as the GPG
 // homedir and must already exist. binaryFile is the local filename of the
 // binary relative to workDir. sigURL is the full URL of the .sig file.
 func VerifyBinary(ctx context.Context, commandFunc types.CommandFunc, logger *slog.Logger, workDir, binaryFile, sigURL string) error {
@@ -40,6 +40,6 @@ func VerifyBinary(ctx context.Context, commandFunc types.CommandFunc, logger *sl
 		return fmt.Errorf("verify signature: %w: %s", err, out)
 	}
 
-	logger.Info("Verified Stackforger binary signature", "file", binaryFile, "gpg_output", strings.TrimSpace(string(out)))
+	logger.Info("Verified Keepsmith binary signature", "file", binaryFile, "gpg_output", strings.TrimSpace(string(out)))
 	return nil
 }
