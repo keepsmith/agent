@@ -75,7 +75,7 @@ changelog:
   use: github
   sort: asc
   abbrev: 8
-  format: "`{{ .SHA }}` {{ .Message }}"
+  format: "[`{{ .SHA }}`](https://github.com/keepsmith/agent/commit/{{ .SHA }}) {{ .Message }}"
   groups:
     - title: Features
       regexp: '^.*?feat(\([[:word:]]+\))??!?:.+$'
