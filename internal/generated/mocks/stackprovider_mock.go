@@ -91,8 +91,8 @@ func (_c *StackProvider_GetMetrics_Call) Run(run func(ctx context.Context)) *Sta
 	return _c
 }
 
-func (_c *StackProvider_GetMetrics_Call) Return(stringToV map[string]any, err error) *StackProvider_GetMetrics_Call {
-	_c.Call.Return(stringToV, err)
+func (_c *StackProvider_GetMetrics_Call) Return(stringToAnyMoqParam map[string]any, err error) *StackProvider_GetMetrics_Call {
+	_c.Call.Return(stringToAnyMoqParam, err)
 	return _c
 }
 
