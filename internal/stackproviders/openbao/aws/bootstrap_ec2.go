@@ -231,7 +231,7 @@ func (b *EC2Bootstrapper) Bootstrap(ctx context.Context) (err error) {
 		return fmt.Errorf("wait for node registration: %w", err)
 	}
 
-	if err := b.initCluster(ctx, ec2Metadata.instanceID); err != nil {
+	if err := b.initCluster(ctx, ec2Metadata); err != nil {
 		return fmt.Errorf("init cluster: %w", err)
 	}
 
@@ -911,7 +911,7 @@ type initOpenBaoResponse struct {
 	RecoveryKeys []string  `json:"recovery_keys_b64"`
 }
 
-func (b *EC2Bootstrapper) initCluster(ctx context.Context, instanceID string) error {
+func (b *EC2Bootstrapper) initCluster(ctx context.Context, ec2Metadata EC2Metadata) error {
 	if err := waitForCommand(
 		ctx,
 		func() *exec.Cmd { return b.baoCmd(ctx, "status", "-format", "json") },
@@ -930,7 +930,7 @@ func (b *EC2Bootstrapper) initCluster(ctx context.Context, instanceID string) er
 	}
 
 	for attempt := range discoveryAttempts {
-		discovered, err := b.discoverCluster(ctx, instanceID)
+		discovered, err := b.discoverCluster(ctx, ec2Metadata.instanceID)
 		if err != nil {
 			return fmt.Errorf("discover cluster: %w", err)
 		}
@@ -981,7 +981,7 @@ func (b *EC2Bootstrapper) initCluster(ctx context.Context, instanceID string) er
 	var attempts int
 	var lease types.Lease
 	for {
-		lease, err = b.leaser.Lease(ctx, initLockKey, instanceID)
+		lease, err = b.leaser.Lease(ctx, initLockKey, ec2Metadata.instanceID)
 		if err != nil {
 			if errors.Is(err, types.ErrLeaseRetriable) && attempts < 3 {
 				attempts++
@@ -1041,7 +1041,7 @@ func (b *EC2Bootstrapper) initCluster(ctx context.Context, instanceID string) er
 
 	// The root token is used to configure IAM access for Keepsmith cluster
 	// operator role, and then discarded.
-	if err := b.configureIAM(ctx, resp.RootToken); err != nil {
+	if err := b.configureIAM(ctx, resp.RootToken, ec2Metadata.region); err != nil {
 		return fmt.Errorf("configure IAM: %w", err)
 	}
 
@@ -1088,7 +1088,7 @@ func (b *EC2Bootstrapper) storeCredentials(ctx context.Context, initResp initOpe
 	return nil
 }
 
-func (b *EC2Bootstrapper) configureIAM(ctx context.Context, rootToken RootToken) error {
+func (b *EC2Bootstrapper) configureIAM(ctx context.Context, rootToken RootToken, region string) error {
 	b.logger.Info("Configuring IAM authentication")
 
 	cmd := b.baoCmd(ctx,
@@ -1100,6 +1100,17 @@ func (b *EC2Bootstrapper) configureIAM(ctx context.Context, rootToken RootToken)
 	cmd.Env = append(cmd.Env, "BAO_TOKEN="+string(rootToken))
 	if err := b.runCmd(cmd); err != nil {
 		return fmt.Errorf("enable AWS auth: %w", err)
+	}
+
+	cmd = b.baoCmd(ctx,
+		"write",
+		fmt.Sprintf("auth/%s/config/client", openbaotypes.AuthenticatorMountClusterOperator),
+		fmt.Sprintf("sts_endpoint=https://sts.%s.amazonaws.com", region),
+		"sts_region="+region,
+	)
+	cmd.Env = append(cmd.Env, "BAO_TOKEN="+string(rootToken))
+	if err := b.runCmd(cmd); err != nil {
+		return fmt.Errorf("configure STS endpoint: %w", err)
 	}
 
 	cmd = b.baoCmd(ctx,

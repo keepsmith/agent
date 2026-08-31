@@ -64,6 +64,7 @@ func (p *Provider) GetAuthenticator(httpClient openbaotypes.OpenBaoHTTPClient, c
 	return NewSTSAuthenticator(
 		p.awsProvider.GetCredentialsRetriever(),
 		cfg.ServerAddr,
+		p.awsProvider.GetRegion(),
 		httpClient,
 	)
 }

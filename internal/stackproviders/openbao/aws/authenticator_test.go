@@ -4,6 +4,7 @@ package aws_test
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -39,10 +40,15 @@ func TestSTSAuthenticator(t *testing.T) {
 			var payload struct {
 				Role                 string `json:"role"`
 				IAMHTTPRequestMethod string `json:"iam_http_request_method"`
+				IAMRequestURL        string `json:"iam_request_url"`
 			}
 			require.NoError(t, json.NewDecoder(req.Body).Decode(&payload))
 			assert.Equal(t, "my-role", payload.Role)
 			assert.Equal(t, "POST", payload.IAMHTTPRequestMethod)
+
+			requestURL, err := base64.StdEncoding.DecodeString(payload.IAMRequestURL)
+			require.NoError(t, err)
+			assert.Equal(t, "https://sts.test-region-1.amazonaws.com/", string(requestURL))
 		}).
 		Return(&http.Response{
 			StatusCode: http.StatusOK,
@@ -50,7 +56,7 @@ func TestSTSAuthenticator(t *testing.T) {
 		}, nil).
 		Once()
 
-	authenticator := aws.NewSTSAuthenticator(retrieveCredentials, addr, httpClient)
+	authenticator := aws.NewSTSAuthenticator(retrieveCredentials, addr, "test-region-1", httpClient)
 	token, err := authenticator.Authenticate(t.Context(), "my-role", "auth-mount")
 	require.NoError(t, err)
 	assert.Equal(t, "s3cr3t", token)
@@ -89,7 +95,7 @@ func TestSTSAuthenticator_Invalidate(t *testing.T) {
 		Return(newLoginResponse(), nil). //nolint:bodyclose
 		Once()
 
-	authenticator := aws.NewSTSAuthenticator(retrieveCredentials, "https://localhost:8200", httpClient)
+	authenticator := aws.NewSTSAuthenticator(retrieveCredentials, "https://localhost:8200", "test-region-1", httpClient)
 
 	token, err := authenticator.Authenticate(t.Context(), "my-role", "auth-mount")
 	require.NoError(t, err)

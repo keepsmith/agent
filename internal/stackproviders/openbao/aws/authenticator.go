@@ -27,6 +27,7 @@ import (
 type STSAuthenticator struct {
 	retrieveCredentials aws.CredentialsRetriever
 	baoAddr             string
+	region              string
 	httpClient          types.HTTPClient
 
 	mu    sync.Mutex
@@ -39,10 +40,11 @@ type auth struct {
 }
 
 // NewSTSAuthenticator creates a new STSAuthenticator.
-func NewSTSAuthenticator(retrieveCredentials aws.CredentialsRetriever, baoAddr string, httpClient types.HTTPClient) openbaotypes.Authenticator {
+func NewSTSAuthenticator(retrieveCredentials aws.CredentialsRetriever, baoAddr, region string, httpClient types.HTTPClient) openbaotypes.Authenticator {
 	return &STSAuthenticator{
 		retrieveCredentials: retrieveCredentials,
 		baoAddr:             baoAddr,
+		region:              region,
 		httpClient:          httpClient,
 		cache:               make(map[string]auth),
 	}
@@ -70,7 +72,7 @@ func (a *STSAuthenticator) Authenticate(ctx context.Context, role string, mount 
 		return "", fmt.Errorf("retrieve credentials: %w", err)
 	}
 
-	stsURL := "https://sts.amazonaws.com/"
+	stsURL := fmt.Sprintf("https://sts.%s.amazonaws.com/", a.region)
 	stsBody := []byte("Action=GetCallerIdentity&Version=2011-06-15")
 	stsReq, err := http.NewRequestWithContext(ctx, http.MethodPost, stsURL, bytes.NewReader(stsBody))
 	if err != nil {
@@ -80,7 +82,7 @@ func (a *STSAuthenticator) Authenticate(ctx context.Context, role string, mount 
 
 	payloadHash := fmt.Sprintf("%x", sha256.Sum256(stsBody))
 	signer := v4.NewSigner()
-	if err = signer.SignHTTP(ctx, creds, stsReq, payloadHash, "sts", "us-east-1", time.Now()); err != nil {
+	if err = signer.SignHTTP(ctx, creds, stsReq, payloadHash, "sts", a.region, time.Now()); err != nil {
 		return "", fmt.Errorf("sign request: %w", err)
 	}
 
