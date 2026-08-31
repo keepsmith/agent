@@ -346,16 +346,11 @@ func (b *EC2Bootstrapper) installOpenBao(ctx context.Context) error {
 }
 
 func (b *EC2Bootstrapper) installLogrotate(ctx context.Context) error {
-	cmd := b.buildCmd(ctx, "apt-get", "-o", "DPkg::Lock::Timeout=300", "install", "-y", "logrotate")
-	if err := b.runCmd(cmd); err != nil {
-		return fmt.Errorf("install logrotate package: %w", err)
-	}
-
 	if err := os.WriteFile(filepath.Join(workDir, "logrotate-openbao"), logrotateOpenBao, 0600); err != nil {
 		return fmt.Errorf("write logrotate config: %w", err)
 	}
 
-	cmd = b.buildCmd(ctx,
+	cmd := b.buildCmd(ctx,
 		"install",
 		"-D",
 		"-o", "root",
