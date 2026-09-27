@@ -10,13 +10,11 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
-	"os/exec"
 	"strconv"
 	"time"
 
 	agentv1 "github.com/keepsmith/agent/internal/generated/grpc/agent/v1"
 	openbaov1 "github.com/keepsmith/agent/internal/generated/grpc/openbao/v1"
-	sharedv1 "github.com/keepsmith/agent/internal/generated/grpc/shared/v1"
 	openbaotypes "github.com/keepsmith/agent/internal/stackproviders/openbao/types"
 	"github.com/keepsmith/agent/internal/types"
 )
@@ -26,12 +24,9 @@ type TaskHandler struct {
 	cloudProvider      types.CloudProvider
 	authenticator      openbaotypes.Authenticator
 	snapshotClient     openbaotypes.SnapshotClient
-	upgradeClient      openbaotypes.UpgradeClient
-	auditLogsUploader  openbaotypes.AuditLogsUploader
 	credentialsManager openbaotypes.CredentialsManager
 	apiClient          openbaotypes.APIClient
 	httpClient         openbaotypes.OpenBaoHTTPClient
-	commandFunc        types.CommandFunc
 	cfg                openbaotypes.Config
 	logger             *slog.Logger
 }
@@ -41,12 +36,9 @@ func NewTaskHandler(
 	cloudProvider types.CloudProvider,
 	authenticator openbaotypes.Authenticator,
 	snapshotClient openbaotypes.SnapshotClient,
-	upgradeClient openbaotypes.UpgradeClient,
-	auditLogsUploader openbaotypes.AuditLogsUploader,
 	credentialsManager openbaotypes.CredentialsManager,
 	apiClient openbaotypes.APIClient,
 	httpClient openbaotypes.OpenBaoHTTPClient,
-	commandFunc types.CommandFunc,
 	cfg openbaotypes.Config,
 	logger *slog.Logger,
 ) (*TaskHandler, error) {
@@ -54,12 +46,9 @@ func NewTaskHandler(
 		cloudProvider:      cloudProvider,
 		authenticator:      authenticator,
 		snapshotClient:     snapshotClient,
-		upgradeClient:      upgradeClient,
-		auditLogsUploader:  auditLogsUploader,
 		credentialsManager: credentialsManager,
 		apiClient:          apiClient,
 		httpClient:         httpClient,
-		commandFunc:        commandFunc,
 		cfg:                cfg,
 		logger:             logger,
 	}, nil
@@ -71,30 +60,26 @@ const (
 )
 
 // Handle handles an incoming task.
-func (h *TaskHandler) Handle(ctx context.Context, task *agentv1.Task, nodeCfg types.NodeConfig) (map[string]string, error) {
+func (h *TaskHandler) Handle(ctx context.Context, task *agentv1.Task, stackCfg *agentv1.StackConfig) (map[string]string, error) {
 	h.logger.Info("Handling OpenBao task", "type", fmt.Sprintf("%T", task.GetPayload()))
 
 	switch p := task.GetPayload().(type) {
 	case *agentv1.Task_OpenbaoCreateSnapshot:
-		return h.handleSnapshotsCreate(ctx, p.OpenbaoCreateSnapshot, nodeCfg)
+		return h.handleSnapshotsCreate(ctx, p.OpenbaoCreateSnapshot, stackCfg)
 	case *agentv1.Task_OpenbaoRestoreSnapshot:
 		return h.handleSnapshotsRestore(ctx, p.OpenbaoRestoreSnapshot)
 	case *agentv1.Task_OpenbaoRemovePeer:
 		return h.handleRemovePeer(ctx, p.OpenbaoRemovePeer)
 	case *agentv1.Task_OpenbaoPrepareForShutdown:
 		return h.handlePrepareForShutdown(ctx, p.OpenbaoPrepareForShutdown)
-	case *agentv1.Task_OpenbaoUpgradeNode:
-		return h.handleUpgradeNode(ctx, p.OpenbaoUpgradeNode)
-	case *agentv1.Task_OpenbaoUploadAuditLogs:
-		return h.handleUploadAuditLogs(ctx, p.OpenbaoUploadAuditLogs)
 	default:
 		return nil, fmt.Errorf("unknown action type: %T", task.GetPayload())
 	}
 }
 
-func (h *TaskHandler) handleSnapshotsCreate(ctx context.Context, task *openbaov1.CreateSnapshotTask, nodeCfg types.NodeConfig) (map[string]string, error) {
+func (h *TaskHandler) handleSnapshotsCreate(ctx context.Context, task *openbaov1.CreateSnapshotTask, stackCfg *agentv1.StackConfig) (map[string]string, error) {
 	if task.GetScheduled() {
-		if recentScheduledSnapshotExists, err := h.recentScheduledSnapshotExists(ctx, nodeCfg); err != nil {
+		if recentScheduledSnapshotExists, err := h.recentScheduledSnapshotExists(ctx, stackCfg); err != nil {
 			return nil, fmt.Errorf("check snapshot exists: %w", err)
 		} else if recentScheduledSnapshotExists {
 			h.logger.Info("Skipping scheduled snapshot, one already exists within the threshold period")
@@ -111,7 +96,7 @@ func (h *TaskHandler) handleSnapshotsCreate(ctx context.Context, task *openbaov1
 		return nil, fmt.Errorf("authenticate: %w", err)
 	}
 
-	req, err := http.NewRequestWithContext(ctx, "GET", h.cfg.ServerAddr+snapshotPath, nil)
+	req, err := http.NewRequestWithContext(ctx, "GET", h.cfg.ClusterURL+snapshotPath, nil)
 	if err != nil {
 		return nil, fmt.Errorf("new request: %w", err)
 	}
@@ -162,7 +147,7 @@ func (h *TaskHandler) handleSnapshotsCreate(ctx context.Context, task *openbaov1
 	}, nil
 }
 
-func (h *TaskHandler) recentScheduledSnapshotExists(ctx context.Context, nodeCfg types.NodeConfig) (bool, error) {
+func (h *TaskHandler) recentScheduledSnapshotExists(ctx context.Context, stackCfg *agentv1.StackConfig) (bool, error) {
 	var mdExists bool
 	md, err := h.snapshotClient.GetMetadata(ctx)
 	if err != nil {
@@ -173,12 +158,12 @@ func (h *TaskHandler) recentScheduledSnapshotExists(ctx context.Context, nodeCfg
 		mdExists = true
 	}
 
-	stackCfg, ok := nodeCfg.StackConfig.(*openbaov1.Config)
-	if !ok || stackCfg == nil {
-		return false, fmt.Errorf("unexpected stack config type, want *openbaov1.Config got %T", nodeCfg.StackConfig)
+	openBaoCfg := stackCfg.GetOpenbao()
+	if openBaoCfg == nil {
+		return false, fmt.Errorf("unexpected stack config type, want *openbaov1.Config got %T", stackCfg.GetConfig())
 	}
 
-	periodicInterval := time.Second * time.Duration(stackCfg.GetSnapshotConfig().GetPeriodicIntervalSeconds())
+	periodicInterval := time.Second * time.Duration(openBaoCfg.GetSnapshotConfig().GetPeriodicIntervalSeconds())
 	if periodicInterval == 0 {
 		h.logger.Warn("Periodic snapshot disabled in node config, no-op action")
 		return false, nil
@@ -214,7 +199,7 @@ func (h *TaskHandler) handleSnapshotsRestore(ctx context.Context, task *openbaov
 	req, err := http.NewRequestWithContext(
 		ctx,
 		"POST",
-		h.cfg.ServerAddr+snapshotPath,
+		h.cfg.ClusterURL+snapshotPath,
 		bytes.NewReader(snapshot),
 	)
 	if err != nil {
@@ -265,7 +250,7 @@ func (h *TaskHandler) handleRemovePeer(ctx context.Context, task *openbaov1.Remo
 	req, err := http.NewRequestWithContext(
 		ctx,
 		"POST",
-		h.cfg.ServerAddr+removePeerPath,
+		h.cfg.ClusterURL+removePeerPath,
 		bytes.NewReader(payload),
 	)
 	if err != nil {
@@ -286,69 +271,63 @@ func (h *TaskHandler) handleRemovePeer(ctx context.Context, task *openbaov1.Remo
 	return nil, nil
 }
 
-func (h *TaskHandler) handlePrepareForShutdown(ctx context.Context, _ *openbaov1.PrepareForShutdownTask) (map[string]string, error) {
-	cmd := h.commandFunc(ctx, "sudo", "systemctl", "stop", "openbao")
-	if err := h.runCmd(cmd); err != nil {
-		return nil, fmt.Errorf("stop service: %w", err)
-	}
-
-	// TODO: delete openbao data directory
-
-	return nil, nil
-}
-
-func (h *TaskHandler) handleUpgradeNode(ctx context.Context, task *openbaov1.UpgradeNodeTask) (map[string]string, error) {
-	if task.GetDownloadSource() != openbaov1.DownloadSource_DOWNLOAD_SOURCE_GITHUB {
-		return nil, fmt.Errorf("unknown download source")
-	}
-
-	var upgradeErrPtr *string
-	upgradeErr := h.upgradeClient.Upgrade(ctx, openbaotypes.UpgradeParams{
-		TargetVersion:      task.GetTargetVersion(),
-		GitHubDownloadPath: task.GetDownloadPath(),
-	})
-	if upgradeErr != nil {
-		upgradeErrPtr = new(upgradeErr.Error())
-	}
-
-	_, err := h.apiClient.MarkUpgradeCompleted(context.WithoutCancel(ctx), &openbaov1.MarkUpgradeCompletedRequest{
-		NodeIdentity: &sharedv1.NodeIdentity{
-			CloudProvider:   buildCloudProviderPb(h.cloudProvider.Name()),
-			CloudInstanceId: h.cloudProvider.GetInstanceID(),
-		},
-		Error: upgradeErrPtr,
-	})
+func (h *TaskHandler) handlePrepareForShutdown(ctx context.Context, task *openbaov1.PrepareForShutdownTask) (map[string]string, error) {
+	nodes, err := h.cloudProvider.GetNodes(ctx, h.cfg.StackID)
 	if err != nil {
-		return nil, fmt.Errorf("mark upgrade completed: %w", err)
+		return nil, fmt.Errorf("get nodes: %w", err)
 	}
 
-	return nil, upgradeErr
-}
-
-func (h *TaskHandler) handleUploadAuditLogs(ctx context.Context, _ *openbaov1.UploadAuditLogsTask) (map[string]string, error) {
-	h.logger.Info("Rotating and uploading audit logs")
-
-	if err := h.auditLogsUploader.ForceRotate(ctx); err != nil {
-		return nil, fmt.Errorf("force rotate: %w", err)
+	var node types.Node
+	var found bool
+	for _, candidate := range nodes {
+		if candidate.CloudInstanceID == task.GetCloudInstanceId() {
+			node = candidate
+			found = true
+		}
+	}
+	if !found {
+		return nil, fmt.Errorf("unable to find node %s", task.GetCloudInstanceId())
 	}
 
-	if err := h.auditLogsUploader.UploadRotatedLogs(ctx); err != nil {
-		return nil, fmt.Errorf("upload rotated logs: %w", err)
+	// The shutdown endpoint blocks while rotated logs are uploaded. The worst
+	// case here may be unbounded, 20 minutes should be a reasonable starting
+	// point.
+	//
+	// TODO: authentication
+	// TODO: TLS
+	// TODO: verify this fits inside the task timeout
+	httpClient := &http.Client{Timeout: 20 * time.Minute}
+	url := fmt.Sprintf("http://%s:%d/shutdown", node.Hostname, h.cfg.NodectlPort)
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, nil)
+	if err != nil {
+		return nil, fmt.Errorf("new request: %w", err)
 	}
+
+	resp, err := httpClient.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("do request: %w", err)
+	}
+	defer resp.Body.Close() //nolint:errcheck
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("unexpected HTTP status code (want 200, got %d)", resp.StatusCode)
+	}
+
+	type shutdownResponse struct {
+		Success bool `json:"success"`
+	}
+
+	var respBody shutdownResponse
+	if err := json.NewDecoder(resp.Body).Decode(&respBody); err != nil {
+		return nil, fmt.Errorf("decode response body: %w", err)
+	}
+
+	if !respBody.Success {
+		return nil, errors.New("shutdown endpoint did not report success")
+	}
+
+	h.logger.Info("Shut down OpenBao node successfully", "cloud_instance_id", task.GetCloudInstanceId())
 
 	return nil, nil
-}
-
-func (h *TaskHandler) runCmd(cmd *exec.Cmd) error {
-	if output, err := cmd.CombinedOutput(); err != nil {
-		var exitCode *int
-		if cmd.ProcessState != nil {
-			exitCodeVal := cmd.ProcessState.ExitCode()
-			exitCode = &exitCodeVal
-		}
-		h.logger.Error("Command failed", "name", cmd.Path, "args", cmd.Args, "exit_code", exitCode, "output", string(output))
-		return fmt.Errorf("run command: %w", err)
-	}
-
-	return nil
 }

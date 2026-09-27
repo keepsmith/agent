@@ -2,7 +2,7 @@
 // versions:
 // 	protoc-gen-go v1.36.12
 // 	protoc        (unknown)
-// source: openbao/v1/nodeconfig.proto
+// source: openbao/v1/stackconfig.proto
 
 package openbaov1
 
@@ -30,7 +30,7 @@ type SnapshotConfig struct {
 
 func (x *SnapshotConfig) Reset() {
 	*x = SnapshotConfig{}
-	mi := &file_openbao_v1_nodeconfig_proto_msgTypes[0]
+	mi := &file_openbao_v1_stackconfig_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -42,7 +42,7 @@ func (x *SnapshotConfig) String() string {
 func (*SnapshotConfig) ProtoMessage() {}
 
 func (x *SnapshotConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_openbao_v1_nodeconfig_proto_msgTypes[0]
+	mi := &file_openbao_v1_stackconfig_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -55,7 +55,7 @@ func (x *SnapshotConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SnapshotConfig.ProtoReflect.Descriptor instead.
 func (*SnapshotConfig) Descriptor() ([]byte, []int) {
-	return file_openbao_v1_nodeconfig_proto_rawDescGZIP(), []int{0}
+	return file_openbao_v1_stackconfig_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *SnapshotConfig) GetPeriodicIntervalSeconds() int32 {
@@ -74,7 +74,7 @@ type Config struct {
 
 func (x *Config) Reset() {
 	*x = Config{}
-	mi := &file_openbao_v1_nodeconfig_proto_msgTypes[1]
+	mi := &file_openbao_v1_stackconfig_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -86,7 +86,7 @@ func (x *Config) String() string {
 func (*Config) ProtoMessage() {}
 
 func (x *Config) ProtoReflect() protoreflect.Message {
-	mi := &file_openbao_v1_nodeconfig_proto_msgTypes[1]
+	mi := &file_openbao_v1_stackconfig_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -99,7 +99,7 @@ func (x *Config) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Config.ProtoReflect.Descriptor instead.
 func (*Config) Descriptor() ([]byte, []int) {
-	return file_openbao_v1_nodeconfig_proto_rawDescGZIP(), []int{1}
+	return file_openbao_v1_stackconfig_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *Config) GetSnapshotConfig() *SnapshotConfig {
@@ -109,38 +109,38 @@ func (x *Config) GetSnapshotConfig() *SnapshotConfig {
 	return nil
 }
 
-var File_openbao_v1_nodeconfig_proto protoreflect.FileDescriptor
+var File_openbao_v1_stackconfig_proto protoreflect.FileDescriptor
 
-const file_openbao_v1_nodeconfig_proto_rawDesc = "" +
+const file_openbao_v1_stackconfig_proto_rawDesc = "" +
 	"\n" +
-	"\x1bopenbao/v1/nodeconfig.proto\x12\n" +
+	"\x1copenbao/v1/stackconfig.proto\x12\n" +
 	"openbao.v1\"L\n" +
 	"\x0eSnapshotConfig\x12:\n" +
 	"\x19periodic_interval_seconds\x18\x01 \x01(\x05R\x17periodicIntervalSeconds\"M\n" +
 	"\x06Config\x12C\n" +
-	"\x0fsnapshot_config\x18\x01 \x01(\v2\x1a.openbao.v1.SnapshotConfigR\x0esnapshotConfigB\xb3\x01\n" +
-	"\x0ecom.openbao.v1B\x0fNodeconfigProtoP\x01ZGgithub.com/keepsmith/agent/internal/generated/grpc/openbao/v1;openbaov1\xa2\x02\x03OXX\xaa\x02\n" +
+	"\x0fsnapshot_config\x18\x01 \x01(\v2\x1a.openbao.v1.SnapshotConfigR\x0esnapshotConfigB\xb4\x01\n" +
+	"\x0ecom.openbao.v1B\x10StackconfigProtoP\x01ZGgithub.com/keepsmith/agent/internal/generated/grpc/openbao/v1;openbaov1\xa2\x02\x03OXX\xaa\x02\n" +
 	"Openbao.V1\xca\x02\n" +
 	"Openbao\\V1\xe2\x02\x16Openbao\\V1\\GPBMetadata\xea\x02\vOpenbao::V1b\x06proto3"
 
 var (
-	file_openbao_v1_nodeconfig_proto_rawDescOnce sync.Once
-	file_openbao_v1_nodeconfig_proto_rawDescData []byte
+	file_openbao_v1_stackconfig_proto_rawDescOnce sync.Once
+	file_openbao_v1_stackconfig_proto_rawDescData []byte
 )
 
-func file_openbao_v1_nodeconfig_proto_rawDescGZIP() []byte {
-	file_openbao_v1_nodeconfig_proto_rawDescOnce.Do(func() {
-		file_openbao_v1_nodeconfig_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_openbao_v1_nodeconfig_proto_rawDesc), len(file_openbao_v1_nodeconfig_proto_rawDesc)))
+func file_openbao_v1_stackconfig_proto_rawDescGZIP() []byte {
+	file_openbao_v1_stackconfig_proto_rawDescOnce.Do(func() {
+		file_openbao_v1_stackconfig_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_openbao_v1_stackconfig_proto_rawDesc), len(file_openbao_v1_stackconfig_proto_rawDesc)))
 	})
-	return file_openbao_v1_nodeconfig_proto_rawDescData
+	return file_openbao_v1_stackconfig_proto_rawDescData
 }
 
-var file_openbao_v1_nodeconfig_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
-var file_openbao_v1_nodeconfig_proto_goTypes = []any{
+var file_openbao_v1_stackconfig_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_openbao_v1_stackconfig_proto_goTypes = []any{
 	(*SnapshotConfig)(nil), // 0: openbao.v1.SnapshotConfig
 	(*Config)(nil),         // 1: openbao.v1.Config
 }
-var file_openbao_v1_nodeconfig_proto_depIdxs = []int32{
+var file_openbao_v1_stackconfig_proto_depIdxs = []int32{
 	0, // 0: openbao.v1.Config.snapshot_config:type_name -> openbao.v1.SnapshotConfig
 	1, // [1:1] is the sub-list for method output_type
 	1, // [1:1] is the sub-list for method input_type
@@ -149,26 +149,26 @@ var file_openbao_v1_nodeconfig_proto_depIdxs = []int32{
 	0, // [0:1] is the sub-list for field type_name
 }
 
-func init() { file_openbao_v1_nodeconfig_proto_init() }
-func file_openbao_v1_nodeconfig_proto_init() {
-	if File_openbao_v1_nodeconfig_proto != nil {
+func init() { file_openbao_v1_stackconfig_proto_init() }
+func file_openbao_v1_stackconfig_proto_init() {
+	if File_openbao_v1_stackconfig_proto != nil {
 		return
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_openbao_v1_nodeconfig_proto_rawDesc), len(file_openbao_v1_nodeconfig_proto_rawDesc)),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_openbao_v1_stackconfig_proto_rawDesc), len(file_openbao_v1_stackconfig_proto_rawDesc)),
 			NumEnums:      0,
 			NumMessages:   2,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
-		GoTypes:           file_openbao_v1_nodeconfig_proto_goTypes,
-		DependencyIndexes: file_openbao_v1_nodeconfig_proto_depIdxs,
-		MessageInfos:      file_openbao_v1_nodeconfig_proto_msgTypes,
+		GoTypes:           file_openbao_v1_stackconfig_proto_goTypes,
+		DependencyIndexes: file_openbao_v1_stackconfig_proto_depIdxs,
+		MessageInfos:      file_openbao_v1_stackconfig_proto_msgTypes,
 	}.Build()
-	File_openbao_v1_nodeconfig_proto = out.File
-	file_openbao_v1_nodeconfig_proto_goTypes = nil
-	file_openbao_v1_nodeconfig_proto_depIdxs = nil
+	File_openbao_v1_stackconfig_proto = out.File
+	file_openbao_v1_stackconfig_proto_goTypes = nil
+	file_openbao_v1_stackconfig_proto_depIdxs = nil
 }

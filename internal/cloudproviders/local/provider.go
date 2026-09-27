@@ -3,7 +3,10 @@
 package local
 
 import (
+	"context"
 	"log/slog"
+
+	"github.com/keepsmith/agent/internal/types"
 )
 
 // Provider is a cloud provider that functions on the local filesystem. It is intended for development and integration
@@ -39,4 +42,9 @@ func (p *Provider) GetInstanceType() string {
 // GetRegion implements [types.CloudProvider].
 func (p *Provider) GetRegion() string {
 	return "eu-west-1"
+}
+
+// GetNodes implements [types.CloudProvider].
+func (p *Provider) GetNodes(context.Context, string) ([]types.Node, error) {
+	return nil, nil
 }

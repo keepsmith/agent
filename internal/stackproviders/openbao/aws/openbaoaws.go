@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
-	"os/exec"
 
 	"github.com/keepsmith/agent/internal/cloudproviders/aws"
 	openbaotypes "github.com/keepsmith/agent/internal/stackproviders/openbao/types"
@@ -63,7 +62,7 @@ func NewProvider(
 func (p *Provider) GetAuthenticator(httpClient openbaotypes.OpenBaoHTTPClient, cfg openbaotypes.Config) openbaotypes.Authenticator {
 	return NewSTSAuthenticator(
 		p.awsProvider.GetCredentialsRetriever(),
-		cfg.ServerAddr,
+		cfg.ClusterURL,
 		p.awsProvider.GetRegion(),
 		httpClient,
 	)
@@ -75,29 +74,6 @@ func (p *Provider) GetSnapshotClient() openbaotypes.SnapshotClient {
 		p.awsProvider.GetS3Client(),
 		p.snapshotsBucketName,
 		p.awsProvider.GetConfig().StateBucketName,
-		p.logger,
-	)
-}
-
-// GetUpgradeClient implements [openbaotypes.OpenBaoCloudProvider].
-func (p *Provider) GetUpgradeClient() openbaotypes.UpgradeClient {
-	return NewUpgradeClient(
-		p.httpClient,
-		p.GetAuthenticator(p.httpClient, p.cfg),
-		p.cfg,
-		exec.CommandContext,
-		p.logger,
-	)
-}
-
-// GetAuditLogsUploader implements [openbaotypes.OpenBaoCloudProvider].
-func (p *Provider) GetAuditLogsUploader() openbaotypes.AuditLogsUploader {
-	return NewAuditLogsUploader(
-		p.awsProvider.GetS3Client(),
-		p.apiClient,
-		exec.CommandContext,
-		p.auditLogsBucketName,
-		p.awsProvider.GetInstanceID(),
 		p.logger,
 	)
 }

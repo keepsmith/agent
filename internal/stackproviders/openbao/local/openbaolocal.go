@@ -24,7 +24,7 @@ func NewProvider(cloudProvider *local.Provider, logger *slog.Logger) (*Provider,
 // GetAuthenticator implements [openbaotypes.OpenBaoCloudProvider].
 func (p *Provider) GetAuthenticator(httpClient openbaotypes.OpenBaoHTTPClient, cfg openbaotypes.Config) openbaotypes.Authenticator {
 	return NewInsecureAuthenticator(
-		cfg.ServerAddr,
+		cfg.ClusterURL,
 		httpClient,
 	)
 }
@@ -34,26 +34,10 @@ func (p *Provider) GetSnapshotClient() openbaotypes.SnapshotClient {
 	return NewSnapshotClient("tmp/local/snapshots", p.logger)
 }
 
-// GetUpgradeClient implements [openbaotypes.OpenBaoCloudProvider].
-func (p *Provider) GetUpgradeClient() openbaotypes.UpgradeClient {
-	return NewUpgradeClient(p.logger)
-}
-
-// GetAuditLogsUploader implements [openbaotypes.OpenBaoCloudProvider].
-func (p *Provider) GetAuditLogsUploader() openbaotypes.AuditLogsUploader {
-	return &noopAuditLogsUploader{}
-}
-
 // GetCredentialsManager implements [openbaotypes.OpenBaoCloudProvider].
 func (p *Provider) GetCredentialsManager() openbaotypes.CredentialsManager {
 	return &noopCredentialsManager{}
 }
-
-type noopAuditLogsUploader struct{}
-
-func (n *noopAuditLogsUploader) UploadRotatedLogs(_ context.Context) error { return nil }
-
-func (n *noopAuditLogsUploader) ForceRotate(_ context.Context) error { return nil }
 
 type noopCredentialsManager struct{}
 

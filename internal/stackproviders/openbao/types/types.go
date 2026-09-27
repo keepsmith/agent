@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"time"
 
+	agentv1 "github.com/keepsmith/agent/internal/generated/grpc/agent/v1"
 	openbaov1 "github.com/keepsmith/agent/internal/generated/grpc/openbao/v1"
 )
 
@@ -17,8 +18,6 @@ import (
 type OpenBaoCloudProvider interface {
 	GetAuthenticator(OpenBaoHTTPClient, Config) Authenticator
 	GetSnapshotClient() SnapshotClient
-	GetUpgradeClient() UpgradeClient
-	GetAuditLogsUploader() AuditLogsUploader
 	GetCredentialsManager() CredentialsManager
 }
 
@@ -31,9 +30,12 @@ type CredentialsManager interface {
 
 // Config holds OpenBao configuration.
 type Config struct {
-	ServerAddr string
-	CACertPath string
-	Upgrade    UpgradeConfig
+	StackID                string
+	ClusterURL             string
+	CACertPath             string
+	NodectlPort            int
+	CollectMetricsInterval time.Duration
+	CollectMetricsTimeout  time.Duration
 }
 
 // Authenticator authenticates using ambient cloud credentials.
@@ -71,31 +73,6 @@ type PutSnapshotResult struct {
 	Bytes int64
 }
 
-// UpgradeConfig holds configuration for upgrading OpenBao.
-type UpgradeConfig struct {
-	NodeHealthInterval  time.Duration
-	NodeHealthThreshold time.Duration
-	NodeHealthTimeout   time.Duration
-}
-
-// UpgradeParams are the parameters to pass to an Upgrade call.
-type UpgradeParams struct {
-	TargetVersion      string
-	GitHubDownloadPath string
-}
-
-// UpgradeClient is a client for performing an upgrade of the OpenBao
-// installation.
-type UpgradeClient interface {
-	Upgrade(ctx context.Context, params UpgradeParams) error
-}
-
-// AuditLogsUploader uploads rotated audit log files to durable storage.
-type AuditLogsUploader interface {
-	UploadRotatedLogs(ctx context.Context) error
-	ForceRotate(ctx context.Context) error
-}
-
 // OpenBaoHTTPClient is an HTTP client configured to communicate with the
 // OpenBao server.
 type OpenBaoHTTPClient interface {
@@ -104,7 +81,6 @@ type OpenBaoHTTPClient interface {
 
 // APIClient is a gRPC client for the Keepsmith OpenBao API.
 type APIClient interface {
+	agentv1.MetricsServiceClient
 	openbaov1.SnapshotsServiceClient
-	openbaov1.UpgradesServiceClient
-	openbaov1.AuditLogsServiceClient
 }

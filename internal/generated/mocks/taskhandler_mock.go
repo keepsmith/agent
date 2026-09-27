@@ -10,7 +10,6 @@ import (
 	mock "github.com/stretchr/testify/mock"
 
 	"github.com/keepsmith/agent/internal/generated/grpc/agent/v1"
-	"github.com/keepsmith/agent/internal/types"
 )
 
 // NewTaskHandler creates a new instance of TaskHandler. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.
@@ -41,8 +40,8 @@ func (_m *TaskHandler) EXPECT() *TaskHandler_Expecter {
 }
 
 // Handle provides a mock function for the type TaskHandler
-func (_mock *TaskHandler) Handle(ctx context.Context, task *agentv1.Task, nodeCfg types.NodeConfig) (map[string]string, error) {
-	ret := _mock.Called(ctx, task, nodeCfg)
+func (_mock *TaskHandler) Handle(ctx context.Context, task *agentv1.Task, stackConfig *agentv1.StackConfig) (map[string]string, error) {
+	ret := _mock.Called(ctx, task, stackConfig)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Handle")
@@ -50,18 +49,18 @@ func (_mock *TaskHandler) Handle(ctx context.Context, task *agentv1.Task, nodeCf
 
 	var r0 map[string]string
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *agentv1.Task, types.NodeConfig) (map[string]string, error)); ok {
-		return returnFunc(ctx, task, nodeCfg)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *agentv1.Task, *agentv1.StackConfig) (map[string]string, error)); ok {
+		return returnFunc(ctx, task, stackConfig)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *agentv1.Task, types.NodeConfig) map[string]string); ok {
-		r0 = returnFunc(ctx, task, nodeCfg)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *agentv1.Task, *agentv1.StackConfig) map[string]string); ok {
+		r0 = returnFunc(ctx, task, stackConfig)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(map[string]string)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *agentv1.Task, types.NodeConfig) error); ok {
-		r1 = returnFunc(ctx, task, nodeCfg)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *agentv1.Task, *agentv1.StackConfig) error); ok {
+		r1 = returnFunc(ctx, task, stackConfig)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -76,12 +75,12 @@ type TaskHandler_Handle_Call struct {
 // Handle is a helper method to define mock.On call
 //   - ctx context.Context
 //   - task *agentv1.Task
-//   - nodeCfg types.NodeConfig
-func (_e *TaskHandler_Expecter) Handle(ctx any, task any, nodeCfg any) *TaskHandler_Handle_Call {
-	return &TaskHandler_Handle_Call{Call: _e.mock.On("Handle", ctx, task, nodeCfg)}
+//   - stackConfig *agentv1.StackConfig
+func (_e *TaskHandler_Expecter) Handle(ctx any, task any, stackConfig any) *TaskHandler_Handle_Call {
+	return &TaskHandler_Handle_Call{Call: _e.mock.On("Handle", ctx, task, stackConfig)}
 }
 
-func (_c *TaskHandler_Handle_Call) Run(run func(ctx context.Context, task *agentv1.Task, nodeCfg types.NodeConfig)) *TaskHandler_Handle_Call {
+func (_c *TaskHandler_Handle_Call) Run(run func(ctx context.Context, task *agentv1.Task, stackConfig *agentv1.StackConfig)) *TaskHandler_Handle_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -91,9 +90,9 @@ func (_c *TaskHandler_Handle_Call) Run(run func(ctx context.Context, task *agent
 		if args[1] != nil {
 			arg1 = args[1].(*agentv1.Task)
 		}
-		var arg2 types.NodeConfig
+		var arg2 *agentv1.StackConfig
 		if args[2] != nil {
-			arg2 = args[2].(types.NodeConfig)
+			arg2 = args[2].(*agentv1.StackConfig)
 		}
 		run(
 			arg0,
@@ -109,7 +108,7 @@ func (_c *TaskHandler_Handle_Call) Return(stringToString map[string]string, err 
 	return _c
 }
 
-func (_c *TaskHandler_Handle_Call) RunAndReturn(run func(ctx context.Context, task *agentv1.Task, nodeCfg types.NodeConfig) (map[string]string, error)) *TaskHandler_Handle_Call {
+func (_c *TaskHandler_Handle_Call) RunAndReturn(run func(ctx context.Context, task *agentv1.Task, stackConfig *agentv1.StackConfig) (map[string]string, error)) *TaskHandler_Handle_Call {
 	_c.Call.Return(run)
 	return _c
 }

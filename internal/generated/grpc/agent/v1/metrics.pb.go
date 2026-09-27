@@ -7,6 +7,7 @@
 package agentv1
 
 import (
+	v11 "github.com/keepsmith/agent/internal/generated/grpc/openbao/v1"
 	v1 "github.com/keepsmith/agent/internal/generated/grpc/shared/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -83,7 +84,7 @@ func (x *DiskUsage) GetUsed() uint64 {
 	return 0
 }
 
-type Metrics struct {
+type NodeMetrics struct {
 	state                protoimpl.MessageState `protogen:"open.v1"`
 	CpuPercent           float64                `protobuf:"fixed64,1,opt,name=cpu_percent,json=cpuPercent,proto3" json:"cpu_percent,omitempty"`
 	MemoryUsedBytes      uint64                 `protobuf:"varint,2,opt,name=memory_used_bytes,json=memoryUsedBytes,proto3" json:"memory_used_bytes,omitempty"`
@@ -94,26 +95,26 @@ type Metrics struct {
 	LoadAvg_15M          float64                `protobuf:"fixed64,7,opt,name=load_avg_15m,json=loadAvg15m,proto3" json:"load_avg_15m,omitempty"`
 	NetworkTxBytesPerSec float64                `protobuf:"fixed64,8,opt,name=network_tx_bytes_per_sec,json=networkTxBytesPerSec,proto3" json:"network_tx_bytes_per_sec,omitempty"`
 	NetworkRxBytesPerSec float64                `protobuf:"fixed64,9,opt,name=network_rx_bytes_per_sec,json=networkRxBytesPerSec,proto3" json:"network_rx_bytes_per_sec,omitempty"`
-	CustomMetricsJson    string                 `protobuf:"bytes,10,opt,name=custom_metrics_json,json=customMetricsJson,proto3" json:"custom_metrics_json,omitempty"`
 	Timestamp            *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=timestamp,proto3" json:"timestamp,omitempty"`
+	NodeIdentity         *v1.NodeIdentity       `protobuf:"bytes,12,opt,name=node_identity,json=nodeIdentity,proto3" json:"node_identity,omitempty"`
 	unknownFields        protoimpl.UnknownFields
 	sizeCache            protoimpl.SizeCache
 }
 
-func (x *Metrics) Reset() {
-	*x = Metrics{}
+func (x *NodeMetrics) Reset() {
+	*x = NodeMetrics{}
 	mi := &file_agent_v1_metrics_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *Metrics) String() string {
+func (x *NodeMetrics) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*Metrics) ProtoMessage() {}
+func (*NodeMetrics) ProtoMessage() {}
 
-func (x *Metrics) ProtoReflect() protoreflect.Message {
+func (x *NodeMetrics) ProtoReflect() protoreflect.Message {
 	mi := &file_agent_v1_metrics_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -125,168 +126,168 @@ func (x *Metrics) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use Metrics.ProtoReflect.Descriptor instead.
-func (*Metrics) Descriptor() ([]byte, []int) {
+// Deprecated: Use NodeMetrics.ProtoReflect.Descriptor instead.
+func (*NodeMetrics) Descriptor() ([]byte, []int) {
 	return file_agent_v1_metrics_proto_rawDescGZIP(), []int{1}
 }
 
-func (x *Metrics) GetCpuPercent() float64 {
+func (x *NodeMetrics) GetCpuPercent() float64 {
 	if x != nil {
 		return x.CpuPercent
 	}
 	return 0
 }
 
-func (x *Metrics) GetMemoryUsedBytes() uint64 {
+func (x *NodeMetrics) GetMemoryUsedBytes() uint64 {
 	if x != nil {
 		return x.MemoryUsedBytes
 	}
 	return 0
 }
 
-func (x *Metrics) GetMemoryTotalBytes() uint64 {
+func (x *NodeMetrics) GetMemoryTotalBytes() uint64 {
 	if x != nil {
 		return x.MemoryTotalBytes
 	}
 	return 0
 }
 
-func (x *Metrics) GetDiskUsages() []*DiskUsage {
+func (x *NodeMetrics) GetDiskUsages() []*DiskUsage {
 	if x != nil {
 		return x.DiskUsages
 	}
 	return nil
 }
 
-func (x *Metrics) GetLoadAvg_1M() float64 {
+func (x *NodeMetrics) GetLoadAvg_1M() float64 {
 	if x != nil {
 		return x.LoadAvg_1M
 	}
 	return 0
 }
 
-func (x *Metrics) GetLoadAvg_5M() float64 {
+func (x *NodeMetrics) GetLoadAvg_5M() float64 {
 	if x != nil {
 		return x.LoadAvg_5M
 	}
 	return 0
 }
 
-func (x *Metrics) GetLoadAvg_15M() float64 {
+func (x *NodeMetrics) GetLoadAvg_15M() float64 {
 	if x != nil {
 		return x.LoadAvg_15M
 	}
 	return 0
 }
 
-func (x *Metrics) GetNetworkTxBytesPerSec() float64 {
+func (x *NodeMetrics) GetNetworkTxBytesPerSec() float64 {
 	if x != nil {
 		return x.NetworkTxBytesPerSec
 	}
 	return 0
 }
 
-func (x *Metrics) GetNetworkRxBytesPerSec() float64 {
+func (x *NodeMetrics) GetNetworkRxBytesPerSec() float64 {
 	if x != nil {
 		return x.NetworkRxBytesPerSec
 	}
 	return 0
 }
 
-func (x *Metrics) GetCustomMetricsJson() string {
-	if x != nil {
-		return x.CustomMetricsJson
-	}
-	return ""
-}
-
-func (x *Metrics) GetTimestamp() *timestamppb.Timestamp {
+func (x *NodeMetrics) GetTimestamp() *timestamppb.Timestamp {
 	if x != nil {
 		return x.Timestamp
 	}
 	return nil
 }
 
-type PostMetricsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	AgentVersion  string                 `protobuf:"bytes,1,opt,name=agent_version,json=agentVersion,proto3" json:"agent_version,omitempty"`
-	NodeIdentity  *v1.NodeIdentity       `protobuf:"bytes,2,opt,name=node_identity,json=nodeIdentity,proto3" json:"node_identity,omitempty"`
-	Metrics       []*Metrics             `protobuf:"bytes,3,rep,name=metrics,proto3" json:"metrics,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *PostMetricsRequest) Reset() {
-	*x = PostMetricsRequest{}
-	mi := &file_agent_v1_metrics_proto_msgTypes[2]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *PostMetricsRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*PostMetricsRequest) ProtoMessage() {}
-
-func (x *PostMetricsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_v1_metrics_proto_msgTypes[2]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use PostMetricsRequest.ProtoReflect.Descriptor instead.
-func (*PostMetricsRequest) Descriptor() ([]byte, []int) {
-	return file_agent_v1_metrics_proto_rawDescGZIP(), []int{2}
-}
-
-func (x *PostMetricsRequest) GetAgentVersion() string {
-	if x != nil {
-		return x.AgentVersion
-	}
-	return ""
-}
-
-func (x *PostMetricsRequest) GetNodeIdentity() *v1.NodeIdentity {
+func (x *NodeMetrics) GetNodeIdentity() *v1.NodeIdentity {
 	if x != nil {
 		return x.NodeIdentity
 	}
 	return nil
 }
 
-func (x *PostMetricsRequest) GetMetrics() []*Metrics {
+type PostNodeMetricsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AgentVersion  string                 `protobuf:"bytes,1,opt,name=agent_version,json=agentVersion,proto3" json:"agent_version,omitempty"`
+	AgentIdentity *v1.NodeIdentity       `protobuf:"bytes,2,opt,name=agent_identity,json=agentIdentity,proto3" json:"agent_identity,omitempty"`
+	NodeMetrics   []*NodeMetrics         `protobuf:"bytes,3,rep,name=node_metrics,json=nodeMetrics,proto3" json:"node_metrics,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PostNodeMetricsRequest) Reset() {
+	*x = PostNodeMetricsRequest{}
+	mi := &file_agent_v1_metrics_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PostNodeMetricsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PostNodeMetricsRequest) ProtoMessage() {}
+
+func (x *PostNodeMetricsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_v1_metrics_proto_msgTypes[2]
 	if x != nil {
-		return x.Metrics
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PostNodeMetricsRequest.ProtoReflect.Descriptor instead.
+func (*PostNodeMetricsRequest) Descriptor() ([]byte, []int) {
+	return file_agent_v1_metrics_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *PostNodeMetricsRequest) GetAgentVersion() string {
+	if x != nil {
+		return x.AgentVersion
+	}
+	return ""
+}
+
+func (x *PostNodeMetricsRequest) GetAgentIdentity() *v1.NodeIdentity {
+	if x != nil {
+		return x.AgentIdentity
 	}
 	return nil
 }
 
-type PostMetricsResponse struct {
+func (x *PostNodeMetricsRequest) GetNodeMetrics() []*NodeMetrics {
+	if x != nil {
+		return x.NodeMetrics
+	}
+	return nil
+}
+
+type PostNodeMetricsResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *PostMetricsResponse) Reset() {
-	*x = PostMetricsResponse{}
+func (x *PostNodeMetricsResponse) Reset() {
+	*x = PostNodeMetricsResponse{}
 	mi := &file_agent_v1_metrics_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *PostMetricsResponse) String() string {
+func (x *PostNodeMetricsResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*PostMetricsResponse) ProtoMessage() {}
+func (*PostNodeMetricsResponse) ProtoMessage() {}
 
-func (x *PostMetricsResponse) ProtoReflect() protoreflect.Message {
+func (x *PostNodeMetricsResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_agent_v1_metrics_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -298,21 +299,147 @@ func (x *PostMetricsResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use PostMetricsResponse.ProtoReflect.Descriptor instead.
-func (*PostMetricsResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use PostNodeMetricsResponse.ProtoReflect.Descriptor instead.
+func (*PostNodeMetricsResponse) Descriptor() ([]byte, []int) {
 	return file_agent_v1_metrics_proto_rawDescGZIP(), []int{3}
+}
+
+type PostStackMetricsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AgentVersion  string                 `protobuf:"bytes,1,opt,name=agent_version,json=agentVersion,proto3" json:"agent_version,omitempty"`
+	AgentIdentity *v1.NodeIdentity       `protobuf:"bytes,2,opt,name=agent_identity,json=agentIdentity,proto3" json:"agent_identity,omitempty"`
+	// Types that are valid to be assigned to Metrics:
+	//
+	//	*PostStackMetricsRequest_Openbao
+	Metrics       isPostStackMetricsRequest_Metrics `protobuf_oneof:"metrics"`
+	Timestamp     *timestamppb.Timestamp            `protobuf:"bytes,4,opt,name=timestamp,proto3" json:"timestamp,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PostStackMetricsRequest) Reset() {
+	*x = PostStackMetricsRequest{}
+	mi := &file_agent_v1_metrics_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PostStackMetricsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PostStackMetricsRequest) ProtoMessage() {}
+
+func (x *PostStackMetricsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_v1_metrics_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PostStackMetricsRequest.ProtoReflect.Descriptor instead.
+func (*PostStackMetricsRequest) Descriptor() ([]byte, []int) {
+	return file_agent_v1_metrics_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *PostStackMetricsRequest) GetAgentVersion() string {
+	if x != nil {
+		return x.AgentVersion
+	}
+	return ""
+}
+
+func (x *PostStackMetricsRequest) GetAgentIdentity() *v1.NodeIdentity {
+	if x != nil {
+		return x.AgentIdentity
+	}
+	return nil
+}
+
+func (x *PostStackMetricsRequest) GetMetrics() isPostStackMetricsRequest_Metrics {
+	if x != nil {
+		return x.Metrics
+	}
+	return nil
+}
+
+func (x *PostStackMetricsRequest) GetOpenbao() *v11.Metrics {
+	if x != nil {
+		if x, ok := x.Metrics.(*PostStackMetricsRequest_Openbao); ok {
+			return x.Openbao
+		}
+	}
+	return nil
+}
+
+func (x *PostStackMetricsRequest) GetTimestamp() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Timestamp
+	}
+	return nil
+}
+
+type isPostStackMetricsRequest_Metrics interface {
+	isPostStackMetricsRequest_Metrics()
+}
+
+type PostStackMetricsRequest_Openbao struct {
+	Openbao *v11.Metrics `protobuf:"bytes,3,opt,name=openbao,proto3,oneof"`
+}
+
+func (*PostStackMetricsRequest_Openbao) isPostStackMetricsRequest_Metrics() {}
+
+type PostStackMetricsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PostStackMetricsResponse) Reset() {
+	*x = PostStackMetricsResponse{}
+	mi := &file_agent_v1_metrics_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PostStackMetricsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PostStackMetricsResponse) ProtoMessage() {}
+
+func (x *PostStackMetricsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_v1_metrics_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PostStackMetricsResponse.ProtoReflect.Descriptor instead.
+func (*PostStackMetricsResponse) Descriptor() ([]byte, []int) {
+	return file_agent_v1_metrics_proto_rawDescGZIP(), []int{5}
 }
 
 var File_agent_v1_metrics_proto protoreflect.FileDescriptor
 
 const file_agent_v1_metrics_proto_rawDesc = "" +
 	"\n" +
-	"\x16agent/v1/metrics.proto\x12\bagent.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x16shared/v1/shared.proto\"I\n" +
+	"\x16agent/v1/metrics.proto\x12\bagent.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x18openbao/v1/metrics.proto\x1a\x16shared/v1/shared.proto\"I\n" +
 	"\tDiskUsage\x12\x12\n" +
 	"\x04path\x18\x01 \x01(\tR\x04path\x12\x14\n" +
 	"\x05total\x18\x02 \x01(\x04R\x05total\x12\x12\n" +
-	"\x04used\x18\x03 \x01(\x04R\x04used\"\xf6\x03\n" +
-	"\aMetrics\x12\x1f\n" +
+	"\x04used\x18\x03 \x01(\x04R\x04used\"\x8e\x04\n" +
+	"\vNodeMetrics\x12\x1f\n" +
 	"\vcpu_percent\x18\x01 \x01(\x01R\n" +
 	"cpuPercent\x12*\n" +
 	"\x11memory_used_bytes\x18\x02 \x01(\x04R\x0fmemoryUsedBytes\x12,\n" +
@@ -324,17 +451,25 @@ const file_agent_v1_metrics_proto_rawDesc = "" +
 	"\fload_avg_15m\x18\a \x01(\x01R\n" +
 	"loadAvg15m\x126\n" +
 	"\x18network_tx_bytes_per_sec\x18\b \x01(\x01R\x14networkTxBytesPerSec\x126\n" +
-	"\x18network_rx_bytes_per_sec\x18\t \x01(\x01R\x14networkRxBytesPerSec\x12.\n" +
-	"\x13custom_metrics_json\x18\n" +
-	" \x01(\tR\x11customMetricsJson\x128\n" +
-	"\ttimestamp\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\ttimestamp\"\xa4\x01\n" +
-	"\x12PostMetricsRequest\x12#\n" +
-	"\ragent_version\x18\x01 \x01(\tR\fagentVersion\x12<\n" +
-	"\rnode_identity\x18\x02 \x01(\v2\x17.shared.v1.NodeIdentityR\fnodeIdentity\x12+\n" +
-	"\ametrics\x18\x03 \x03(\v2\x11.agent.v1.MetricsR\ametrics\"\x15\n" +
-	"\x13PostMetricsResponse2^\n" +
-	"\x0eMetricsService\x12L\n" +
-	"\vPostMetrics\x12\x1c.agent.v1.PostMetricsRequest\x1a\x1d.agent.v1.PostMetricsResponse\"\x00B\xa2\x01\n" +
+	"\x18network_rx_bytes_per_sec\x18\t \x01(\x01R\x14networkRxBytesPerSec\x128\n" +
+	"\ttimestamp\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\ttimestamp\x12<\n" +
+	"\rnode_identity\x18\f \x01(\v2\x17.shared.v1.NodeIdentityR\fnodeIdentityJ\x04\b\n" +
+	"\x10\v\"\xb7\x01\n" +
+	"\x16PostNodeMetricsRequest\x12#\n" +
+	"\ragent_version\x18\x01 \x01(\tR\fagentVersion\x12>\n" +
+	"\x0eagent_identity\x18\x02 \x01(\v2\x17.shared.v1.NodeIdentityR\ragentIdentity\x128\n" +
+	"\fnode_metrics\x18\x03 \x03(\v2\x15.agent.v1.NodeMetricsR\vnodeMetrics\"\x19\n" +
+	"\x17PostNodeMetricsResponse\"\xf4\x01\n" +
+	"\x17PostStackMetricsRequest\x12#\n" +
+	"\ragent_version\x18\x01 \x01(\tR\fagentVersion\x12>\n" +
+	"\x0eagent_identity\x18\x02 \x01(\v2\x17.shared.v1.NodeIdentityR\ragentIdentity\x12/\n" +
+	"\aopenbao\x18\x03 \x01(\v2\x13.openbao.v1.MetricsH\x00R\aopenbao\x128\n" +
+	"\ttimestamp\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\ttimestampB\t\n" +
+	"\ametrics\"\x1a\n" +
+	"\x18PostStackMetricsResponse2\xc7\x01\n" +
+	"\x0eMetricsService\x12X\n" +
+	"\x0fPostNodeMetrics\x12 .agent.v1.PostNodeMetricsRequest\x1a!.agent.v1.PostNodeMetricsResponse\"\x00\x12[\n" +
+	"\x10PostStackMetrics\x12!.agent.v1.PostStackMetricsRequest\x1a\".agent.v1.PostStackMetricsResponse\"\x00B\xa2\x01\n" +
 	"\fcom.agent.v1B\fMetricsProtoP\x01ZCgithub.com/keepsmith/agent/internal/generated/grpc/agent/v1;agentv1\xa2\x02\x03AXX\xaa\x02\bAgent.V1\xca\x02\bAgent\\V1\xe2\x02\x14Agent\\V1\\GPBMetadata\xea\x02\tAgent::V1b\x06proto3"
 
 var (
@@ -349,27 +484,36 @@ func file_agent_v1_metrics_proto_rawDescGZIP() []byte {
 	return file_agent_v1_metrics_proto_rawDescData
 }
 
-var file_agent_v1_metrics_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_agent_v1_metrics_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_agent_v1_metrics_proto_goTypes = []any{
-	(*DiskUsage)(nil),             // 0: agent.v1.DiskUsage
-	(*Metrics)(nil),               // 1: agent.v1.Metrics
-	(*PostMetricsRequest)(nil),    // 2: agent.v1.PostMetricsRequest
-	(*PostMetricsResponse)(nil),   // 3: agent.v1.PostMetricsResponse
-	(*timestamppb.Timestamp)(nil), // 4: google.protobuf.Timestamp
-	(*v1.NodeIdentity)(nil),       // 5: shared.v1.NodeIdentity
+	(*DiskUsage)(nil),                // 0: agent.v1.DiskUsage
+	(*NodeMetrics)(nil),              // 1: agent.v1.NodeMetrics
+	(*PostNodeMetricsRequest)(nil),   // 2: agent.v1.PostNodeMetricsRequest
+	(*PostNodeMetricsResponse)(nil),  // 3: agent.v1.PostNodeMetricsResponse
+	(*PostStackMetricsRequest)(nil),  // 4: agent.v1.PostStackMetricsRequest
+	(*PostStackMetricsResponse)(nil), // 5: agent.v1.PostStackMetricsResponse
+	(*timestamppb.Timestamp)(nil),    // 6: google.protobuf.Timestamp
+	(*v1.NodeIdentity)(nil),          // 7: shared.v1.NodeIdentity
+	(*v11.Metrics)(nil),              // 8: openbao.v1.Metrics
 }
 var file_agent_v1_metrics_proto_depIdxs = []int32{
-	0, // 0: agent.v1.Metrics.disk_usages:type_name -> agent.v1.DiskUsage
-	4, // 1: agent.v1.Metrics.timestamp:type_name -> google.protobuf.Timestamp
-	5, // 2: agent.v1.PostMetricsRequest.node_identity:type_name -> shared.v1.NodeIdentity
-	1, // 3: agent.v1.PostMetricsRequest.metrics:type_name -> agent.v1.Metrics
-	2, // 4: agent.v1.MetricsService.PostMetrics:input_type -> agent.v1.PostMetricsRequest
-	3, // 5: agent.v1.MetricsService.PostMetrics:output_type -> agent.v1.PostMetricsResponse
-	5, // [5:6] is the sub-list for method output_type
-	4, // [4:5] is the sub-list for method input_type
-	4, // [4:4] is the sub-list for extension type_name
-	4, // [4:4] is the sub-list for extension extendee
-	0, // [0:4] is the sub-list for field type_name
+	0,  // 0: agent.v1.NodeMetrics.disk_usages:type_name -> agent.v1.DiskUsage
+	6,  // 1: agent.v1.NodeMetrics.timestamp:type_name -> google.protobuf.Timestamp
+	7,  // 2: agent.v1.NodeMetrics.node_identity:type_name -> shared.v1.NodeIdentity
+	7,  // 3: agent.v1.PostNodeMetricsRequest.agent_identity:type_name -> shared.v1.NodeIdentity
+	1,  // 4: agent.v1.PostNodeMetricsRequest.node_metrics:type_name -> agent.v1.NodeMetrics
+	7,  // 5: agent.v1.PostStackMetricsRequest.agent_identity:type_name -> shared.v1.NodeIdentity
+	8,  // 6: agent.v1.PostStackMetricsRequest.openbao:type_name -> openbao.v1.Metrics
+	6,  // 7: agent.v1.PostStackMetricsRequest.timestamp:type_name -> google.protobuf.Timestamp
+	2,  // 8: agent.v1.MetricsService.PostNodeMetrics:input_type -> agent.v1.PostNodeMetricsRequest
+	4,  // 9: agent.v1.MetricsService.PostStackMetrics:input_type -> agent.v1.PostStackMetricsRequest
+	3,  // 10: agent.v1.MetricsService.PostNodeMetrics:output_type -> agent.v1.PostNodeMetricsResponse
+	5,  // 11: agent.v1.MetricsService.PostStackMetrics:output_type -> agent.v1.PostStackMetricsResponse
+	10, // [10:12] is the sub-list for method output_type
+	8,  // [8:10] is the sub-list for method input_type
+	8,  // [8:8] is the sub-list for extension type_name
+	8,  // [8:8] is the sub-list for extension extendee
+	0,  // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_agent_v1_metrics_proto_init() }
@@ -377,13 +521,16 @@ func file_agent_v1_metrics_proto_init() {
 	if File_agent_v1_metrics_proto != nil {
 		return
 	}
+	file_agent_v1_metrics_proto_msgTypes[4].OneofWrappers = []any{
+		(*PostStackMetricsRequest_Openbao)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_agent_v1_metrics_proto_rawDesc), len(file_agent_v1_metrics_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -19,14 +19,16 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	MetricsService_PostMetrics_FullMethodName = "/agent.v1.MetricsService/PostMetrics"
+	MetricsService_PostNodeMetrics_FullMethodName  = "/agent.v1.MetricsService/PostNodeMetrics"
+	MetricsService_PostStackMetrics_FullMethodName = "/agent.v1.MetricsService/PostStackMetrics"
 )
 
 // MetricsServiceClient is the client API for MetricsService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type MetricsServiceClient interface {
-	PostMetrics(ctx context.Context, in *PostMetricsRequest, opts ...grpc.CallOption) (*PostMetricsResponse, error)
+	PostNodeMetrics(ctx context.Context, in *PostNodeMetricsRequest, opts ...grpc.CallOption) (*PostNodeMetricsResponse, error)
+	PostStackMetrics(ctx context.Context, in *PostStackMetricsRequest, opts ...grpc.CallOption) (*PostStackMetricsResponse, error)
 }
 
 type metricsServiceClient struct {
@@ -37,10 +39,20 @@ func NewMetricsServiceClient(cc grpc.ClientConnInterface) MetricsServiceClient {
 	return &metricsServiceClient{cc}
 }
 
-func (c *metricsServiceClient) PostMetrics(ctx context.Context, in *PostMetricsRequest, opts ...grpc.CallOption) (*PostMetricsResponse, error) {
+func (c *metricsServiceClient) PostNodeMetrics(ctx context.Context, in *PostNodeMetricsRequest, opts ...grpc.CallOption) (*PostNodeMetricsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(PostMetricsResponse)
-	err := c.cc.Invoke(ctx, MetricsService_PostMetrics_FullMethodName, in, out, cOpts...)
+	out := new(PostNodeMetricsResponse)
+	err := c.cc.Invoke(ctx, MetricsService_PostNodeMetrics_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *metricsServiceClient) PostStackMetrics(ctx context.Context, in *PostStackMetricsRequest, opts ...grpc.CallOption) (*PostStackMetricsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PostStackMetricsResponse)
+	err := c.cc.Invoke(ctx, MetricsService_PostStackMetrics_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -51,7 +63,8 @@ func (c *metricsServiceClient) PostMetrics(ctx context.Context, in *PostMetricsR
 // All implementations must embed UnimplementedMetricsServiceServer
 // for forward compatibility.
 type MetricsServiceServer interface {
-	PostMetrics(context.Context, *PostMetricsRequest) (*PostMetricsResponse, error)
+	PostNodeMetrics(context.Context, *PostNodeMetricsRequest) (*PostNodeMetricsResponse, error)
+	PostStackMetrics(context.Context, *PostStackMetricsRequest) (*PostStackMetricsResponse, error)
 	mustEmbedUnimplementedMetricsServiceServer()
 }
 
@@ -62,8 +75,11 @@ type MetricsServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedMetricsServiceServer struct{}
 
-func (UnimplementedMetricsServiceServer) PostMetrics(context.Context, *PostMetricsRequest) (*PostMetricsResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method PostMetrics not implemented")
+func (UnimplementedMetricsServiceServer) PostNodeMetrics(context.Context, *PostNodeMetricsRequest) (*PostNodeMetricsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method PostNodeMetrics not implemented")
+}
+func (UnimplementedMetricsServiceServer) PostStackMetrics(context.Context, *PostStackMetricsRequest) (*PostStackMetricsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method PostStackMetrics not implemented")
 }
 func (UnimplementedMetricsServiceServer) mustEmbedUnimplementedMetricsServiceServer() {}
 func (UnimplementedMetricsServiceServer) testEmbeddedByValue()                        {}
@@ -86,20 +102,38 @@ func RegisterMetricsServiceServer(s grpc.ServiceRegistrar, srv MetricsServiceSer
 	s.RegisterService(&MetricsService_ServiceDesc, srv)
 }
 
-func _MetricsService_PostMetrics_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(PostMetricsRequest)
+func _MetricsService_PostNodeMetrics_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PostNodeMetricsRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(MetricsServiceServer).PostMetrics(ctx, in)
+		return srv.(MetricsServiceServer).PostNodeMetrics(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: MetricsService_PostMetrics_FullMethodName,
+		FullMethod: MetricsService_PostNodeMetrics_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(MetricsServiceServer).PostMetrics(ctx, req.(*PostMetricsRequest))
+		return srv.(MetricsServiceServer).PostNodeMetrics(ctx, req.(*PostNodeMetricsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MetricsService_PostStackMetrics_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PostStackMetricsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MetricsServiceServer).PostStackMetrics(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MetricsService_PostStackMetrics_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MetricsServiceServer).PostStackMetrics(ctx, req.(*PostStackMetricsRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -112,8 +146,12 @@ var MetricsService_ServiceDesc = grpc.ServiceDesc{
 	HandlerType: (*MetricsServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
-			MethodName: "PostMetrics",
-			Handler:    _MetricsService_PostMetrics_Handler,
+			MethodName: "PostNodeMetrics",
+			Handler:    _MetricsService_PostNodeMetrics_Handler,
+		},
+		{
+			MethodName: "PostStackMetrics",
+			Handler:    _MetricsService_PostStackMetrics_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -21,52 +21,6 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-type DownloadSource int32
-
-const (
-	DownloadSource_DOWNLOAD_SOURCE_UNSPECIFIED DownloadSource = 0
-	DownloadSource_DOWNLOAD_SOURCE_GITHUB      DownloadSource = 1
-)
-
-// Enum value maps for DownloadSource.
-var (
-	DownloadSource_name = map[int32]string{
-		0: "DOWNLOAD_SOURCE_UNSPECIFIED",
-		1: "DOWNLOAD_SOURCE_GITHUB",
-	}
-	DownloadSource_value = map[string]int32{
-		"DOWNLOAD_SOURCE_UNSPECIFIED": 0,
-		"DOWNLOAD_SOURCE_GITHUB":      1,
-	}
-)
-
-func (x DownloadSource) Enum() *DownloadSource {
-	p := new(DownloadSource)
-	*p = x
-	return p
-}
-
-func (x DownloadSource) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (DownloadSource) Descriptor() protoreflect.EnumDescriptor {
-	return file_openbao_v1_tasks_proto_enumTypes[0].Descriptor()
-}
-
-func (DownloadSource) Type() protoreflect.EnumType {
-	return &file_openbao_v1_tasks_proto_enumTypes[0]
-}
-
-func (x DownloadSource) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use DownloadSource.Descriptor instead.
-func (DownloadSource) EnumDescriptor() ([]byte, []int) {
-	return file_openbao_v1_tasks_proto_rawDescGZIP(), []int{0}
-}
-
 // CreateSnapshotTask instructs a node to create a snapshot.
 type CreateSnapshotTask struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -220,9 +174,10 @@ func (x *RemovePeerTask) GetServerId() string {
 
 // PrepareForShutdownTask instructs a node to prepare for shutdown.
 type PrepareForShutdownTask struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	CloudInstanceId string                 `protobuf:"bytes,1,opt,name=cloud_instance_id,json=cloudInstanceId,proto3" json:"cloud_instance_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *PrepareForShutdownTask) Reset() {
@@ -255,103 +210,11 @@ func (*PrepareForShutdownTask) Descriptor() ([]byte, []int) {
 	return file_openbao_v1_tasks_proto_rawDescGZIP(), []int{3}
 }
 
-// UpgradeNodeTask instructs an OpenBao node to upgrade its server version.
-type UpgradeNodeTask struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	TargetVersion  string                 `protobuf:"bytes,1,opt,name=target_version,json=targetVersion,proto3" json:"target_version,omitempty"`
-	DownloadSource DownloadSource         `protobuf:"varint,2,opt,name=download_source,json=downloadSource,proto3,enum=openbao.v1.DownloadSource" json:"download_source,omitempty"`
-	DownloadPath   string                 `protobuf:"bytes,3,opt,name=download_path,json=downloadPath,proto3" json:"download_path,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
-}
-
-func (x *UpgradeNodeTask) Reset() {
-	*x = UpgradeNodeTask{}
-	mi := &file_openbao_v1_tasks_proto_msgTypes[4]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *UpgradeNodeTask) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*UpgradeNodeTask) ProtoMessage() {}
-
-func (x *UpgradeNodeTask) ProtoReflect() protoreflect.Message {
-	mi := &file_openbao_v1_tasks_proto_msgTypes[4]
+func (x *PrepareForShutdownTask) GetCloudInstanceId() string {
 	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use UpgradeNodeTask.ProtoReflect.Descriptor instead.
-func (*UpgradeNodeTask) Descriptor() ([]byte, []int) {
-	return file_openbao_v1_tasks_proto_rawDescGZIP(), []int{4}
-}
-
-func (x *UpgradeNodeTask) GetTargetVersion() string {
-	if x != nil {
-		return x.TargetVersion
+		return x.CloudInstanceId
 	}
 	return ""
-}
-
-func (x *UpgradeNodeTask) GetDownloadSource() DownloadSource {
-	if x != nil {
-		return x.DownloadSource
-	}
-	return DownloadSource_DOWNLOAD_SOURCE_UNSPECIFIED
-}
-
-func (x *UpgradeNodeTask) GetDownloadPath() string {
-	if x != nil {
-		return x.DownloadPath
-	}
-	return ""
-}
-
-// RotateAuditLogsTask instructs a node to rotate and upload the audit logs
-// to the data plane's audit logs bucket.
-type UploadAuditLogsTask struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *UploadAuditLogsTask) Reset() {
-	*x = UploadAuditLogsTask{}
-	mi := &file_openbao_v1_tasks_proto_msgTypes[5]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *UploadAuditLogsTask) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*UploadAuditLogsTask) ProtoMessage() {}
-
-func (x *UploadAuditLogsTask) ProtoReflect() protoreflect.Message {
-	mi := &file_openbao_v1_tasks_proto_msgTypes[5]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use UploadAuditLogsTask.ProtoReflect.Descriptor instead.
-func (*UploadAuditLogsTask) Descriptor() ([]byte, []int) {
-	return file_openbao_v1_tasks_proto_rawDescGZIP(), []int{5}
 }
 
 var File_openbao_v1_tasks_proto protoreflect.FileDescriptor
@@ -369,16 +232,9 @@ const file_openbao_v1_tasks_proto_rawDesc = "" +
 	"\x1dcredentials_secret_version_id\x18\x03 \x01(\tH\x00R\x1acredentialsSecretVersionId\x88\x01\x01B \n" +
 	"\x1e_credentials_secret_version_id\"-\n" +
 	"\x0eRemovePeerTask\x12\x1b\n" +
-	"\tserver_id\x18\x01 \x01(\tR\bserverId\"\x18\n" +
-	"\x16PrepareForShutdownTask\"\xa2\x01\n" +
-	"\x0fUpgradeNodeTask\x12%\n" +
-	"\x0etarget_version\x18\x01 \x01(\tR\rtargetVersion\x12C\n" +
-	"\x0fdownload_source\x18\x02 \x01(\x0e2\x1a.openbao.v1.DownloadSourceR\x0edownloadSource\x12#\n" +
-	"\rdownload_path\x18\x03 \x01(\tR\fdownloadPath\"\x15\n" +
-	"\x13UploadAuditLogsTask*M\n" +
-	"\x0eDownloadSource\x12\x1f\n" +
-	"\x1bDOWNLOAD_SOURCE_UNSPECIFIED\x10\x00\x12\x1a\n" +
-	"\x16DOWNLOAD_SOURCE_GITHUB\x10\x01B\xae\x01\n" +
+	"\tserver_id\x18\x01 \x01(\tR\bserverId\"D\n" +
+	"\x16PrepareForShutdownTask\x12*\n" +
+	"\x11cloud_instance_id\x18\x01 \x01(\tR\x0fcloudInstanceIdB\xae\x01\n" +
 	"\x0ecom.openbao.v1B\n" +
 	"TasksProtoP\x01ZGgithub.com/keepsmith/agent/internal/generated/grpc/openbao/v1;openbaov1\xa2\x02\x03OXX\xaa\x02\n" +
 	"Openbao.V1\xca\x02\n" +
@@ -396,24 +252,19 @@ func file_openbao_v1_tasks_proto_rawDescGZIP() []byte {
 	return file_openbao_v1_tasks_proto_rawDescData
 }
 
-var file_openbao_v1_tasks_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_openbao_v1_tasks_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_openbao_v1_tasks_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_openbao_v1_tasks_proto_goTypes = []any{
-	(DownloadSource)(0),            // 0: openbao.v1.DownloadSource
-	(*CreateSnapshotTask)(nil),     // 1: openbao.v1.CreateSnapshotTask
-	(*RestoreSnapshotTask)(nil),    // 2: openbao.v1.RestoreSnapshotTask
-	(*RemovePeerTask)(nil),         // 3: openbao.v1.RemovePeerTask
-	(*PrepareForShutdownTask)(nil), // 4: openbao.v1.PrepareForShutdownTask
-	(*UpgradeNodeTask)(nil),        // 5: openbao.v1.UpgradeNodeTask
-	(*UploadAuditLogsTask)(nil),    // 6: openbao.v1.UploadAuditLogsTask
+	(*CreateSnapshotTask)(nil),     // 0: openbao.v1.CreateSnapshotTask
+	(*RestoreSnapshotTask)(nil),    // 1: openbao.v1.RestoreSnapshotTask
+	(*RemovePeerTask)(nil),         // 2: openbao.v1.RemovePeerTask
+	(*PrepareForShutdownTask)(nil), // 3: openbao.v1.PrepareForShutdownTask
 }
 var file_openbao_v1_tasks_proto_depIdxs = []int32{
-	0, // 0: openbao.v1.UpgradeNodeTask.download_source:type_name -> openbao.v1.DownloadSource
-	1, // [1:1] is the sub-list for method output_type
-	1, // [1:1] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	0, // [0:0] is the sub-list for method output_type
+	0, // [0:0] is the sub-list for method input_type
+	0, // [0:0] is the sub-list for extension type_name
+	0, // [0:0] is the sub-list for extension extendee
+	0, // [0:0] is the sub-list for field type_name
 }
 
 func init() { file_openbao_v1_tasks_proto_init() }
@@ -427,14 +278,13 @@ func file_openbao_v1_tasks_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_openbao_v1_tasks_proto_rawDesc), len(file_openbao_v1_tasks_proto_rawDesc)),
-			NumEnums:      1,
-			NumMessages:   6,
+			NumEnums:      0,
+			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
 		GoTypes:           file_openbao_v1_tasks_proto_goTypes,
 		DependencyIndexes: file_openbao_v1_tasks_proto_depIdxs,
-		EnumInfos:         file_openbao_v1_tasks_proto_enumTypes,
 		MessageInfos:      file_openbao_v1_tasks_proto_msgTypes,
 	}.Build()
 	File_openbao_v1_tasks_proto = out.File

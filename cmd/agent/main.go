@@ -3,10 +3,11 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"os"
-	"os/exec"
 	"os/signal"
 	"syscall"
 	"time"
@@ -19,7 +20,7 @@ import (
 func main() {
 	ctx := context.Background()
 
-	if err := run(ctx); err != nil && err != context.Canceled {
+	if err := run(ctx); err != nil && !errors.Is(err, context.Canceled) {
 		fmt.Fprintf(os.Stderr, "error: %v\n", err)
 		os.Exit(1)
 	}
@@ -27,12 +28,18 @@ func main() {
 
 //go:generate mise run generate
 func run(ctx context.Context) error {
+	stackID := os.Getenv("KEEPSMITH_STACK_ID")
 	apiEndpoint := os.Getenv("KEEPSMITH_API_ENDPOINT")
 	apiCACertPEM := os.Getenv("KEEPSMITH_API_CA_CERT_PEM")
 	apiMTLSClientCertPEM := os.Getenv("KEEPSMITH_API_MTLS_CLIENT_CERT_PEM")
 	interval := envDurationOrDefault("KEEPSMITH_INTERVAL", agent.DefaultSendInterval)
+	collectMetricsTimeout := envDurationOrDefault("KEEPSMITH_COLLECT_METRICS_TIMEOUT", agent.DefaultCollectMetricsTimeout)
 	debug := envBool("KEEPSMITH_DEBUG")
 	dryRun := envBool("KEEPSMITH_DRY_RUN")
+
+	if stackID == "" {
+		return fmt.Errorf("missing KEEPSMITH_STACK_ID")
+	}
 
 	if !dryRun {
 		if apiEndpoint == "" {
@@ -58,6 +65,12 @@ func run(ctx context.Context) error {
 	}
 	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: logLevel}))
 
+	// Install additional development-only tooling. Only enabled for development
+	// builds.
+	if err := maybeInstallDevelopmentExtras(ctx); err != nil {
+		return fmt.Errorf("install development extras: %w", err)
+	}
+
 	apiConn, err := agent.NewAPIConn(agent.NewAPIConnParams{
 		APICACertPEM:         apiCACertPEM,
 		APIEndpoint:          apiEndpoint,
@@ -79,27 +92,31 @@ func run(ctx context.Context) error {
 		TaskServiceClient:    agentv1.NewTaskServiceClient(apiConn),
 	}
 
+	httpClient := &http.Client{Timeout: 15 * time.Second}
+
 	provider, err := buildCloudProvider(ctx, logger)
 	if err != nil {
 		return fmt.Errorf("build cloud provider: %w", err)
 	}
 
-	stackProvider, err := buildStackProvider(provider, apiConn, logger)
+	stackProvider, err := buildStackProvider(stackID, provider, apiConn, logger)
 	if err != nil {
 		return fmt.Errorf("build stack provider: %w", err)
 	}
 
 	cfg := agent.Config{
-		SendInterval: interval,
-		AgentVersion: buildinfo.String(),
-		DryRun:       dryRun,
+		StackID:               stackID,
+		SendInterval:          interval,
+		AgentVersion:          buildinfo.String(),
+		DryRun:                dryRun,
+		CollectMetricsTimeout: collectMetricsTimeout,
 	}
 
 	a := agent.New(
 		apiClient,
+		httpClient,
 		provider,
 		stackProvider,
-		exec.CommandContext,
 		cfg,
 		logger,
 	)

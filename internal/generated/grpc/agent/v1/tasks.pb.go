@@ -35,8 +35,6 @@ type Task struct {
 	//	*Task_OpenbaoRestoreSnapshot
 	//	*Task_OpenbaoRemovePeer
 	//	*Task_OpenbaoPrepareForShutdown
-	//	*Task_OpenbaoUpgradeNode
-	//	*Task_OpenbaoUploadAuditLogs
 	Payload       isTask_Payload `protobuf_oneof:"payload"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -138,24 +136,6 @@ func (x *Task) GetOpenbaoPrepareForShutdown() *v1.PrepareForShutdownTask {
 	return nil
 }
 
-func (x *Task) GetOpenbaoUpgradeNode() *v1.UpgradeNodeTask {
-	if x != nil {
-		if x, ok := x.Payload.(*Task_OpenbaoUpgradeNode); ok {
-			return x.OpenbaoUpgradeNode
-		}
-	}
-	return nil
-}
-
-func (x *Task) GetOpenbaoUploadAuditLogs() *v1.UploadAuditLogsTask {
-	if x != nil {
-		if x, ok := x.Payload.(*Task_OpenbaoUploadAuditLogs); ok {
-			return x.OpenbaoUploadAuditLogs
-		}
-	}
-	return nil
-}
-
 type isTask_Payload interface {
 	isTask_Payload()
 }
@@ -180,14 +160,6 @@ type Task_OpenbaoPrepareForShutdown struct {
 	OpenbaoPrepareForShutdown *v1.PrepareForShutdownTask `protobuf:"bytes,120,opt,name=openbao_prepare_for_shutdown,json=openbaoPrepareForShutdown,proto3,oneof"`
 }
 
-type Task_OpenbaoUpgradeNode struct {
-	OpenbaoUpgradeNode *v1.UpgradeNodeTask `protobuf:"bytes,130,opt,name=openbao_upgrade_node,json=openbaoUpgradeNode,proto3,oneof"`
-}
-
-type Task_OpenbaoUploadAuditLogs struct {
-	OpenbaoUploadAuditLogs *v1.UploadAuditLogsTask `protobuf:"bytes,140,opt,name=openbao_upload_audit_logs,json=openbaoUploadAuditLogs,proto3,oneof"`
-}
-
 func (*Task_Nop) isTask_Payload() {}
 
 func (*Task_OpenbaoCreateSnapshot) isTask_Payload() {}
@@ -197,10 +169,6 @@ func (*Task_OpenbaoRestoreSnapshot) isTask_Payload() {}
 func (*Task_OpenbaoRemovePeer) isTask_Payload() {}
 
 func (*Task_OpenbaoPrepareForShutdown) isTask_Payload() {}
-
-func (*Task_OpenbaoUpgradeNode) isTask_Payload() {}
-
-func (*Task_OpenbaoUploadAuditLogs) isTask_Payload() {}
 
 type NopTask struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -276,7 +244,7 @@ func (*NopResult) Descriptor() ([]byte, []int) {
 
 type PollTaskRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	NodeIdentity  *v11.NodeIdentity      `protobuf:"bytes,1,opt,name=node_identity,json=nodeIdentity,proto3" json:"node_identity,omitempty"`
+	AgentIdentity *v11.NodeIdentity      `protobuf:"bytes,1,opt,name=agent_identity,json=agentIdentity,proto3" json:"agent_identity,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -311,9 +279,9 @@ func (*PollTaskRequest) Descriptor() ([]byte, []int) {
 	return file_agent_v1_tasks_proto_rawDescGZIP(), []int{3}
 }
 
-func (x *PollTaskRequest) GetNodeIdentity() *v11.NodeIdentity {
+func (x *PollTaskRequest) GetAgentIdentity() *v11.NodeIdentity {
 	if x != nil {
-		return x.NodeIdentity
+		return x.AgentIdentity
 	}
 	return nil
 }
@@ -542,7 +510,7 @@ var File_agent_v1_tasks_proto protoreflect.FileDescriptor
 
 const file_agent_v1_tasks_proto_rawDesc = "" +
 	"\n" +
-	"\x14agent/v1/tasks.proto\x12\bagent.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x16openbao/v1/tasks.proto\x1a\x16shared/v1/shared.proto\"\xa0\x05\n" +
+	"\x14agent/v1/tasks.proto\x12\bagent.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x16openbao/v1/tasks.proto\x1a\x16shared/v1/shared.proto\"\xef\x03\n" +
 	"\x04Task\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x129\n" +
 	"\n" +
@@ -552,14 +520,12 @@ const file_agent_v1_tasks_proto_rawDesc = "" +
 	"\x17openbao_create_snapshot\x18d \x01(\v2\x1e.openbao.v1.CreateSnapshotTaskH\x00R\x15openbaoCreateSnapshot\x12[\n" +
 	"\x18openbao_restore_snapshot\x18e \x01(\v2\x1f.openbao.v1.RestoreSnapshotTaskH\x00R\x16openbaoRestoreSnapshot\x12L\n" +
 	"\x13openbao_remove_peer\x18n \x01(\v2\x1a.openbao.v1.RemovePeerTaskH\x00R\x11openbaoRemovePeer\x12e\n" +
-	"\x1copenbao_prepare_for_shutdown\x18x \x01(\v2\".openbao.v1.PrepareForShutdownTaskH\x00R\x19openbaoPrepareForShutdown\x12P\n" +
-	"\x14openbao_upgrade_node\x18\x82\x01 \x01(\v2\x1b.openbao.v1.UpgradeNodeTaskH\x00R\x12openbaoUpgradeNode\x12]\n" +
-	"\x19openbao_upload_audit_logs\x18\x8c\x01 \x01(\v2\x1f.openbao.v1.UploadAuditLogsTaskH\x00R\x16openbaoUploadAuditLogsB\t\n" +
+	"\x1copenbao_prepare_for_shutdown\x18x \x01(\v2\".openbao.v1.PrepareForShutdownTaskH\x00R\x19openbaoPrepareForShutdownB\t\n" +
 	"\apayload\"\t\n" +
 	"\aNopTask\"\v\n" +
-	"\tNopResult\"O\n" +
-	"\x0fPollTaskRequest\x12<\n" +
-	"\rnode_identity\x18\x01 \x01(\v2\x17.shared.v1.NodeIdentityR\fnodeIdentity\"D\n" +
+	"\tNopResult\"Q\n" +
+	"\x0fPollTaskRequest\x12>\n" +
+	"\x0eagent_identity\x18\x01 \x01(\v2\x17.shared.v1.NodeIdentityR\ragentIdentity\"D\n" +
 	"\x10PollTaskResponse\x12'\n" +
 	"\x04task\x18\x01 \x01(\v2\x0e.agent.v1.TaskH\x00R\x04task\x88\x01\x01B\a\n" +
 	"\x05_task\"+\n" +
@@ -611,9 +577,7 @@ var file_agent_v1_tasks_proto_goTypes = []any{
 	(*v1.RestoreSnapshotTask)(nil),    // 12: openbao.v1.RestoreSnapshotTask
 	(*v1.RemovePeerTask)(nil),         // 13: openbao.v1.RemovePeerTask
 	(*v1.PrepareForShutdownTask)(nil), // 14: openbao.v1.PrepareForShutdownTask
-	(*v1.UpgradeNodeTask)(nil),        // 15: openbao.v1.UpgradeNodeTask
-	(*v1.UploadAuditLogsTask)(nil),    // 16: openbao.v1.UploadAuditLogsTask
-	(*v11.NodeIdentity)(nil),          // 17: shared.v1.NodeIdentity
+	(*v11.NodeIdentity)(nil),          // 15: shared.v1.NodeIdentity
 }
 var file_agent_v1_tasks_proto_depIdxs = []int32{
 	10, // 0: agent.v1.Task.created_at:type_name -> google.protobuf.Timestamp
@@ -622,22 +586,20 @@ var file_agent_v1_tasks_proto_depIdxs = []int32{
 	12, // 3: agent.v1.Task.openbao_restore_snapshot:type_name -> openbao.v1.RestoreSnapshotTask
 	13, // 4: agent.v1.Task.openbao_remove_peer:type_name -> openbao.v1.RemovePeerTask
 	14, // 5: agent.v1.Task.openbao_prepare_for_shutdown:type_name -> openbao.v1.PrepareForShutdownTask
-	15, // 6: agent.v1.Task.openbao_upgrade_node:type_name -> openbao.v1.UpgradeNodeTask
-	16, // 7: agent.v1.Task.openbao_upload_audit_logs:type_name -> openbao.v1.UploadAuditLogsTask
-	17, // 8: agent.v1.PollTaskRequest.node_identity:type_name -> shared.v1.NodeIdentity
-	0,  // 9: agent.v1.PollTaskResponse.task:type_name -> agent.v1.Task
-	9,  // 10: agent.v1.CompleteTaskRequest.labels:type_name -> agent.v1.CompleteTaskRequest.LabelsEntry
-	3,  // 11: agent.v1.TaskService.PollTask:input_type -> agent.v1.PollTaskRequest
-	5,  // 12: agent.v1.TaskService.Heartbeat:input_type -> agent.v1.HeartbeatRequest
-	7,  // 13: agent.v1.TaskService.CompleteTask:input_type -> agent.v1.CompleteTaskRequest
-	4,  // 14: agent.v1.TaskService.PollTask:output_type -> agent.v1.PollTaskResponse
-	6,  // 15: agent.v1.TaskService.Heartbeat:output_type -> agent.v1.HeartbeatResponse
-	8,  // 16: agent.v1.TaskService.CompleteTask:output_type -> agent.v1.CompleteTaskResponse
-	14, // [14:17] is the sub-list for method output_type
-	11, // [11:14] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	15, // 6: agent.v1.PollTaskRequest.agent_identity:type_name -> shared.v1.NodeIdentity
+	0,  // 7: agent.v1.PollTaskResponse.task:type_name -> agent.v1.Task
+	9,  // 8: agent.v1.CompleteTaskRequest.labels:type_name -> agent.v1.CompleteTaskRequest.LabelsEntry
+	3,  // 9: agent.v1.TaskService.PollTask:input_type -> agent.v1.PollTaskRequest
+	5,  // 10: agent.v1.TaskService.Heartbeat:input_type -> agent.v1.HeartbeatRequest
+	7,  // 11: agent.v1.TaskService.CompleteTask:input_type -> agent.v1.CompleteTaskRequest
+	4,  // 12: agent.v1.TaskService.PollTask:output_type -> agent.v1.PollTaskResponse
+	6,  // 13: agent.v1.TaskService.Heartbeat:output_type -> agent.v1.HeartbeatResponse
+	8,  // 14: agent.v1.TaskService.CompleteTask:output_type -> agent.v1.CompleteTaskResponse
+	12, // [12:15] is the sub-list for method output_type
+	9,  // [9:12] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_agent_v1_tasks_proto_init() }
@@ -651,8 +613,6 @@ func file_agent_v1_tasks_proto_init() {
 		(*Task_OpenbaoRestoreSnapshot)(nil),
 		(*Task_OpenbaoRemovePeer)(nil),
 		(*Task_OpenbaoPrepareForShutdown)(nil),
-		(*Task_OpenbaoUpgradeNode)(nil),
-		(*Task_OpenbaoUploadAuditLogs)(nil),
 	}
 	file_agent_v1_tasks_proto_msgTypes[4].OneofWrappers = []any{}
 	file_agent_v1_tasks_proto_msgTypes[7].OneofWrappers = []any{}

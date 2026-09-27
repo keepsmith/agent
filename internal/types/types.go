@@ -7,8 +7,6 @@ import (
 	"net/http"
 	"os/exec"
 
-	"google.golang.org/protobuf/proto"
-
 	agentv1 "github.com/keepsmith/agent/internal/generated/grpc/agent/v1"
 )
 
@@ -28,14 +26,37 @@ type APIClient interface {
 	agentv1.TaskServiceClient
 }
 
-// NodeConfig holds dynamic node configuration retrieved from the API.
-type NodeConfig struct {
-	StackConfig proto.Message
+// NodeRole is the role of a node.
+type NodeRole string
+
+// Node roles.
+const (
+	NodeRoleUnknown NodeRole = "unknown"
+	NodeRoleAgent   NodeRole = "agent" // NodeRoleAgent is a Keepsmith agent.
+	NodeRoleStack   NodeRole = "stack" // NodeRoleStack is a stack-specific node.
+)
+
+// Node represents a single node, independent of any stack.
+type Node struct {
+	CloudInstanceID string
+	CloudProvider   string
+	CloudRegion     string
+	Hostname        string
+	InstanceType    string
+	PrivateIPV4     string
+	Role            NodeRole
+}
+
+// RegisteredNode is a registered node.
+type RegisteredNode struct {
+	Node
+
+	ShouldReregister bool // ShouldReregister is true if the node should be reregistered at the next opportunity.
 }
 
 // TaskHandler handles tasks.
 type TaskHandler interface {
-	Handle(ctx context.Context, task *agentv1.Task, nodeCfg NodeConfig) (map[string]string, error)
+	Handle(ctx context.Context, task *agentv1.Task, stackConfig *agentv1.StackConfig) (map[string]string, error)
 }
 
 // CloudProvider is a cloud provider, such as AWS.
@@ -44,11 +65,11 @@ type CloudProvider interface {
 	GetInstanceID() string
 	GetInstanceType() string
 	GetRegion() string
+	GetNodes(ctx context.Context, stackID string) ([]Node, error)
 }
 
 // StackProvider is a stack provider for a particular stack, such as OpenBao.
 type StackProvider interface {
-	GetMetrics(ctx context.Context) (map[string]any, error)
 	GetTaskHandler() TaskHandler
 	IsReady(ctx context.Context) (bool, error)
 	Run(ctx context.Context) error
@@ -56,7 +77,7 @@ type StackProvider interface {
 
 // Lease is a lease.
 type Lease struct {
-	ID  string // ID is a string which uniquely identifies the lock. It should not be relied upon for any particular purpose.
+	ID  string // ID is a string which uniquely identifies the lease. It should not be relied upon for any particular purpose.
 	Key string
 }
 
@@ -78,3 +99,26 @@ var ErrLeaseRetriable = errors.New("lease retriable")
 // CommandFunc is a function that returns an [*exec.Cmd], like
 // [exec.CommandContext].
 type CommandFunc func(context.Context, string, ...string) *exec.Cmd
+
+// Result holds the result of some action, or an error if that action was
+// unsuccessful.
+type Result[T any] struct {
+	V   T
+	Err error
+}
+
+// IsErr returns true if the result was not successful, that is if error is
+// non-nil.
+func (r Result[T]) IsErr() bool {
+	return r.Err != nil
+}
+
+// Explode returns the Result's value and error.
+func (r Result[T]) Explode() (T, error) {
+	if r.Err != nil {
+		var v T
+		return v, r.Err
+	}
+
+	return r.V, nil
+}

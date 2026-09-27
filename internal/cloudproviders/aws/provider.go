@@ -5,17 +5,23 @@ package aws
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/service/ec2"
+	ec2types "github.com/aws/aws-sdk-go-v2/service/ec2/types"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/secretsmanager"
+
+	"github.com/keepsmith/agent/internal/types"
 )
 
 // Provider is an AWS cloud provider.
 type Provider struct {
 	credentialsRetriever CredentialsRetriever
 	s3Client             S3Client
+	ec2Client            EC2Client
 	secretsManagerClient SecretsManagerClient
 	cfg                  Config
 	logger               *slog.Logger
@@ -29,18 +35,15 @@ type S3Client interface {
 	DeleteObject(ctx context.Context, params *s3.DeleteObjectInput, optFns ...func(*s3.Options)) (*s3.DeleteObjectOutput, error)
 }
 
+// EC2Client is an EC2 client.
+type EC2Client interface {
+	DescribeInstances(ctx context.Context, params *ec2.DescribeInstancesInput, optFns ...func(*ec2.Options)) (*ec2.DescribeInstancesOutput, error)
+}
+
 // SecretsManagerClient is a Secrets Manager client.
 type SecretsManagerClient interface {
 	DescribeSecret(ctx context.Context, params *secretsmanager.DescribeSecretInput, optFns ...func(*secretsmanager.Options)) (*secretsmanager.DescribeSecretOutput, error)
 	UpdateSecretVersionStage(ctx context.Context, params *secretsmanager.UpdateSecretVersionStageInput, optFns ...func(*secretsmanager.Options)) (*secretsmanager.UpdateSecretVersionStageOutput, error)
-}
-
-// Dependencies holds dependencies.
-type Dependencies struct {
-	CredentialsRetriever CredentialsRetriever
-	S3Client             S3Client
-	SecretsManagerClient SecretsManagerClient
-	Logger               *slog.Logger
 }
 
 // Config holds AWS-specific configuration.
@@ -59,6 +62,7 @@ type CredentialsRetriever func(context.Context) (aws.Credentials, error)
 func NewProvider(
 	credentialsRetriever CredentialsRetriever,
 	s3Client S3Client,
+	ec2Client EC2Client,
 	secretsManagerClient SecretsManagerClient,
 	logger *slog.Logger,
 	getEnv func(string) string,
@@ -92,6 +96,7 @@ func NewProvider(
 		},
 		credentialsRetriever: credentialsRetriever,
 		s3Client:             s3Client,
+		ec2Client:            ec2Client,
 		secretsManagerClient: secretsManagerClient,
 		logger:               logger,
 	}, nil
@@ -135,4 +140,43 @@ func (p *Provider) GetS3Client() S3Client {
 // GetSecretsManagerClient returns the Secrets Manager client.
 func (p *Provider) GetSecretsManagerClient() SecretsManagerClient {
 	return p.secretsManagerClient
+}
+
+// GetNodes gets the nodes in this stack, including any agent node(s).
+func (p *Provider) GetNodes(ctx context.Context, stackID string) ([]types.Node, error) {
+	// TODO: pagination
+	resp, err := p.ec2Client.DescribeInstances(ctx, &ec2.DescribeInstancesInput{
+		Filters: []ec2types.Filter{
+			{Name: new("instance-state-name"), Values: []string{"pending", "running", "shutting-down", "stopping"}},
+			{Name: new("tag:ManagedBy"), Values: []string{"keepsmith"}},
+			{Name: new("tag:keepsmith:stack"), Values: []string{stackID}},
+		},
+	})
+	if err != nil {
+		return nil, fmt.Errorf("describe instances: %w", err)
+	}
+
+	nodes := make([]types.Node, 0, 7)
+	for _, reservation := range resp.Reservations {
+		for _, instance := range reservation.Instances {
+			role := types.NodeRoleUnknown
+			for _, tag := range instance.Tags {
+				if aws.ToString(tag.Key) == "keepsmith:role" && tag.Value != nil {
+					role = types.NodeRole(*tag.Value)
+				}
+			}
+
+			nodes = append(nodes, types.Node{
+				CloudInstanceID: aws.ToString(instance.InstanceId),
+				CloudProvider:   "aws",
+				CloudRegion:     p.GetRegion(),
+				InstanceType:    string(instance.InstanceType),
+				Hostname:        aws.ToString(instance.PrivateDnsName),
+				PrivateIPV4:     aws.ToString(instance.PrivateIpAddress),
+				Role:            role,
+			})
+		}
+	}
+
+	return nodes, nil
 }

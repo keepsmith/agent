@@ -5,7 +5,11 @@
 package mocks
 
 import (
+	"context"
+
 	mock "github.com/stretchr/testify/mock"
+
+	"github.com/keepsmith/agent/internal/types"
 )
 
 // NewCloudProvider creates a new instance of CloudProvider. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.
@@ -119,6 +123,74 @@ func (_c *CloudProvider_GetInstanceType_Call) Return(s string) *CloudProvider_Ge
 }
 
 func (_c *CloudProvider_GetInstanceType_Call) RunAndReturn(run func() string) *CloudProvider_GetInstanceType_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetNodes provides a mock function for the type CloudProvider
+func (_mock *CloudProvider) GetNodes(ctx context.Context, stackID string) ([]types.Node, error) {
+	ret := _mock.Called(ctx, stackID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetNodes")
+	}
+
+	var r0 []types.Node
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) ([]types.Node, error)); ok {
+		return returnFunc(ctx, stackID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) []types.Node); ok {
+		r0 = returnFunc(ctx, stackID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]types.Node)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
+		r1 = returnFunc(ctx, stackID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// CloudProvider_GetNodes_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetNodes'
+type CloudProvider_GetNodes_Call struct {
+	*mock.Call
+}
+
+// GetNodes is a helper method to define mock.On call
+//   - ctx context.Context
+//   - stackID string
+func (_e *CloudProvider_Expecter) GetNodes(ctx any, stackID any) *CloudProvider_GetNodes_Call {
+	return &CloudProvider_GetNodes_Call{Call: _e.mock.On("GetNodes", ctx, stackID)}
+}
+
+func (_c *CloudProvider_GetNodes_Call) Run(run func(ctx context.Context, stackID string)) *CloudProvider_GetNodes_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *CloudProvider_GetNodes_Call) Return(nodes []types.Node, err error) *CloudProvider_GetNodes_Call {
+	_c.Call.Return(nodes, err)
+	return _c
+}
+
+func (_c *CloudProvider_GetNodes_Call) RunAndReturn(run func(ctx context.Context, stackID string) ([]types.Node, error)) *CloudProvider_GetNodes_Call {
 	_c.Call.Return(run)
 	return _c
 }

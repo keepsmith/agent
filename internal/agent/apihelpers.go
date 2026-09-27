@@ -1,7 +1,6 @@
 package agent
 
 import (
-	"encoding/json"
 	"fmt"
 
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -11,41 +10,52 @@ import (
 	"github.com/keepsmith/agent/internal/types"
 )
 
-func buildRegisterNodeRequest(cloudProvider types.CloudProvider, nodeInfo NodeInfo) *agentv1.RegisterNodeRequest {
+func buildRegisterNodeRequest(cloudProvider types.CloudProvider, node types.Node) (*agentv1.RegisterNodeRequest, error) {
+	var role agentv1.NodeRole
+	switch node.Role {
+	case types.NodeRoleAgent:
+		role = agentv1.NodeRole_NODE_ROLE_AGENT
+	case types.NodeRoleStack:
+		role = agentv1.NodeRole_NODE_ROLE_STACK
+	default:
+		return nil, fmt.Errorf("unknown node role: %s", node.Role)
+	}
+
 	return &agentv1.RegisterNodeRequest{
 		Node: &agentv1.Node{
 			NodeIdentity: &sharedv1.NodeIdentity{
 				CloudProvider:   buildCloudProvider(cloudProvider.Name()),
-				CloudInstanceId: cloudProvider.GetInstanceID(),
+				CloudInstanceId: node.CloudInstanceID,
 			},
-			Hostname:     nodeInfo.Hostname,
-			PrivateIpv4:  nodeInfo.PrivateIPv4,
-			CloudRegion:  cloudProvider.GetRegion(),
-			InstanceType: cloudProvider.GetInstanceType(),
+			Role:         role,
+			Hostname:     node.Hostname,
+			PrivateIpv4:  node.PrivateIPV4,
+			CloudRegion:  node.CloudRegion,
+			InstanceType: node.InstanceType,
 		},
-	}
+	}, nil
 }
 
-func buildPostMetricsRequest(cloudProvider types.CloudProvider, payload MetricsPayload) (*agentv1.PostMetricsRequest, error) {
-	metrics, err := buildMetrics(payload.Metrics)
+func buildPostMetricsRequest(cloudProvider types.CloudProvider, payload MetricsPayload) (*agentv1.PostNodeMetricsRequest, error) {
+	nodeMetrics, err := buildNodeMetrics(payload.Metrics)
 	if err != nil {
 		return nil, fmt.Errorf("build metrics: %w", err)
 	}
 
-	return &agentv1.PostMetricsRequest{
+	return &agentv1.PostNodeMetricsRequest{
 		AgentVersion: payload.AgentVersion,
-		NodeIdentity: &sharedv1.NodeIdentity{
+		AgentIdentity: &sharedv1.NodeIdentity{
 			CloudProvider:   buildCloudProvider(cloudProvider.Name()),
 			CloudInstanceId: cloudProvider.GetInstanceID(),
 		},
-		Metrics: metrics,
+		NodeMetrics: nodeMetrics,
 	}, nil
 }
 
-func buildMetrics(inMetrics []Metrics) ([]*agentv1.Metrics, error) {
-	metrics := make([]*agentv1.Metrics, 0, len(inMetrics))
+func buildNodeMetrics(nodeMetrics []Metrics) ([]*agentv1.NodeMetrics, error) {
+	metrics := make([]*agentv1.NodeMetrics, 0, len(nodeMetrics))
 
-	for _, m := range inMetrics {
+	for _, m := range nodeMetrics {
 		diskUsages := make([]*agentv1.DiskUsage, 0, len(m.DiskUsage))
 		for _, usage := range m.DiskUsage {
 			diskUsages = append(diskUsages, &agentv1.DiskUsage{
@@ -55,16 +65,11 @@ func buildMetrics(inMetrics []Metrics) ([]*agentv1.Metrics, error) {
 			})
 		}
 
-		var customMetricsJSON []byte
-		if len(m.CustomMetrics) > 0 {
-			var err error
-			customMetricsJSON, err = json.Marshal(m.CustomMetrics)
-			if err != nil {
-				return nil, fmt.Errorf("marshal custom metrics: %w", err)
-			}
-		}
-
-		metrics = append(metrics, &agentv1.Metrics{
+		metrics = append(metrics, &agentv1.NodeMetrics{
+			NodeIdentity: &sharedv1.NodeIdentity{
+				CloudProvider:   buildCloudProvider(m.Node.CloudProvider),
+				CloudInstanceId: m.Node.CloudInstanceID,
+			},
 			CpuPercent:           m.CPUPercent,
 			MemoryUsedBytes:      m.MemoryUsedBytes,
 			MemoryTotalBytes:     m.MemoryTotalBytes,
@@ -74,7 +79,6 @@ func buildMetrics(inMetrics []Metrics) ([]*agentv1.Metrics, error) {
 			LoadAvg_15M:          m.LoadAverage15m,
 			NetworkTxBytesPerSec: m.NetworkTxBytesPerSec,
 			NetworkRxBytesPerSec: m.NetworkRxBytesPerSec,
-			CustomMetricsJson:    string(customMetricsJSON),
 			Timestamp:            timestamppb.New(m.Timestamp),
 		})
 	}

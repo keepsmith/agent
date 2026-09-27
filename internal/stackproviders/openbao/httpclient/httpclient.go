@@ -25,7 +25,7 @@ var ErrTokenRejected = errors.New("token rejected")
 
 // timeout is a safe maximum value, and should be further tuned on a
 // per-request basis.
-const timeout = 30 * time.Second
+const timeout = 10 * time.Second
 
 // New returns a new *http.Client for communicating with the OpenBao
 // server.
@@ -57,13 +57,25 @@ type HealthResponse struct {
 	ReplicationPerformanceMode string `json:"replication_performance_mode"`
 }
 
+// RaftStateServer holds server data for the [RaftStateResponse].
+type RaftStateServer struct {
+	Healthy    bool   `json:"healthy"`
+	NodeStatus string `json:"node_status"`
+}
+
+// RaftStateResponseData holds data for the [RaftStateResponse].
+type RaftStateResponseData struct {
+	Healthy          bool                       `json:"healthy"`
+	FailureTolerance int                        `json:"failure_tolerance"`
+	Leader           string                     `json:"leader"`
+	Servers          map[string]RaftStateServer `json:"servers"`
+	Voters           []string                   `json:"voters"`
+}
+
 // RaftStateResponse is the response of the OpenBao
 // /v1/sys/storage/raft/autopilot/state endpoint.
 type RaftStateResponse struct {
-	Data struct {
-		Healthy          bool `json:"healthy"`
-		FailureTolerance int  `json:"failure_tolerance"`
-	} `json:"data"`
+	Data RaftStateResponseData `json:"data"`
 }
 
 // GetHealthBytes is a helper function to fetch the raw /v1/sys/health response
@@ -178,7 +190,7 @@ func GetHealth(ctx context.Context, serverAddr string, httpClient openbaotypes.O
 func GetRaftState(ctx context.Context, serverAddr, token string, httpClient openbaotypes.OpenBaoHTTPClient) (RaftStateResponse, error) {
 	stateBytes, err := GetRaftStateBytes(ctx, serverAddr, token, httpClient)
 	if err != nil {
-		return RaftStateResponse{}, fmt.Errorf("get health bytes: %w", err)
+		return RaftStateResponse{}, fmt.Errorf("get raft state: %w", err)
 	}
 
 	var stateResp RaftStateResponse

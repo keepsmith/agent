@@ -1,0 +1,33 @@
+{
+  "request_id": "c1ae9c82-451b-a2c4-cb81-a167287512c3",
+  "lease_id": "",
+  "renewable": false,
+  "lease_duration": 0,
+  "data": {
+    "failure_tolerance": 0,
+    "healthy": true,
+    "leader": "i-02c4b280e22665b99",
+    "servers": {
+      "i-02c4b280e22665b99": {
+        "id": "i-02c4b280e22665b99",
+        "name": "i-02c4b280e22665b99",
+        "address": "ip-10-64-8-70.eu-central-1.compute.internal:8201",
+        "node_status": "alive",
+        "last_contact": "0s",
+        "last_term": 3,
+        "last_index": 633,
+        "healthy": true,
+        "stable_since": "2026-09-07T16:40:41.900203777Z",
+        "status": "leader",
+        "version": "2.5.5",
+        "node_type": "voter"
+      }
+    },
+    "voters": [
+      "i-02c4b280e22665b99"
+    ]
+  },
+  "wrap_info": null,
+  "warnings": null,
+  "auth": null
+}

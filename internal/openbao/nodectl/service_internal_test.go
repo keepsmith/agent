@@ -1,6 +1,6 @@
 //go:build aws && openbao
 
-package aws
+package nodectl
 
 import (
 	"testing"

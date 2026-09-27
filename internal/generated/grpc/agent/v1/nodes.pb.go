@@ -23,6 +23,55 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type NodeRole int32
+
+const (
+	NodeRole_NODE_ROLE_UNSPECIFIED NodeRole = 0
+	NodeRole_NODE_ROLE_AGENT       NodeRole = 1
+	NodeRole_NODE_ROLE_STACK       NodeRole = 2
+)
+
+// Enum value maps for NodeRole.
+var (
+	NodeRole_name = map[int32]string{
+		0: "NODE_ROLE_UNSPECIFIED",
+		1: "NODE_ROLE_AGENT",
+		2: "NODE_ROLE_STACK",
+	}
+	NodeRole_value = map[string]int32{
+		"NODE_ROLE_UNSPECIFIED": 0,
+		"NODE_ROLE_AGENT":       1,
+		"NODE_ROLE_STACK":       2,
+	}
+)
+
+func (x NodeRole) Enum() *NodeRole {
+	p := new(NodeRole)
+	*p = x
+	return p
+}
+
+func (x NodeRole) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (NodeRole) Descriptor() protoreflect.EnumDescriptor {
+	return file_agent_v1_nodes_proto_enumTypes[0].Descriptor()
+}
+
+func (NodeRole) Type() protoreflect.EnumType {
+	return &file_agent_v1_nodes_proto_enumTypes[0]
+}
+
+func (x NodeRole) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use NodeRole.Descriptor instead.
+func (NodeRole) EnumDescriptor() ([]byte, []int) {
+	return file_agent_v1_nodes_proto_rawDescGZIP(), []int{0}
+}
+
 type NodeRegistrationStatus int32
 
 const (
@@ -59,11 +108,11 @@ func (x NodeRegistrationStatus) String() string {
 }
 
 func (NodeRegistrationStatus) Descriptor() protoreflect.EnumDescriptor {
-	return file_agent_v1_nodes_proto_enumTypes[0].Descriptor()
+	return file_agent_v1_nodes_proto_enumTypes[1].Descriptor()
 }
 
 func (NodeRegistrationStatus) Type() protoreflect.EnumType {
-	return &file_agent_v1_nodes_proto_enumTypes[0]
+	return &file_agent_v1_nodes_proto_enumTypes[1]
 }
 
 func (x NodeRegistrationStatus) Number() protoreflect.EnumNumber {
@@ -72,16 +121,17 @@ func (x NodeRegistrationStatus) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use NodeRegistrationStatus.Descriptor instead.
 func (NodeRegistrationStatus) EnumDescriptor() ([]byte, []int) {
-	return file_agent_v1_nodes_proto_rawDescGZIP(), []int{0}
+	return file_agent_v1_nodes_proto_rawDescGZIP(), []int{1}
 }
 
 type Node struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	NodeIdentity  *v1.NodeIdentity       `protobuf:"bytes,1,opt,name=node_identity,json=nodeIdentity,proto3" json:"node_identity,omitempty"`
-	Hostname      string                 `protobuf:"bytes,2,opt,name=hostname,proto3" json:"hostname,omitempty"`
-	PrivateIpv4   string                 `protobuf:"bytes,3,opt,name=private_ipv4,json=privateIpv4,proto3" json:"private_ipv4,omitempty"`
-	CloudRegion   string                 `protobuf:"bytes,4,opt,name=cloud_region,json=cloudRegion,proto3" json:"cloud_region,omitempty"`
-	InstanceType  string                 `protobuf:"bytes,5,opt,name=instance_type,json=instanceType,proto3" json:"instance_type,omitempty"`
+	Role          NodeRole               `protobuf:"varint,2,opt,name=role,proto3,enum=agent.v1.NodeRole" json:"role,omitempty"`
+	Hostname      string                 `protobuf:"bytes,3,opt,name=hostname,proto3" json:"hostname,omitempty"`
+	PrivateIpv4   string                 `protobuf:"bytes,4,opt,name=private_ipv4,json=privateIpv4,proto3" json:"private_ipv4,omitempty"`
+	CloudRegion   string                 `protobuf:"bytes,5,opt,name=cloud_region,json=cloudRegion,proto3" json:"cloud_region,omitempty"`
+	InstanceType  string                 `protobuf:"bytes,6,opt,name=instance_type,json=instanceType,proto3" json:"instance_type,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -123,6 +173,13 @@ func (x *Node) GetNodeIdentity() *v1.NodeIdentity {
 	return nil
 }
 
+func (x *Node) GetRole() NodeRole {
+	if x != nil {
+		return x.Role
+	}
+	return NodeRole_NODE_ROLE_UNSPECIFIED
+}
+
 func (x *Node) GetHostname() string {
 	if x != nil {
 		return x.Hostname
@@ -151,30 +208,30 @@ func (x *Node) GetInstanceType() string {
 	return ""
 }
 
-type NodeConfig struct {
+type StackConfig struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Types that are valid to be assigned to StackConfig:
+	// Types that are valid to be assigned to Config:
 	//
-	//	*NodeConfig_Openbao
-	StackConfig   isNodeConfig_StackConfig `protobuf_oneof:"stack_config"`
+	//	*StackConfig_Openbao
+	Config        isStackConfig_Config `protobuf_oneof:"config"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *NodeConfig) Reset() {
-	*x = NodeConfig{}
+func (x *StackConfig) Reset() {
+	*x = StackConfig{}
 	mi := &file_agent_v1_nodes_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *NodeConfig) String() string {
+func (x *StackConfig) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*NodeConfig) ProtoMessage() {}
+func (*StackConfig) ProtoMessage() {}
 
-func (x *NodeConfig) ProtoReflect() protoreflect.Message {
+func (x *StackConfig) ProtoReflect() protoreflect.Message {
 	mi := &file_agent_v1_nodes_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -186,36 +243,36 @@ func (x *NodeConfig) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use NodeConfig.ProtoReflect.Descriptor instead.
-func (*NodeConfig) Descriptor() ([]byte, []int) {
+// Deprecated: Use StackConfig.ProtoReflect.Descriptor instead.
+func (*StackConfig) Descriptor() ([]byte, []int) {
 	return file_agent_v1_nodes_proto_rawDescGZIP(), []int{1}
 }
 
-func (x *NodeConfig) GetStackConfig() isNodeConfig_StackConfig {
+func (x *StackConfig) GetConfig() isStackConfig_Config {
 	if x != nil {
-		return x.StackConfig
+		return x.Config
 	}
 	return nil
 }
 
-func (x *NodeConfig) GetOpenbao() *v11.Config {
+func (x *StackConfig) GetOpenbao() *v11.Config {
 	if x != nil {
-		if x, ok := x.StackConfig.(*NodeConfig_Openbao); ok {
+		if x, ok := x.Config.(*StackConfig_Openbao); ok {
 			return x.Openbao
 		}
 	}
 	return nil
 }
 
-type isNodeConfig_StackConfig interface {
-	isNodeConfig_StackConfig()
+type isStackConfig_Config interface {
+	isStackConfig_Config()
 }
 
-type NodeConfig_Openbao struct {
+type StackConfig_Openbao struct {
 	Openbao *v11.Config `protobuf:"bytes,1,opt,name=openbao,proto3,oneof"`
 }
 
-func (*NodeConfig_Openbao) isNodeConfig_StackConfig() {}
+func (*StackConfig_Openbao) isStackConfig_Config() {}
 
 type ValidateNodeRequest struct {
 	state        protoimpl.MessageState `protogen:"open.v1"`
@@ -373,7 +430,7 @@ func (x *RegisterNodeRequest) GetNode() *Node {
 
 type RegisterNodeResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	NodeConfig    *NodeConfig            `protobuf:"bytes,1,opt,name=node_config,json=nodeConfig,proto3" json:"node_config,omitempty"`
+	StackConfig   *StackConfig           `protobuf:"bytes,1,opt,name=stack_config,json=stackConfig,proto3,oneof" json:"stack_config,omitempty"` // agent-only
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -408,9 +465,9 @@ func (*RegisterNodeResponse) Descriptor() ([]byte, []int) {
 	return file_agent_v1_nodes_proto_rawDescGZIP(), []int{5}
 }
 
-func (x *RegisterNodeResponse) GetNodeConfig() *NodeConfig {
+func (x *RegisterNodeResponse) GetStackConfig() *StackConfig {
 	if x != nil {
-		return x.NodeConfig
+		return x.StackConfig
 	}
 	return nil
 }
@@ -507,31 +564,35 @@ var File_agent_v1_nodes_proto protoreflect.FileDescriptor
 
 const file_agent_v1_nodes_proto_rawDesc = "" +
 	"\n" +
-	"\x14agent/v1/nodes.proto\x12\bagent.v1\x1a\x1bopenbao/v1/nodeconfig.proto\x1a\x1fopenbao/v1/nodevalidation.proto\x1a\x16shared/v1/shared.proto\"\xcb\x01\n" +
+	"\x14agent/v1/nodes.proto\x12\bagent.v1\x1a\x1copenbao/v1/stackconfig.proto\x1a\x1fopenbao/v1/nodevalidation.proto\x1a\x16shared/v1/shared.proto\"\xf3\x01\n" +
 	"\x04Node\x12<\n" +
-	"\rnode_identity\x18\x01 \x01(\v2\x17.shared.v1.NodeIdentityR\fnodeIdentity\x12\x1a\n" +
-	"\bhostname\x18\x02 \x01(\tR\bhostname\x12!\n" +
-	"\fprivate_ipv4\x18\x03 \x01(\tR\vprivateIpv4\x12!\n" +
-	"\fcloud_region\x18\x04 \x01(\tR\vcloudRegion\x12#\n" +
-	"\rinstance_type\x18\x05 \x01(\tR\finstanceType\"L\n" +
-	"\n" +
-	"NodeConfig\x12.\n" +
-	"\aopenbao\x18\x01 \x01(\v2\x12.openbao.v1.ConfigH\x00R\aopenbaoB\x0e\n" +
-	"\fstack_config\"\x9e\x01\n" +
+	"\rnode_identity\x18\x01 \x01(\v2\x17.shared.v1.NodeIdentityR\fnodeIdentity\x12&\n" +
+	"\x04role\x18\x02 \x01(\x0e2\x12.agent.v1.NodeRoleR\x04role\x12\x1a\n" +
+	"\bhostname\x18\x03 \x01(\tR\bhostname\x12!\n" +
+	"\fprivate_ipv4\x18\x04 \x01(\tR\vprivateIpv4\x12!\n" +
+	"\fcloud_region\x18\x05 \x01(\tR\vcloudRegion\x12#\n" +
+	"\rinstance_type\x18\x06 \x01(\tR\finstanceType\"G\n" +
+	"\vStackConfig\x12.\n" +
+	"\aopenbao\x18\x01 \x01(\v2\x12.openbao.v1.ConfigH\x00R\aopenbaoB\b\n" +
+	"\x06config\"\x9e\x01\n" +
 	"\x13ValidateNodeRequest\x12<\n" +
 	"\rnode_identity\x18\x01 \x01(\v2\x17.shared.v1.NodeIdentityR\fnodeIdentity\x126\n" +
 	"\aopenbao\x18\x02 \x01(\v2\x1a.openbao.v1.NodeValidationH\x00R\aopenbaoB\x11\n" +
 	"\x0fvalidation_data\"\x16\n" +
 	"\x14ValidateNodeResponse\"9\n" +
 	"\x13RegisterNodeRequest\x12\"\n" +
-	"\x04node\x18\x01 \x01(\v2\x0e.agent.v1.NodeR\x04node\"M\n" +
-	"\x14RegisterNodeResponse\x125\n" +
-	"\vnode_config\x18\x01 \x01(\v2\x14.agent.v1.NodeConfigR\n" +
-	"nodeConfig\"`\n" +
+	"\x04node\x18\x01 \x01(\v2\x0e.agent.v1.NodeR\x04node\"f\n" +
+	"\x14RegisterNodeResponse\x12=\n" +
+	"\fstack_config\x18\x01 \x01(\v2\x15.agent.v1.StackConfigH\x00R\vstackConfig\x88\x01\x01B\x0f\n" +
+	"\r_stack_config\"`\n" +
 	" GetNodeRegistrationStatusRequest\x12<\n" +
 	"\rnode_identity\x18\x01 \x01(\v2\x17.shared.v1.NodeIdentityR\fnodeIdentity\"]\n" +
 	"!GetNodeRegistrationStatusResponse\x128\n" +
-	"\x06status\x18\x01 \x01(\x0e2 .agent.v1.NodeRegistrationStatusR\x06status*\xb6\x01\n" +
+	"\x06status\x18\x01 \x01(\x0e2 .agent.v1.NodeRegistrationStatusR\x06status*O\n" +
+	"\bNodeRole\x12\x19\n" +
+	"\x15NODE_ROLE_UNSPECIFIED\x10\x00\x12\x13\n" +
+	"\x0fNODE_ROLE_AGENT\x10\x01\x12\x13\n" +
+	"\x0fNODE_ROLE_STACK\x10\x02*\xb6\x01\n" +
 	"\x16NodeRegistrationStatus\x12(\n" +
 	"$NODE_REGISTRATION_STATUS_UNSPECIFIED\x10\x00\x12$\n" +
 	" NODE_REGISTRATION_STATUS_WAITING\x10\x01\x12'\n" +
@@ -556,42 +617,44 @@ func file_agent_v1_nodes_proto_rawDescGZIP() []byte {
 	return file_agent_v1_nodes_proto_rawDescData
 }
 
-var file_agent_v1_nodes_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_agent_v1_nodes_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
 var file_agent_v1_nodes_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_agent_v1_nodes_proto_goTypes = []any{
-	(NodeRegistrationStatus)(0),               // 0: agent.v1.NodeRegistrationStatus
-	(*Node)(nil),                              // 1: agent.v1.Node
-	(*NodeConfig)(nil),                        // 2: agent.v1.NodeConfig
-	(*ValidateNodeRequest)(nil),               // 3: agent.v1.ValidateNodeRequest
-	(*ValidateNodeResponse)(nil),              // 4: agent.v1.ValidateNodeResponse
-	(*RegisterNodeRequest)(nil),               // 5: agent.v1.RegisterNodeRequest
-	(*RegisterNodeResponse)(nil),              // 6: agent.v1.RegisterNodeResponse
-	(*GetNodeRegistrationStatusRequest)(nil),  // 7: agent.v1.GetNodeRegistrationStatusRequest
-	(*GetNodeRegistrationStatusResponse)(nil), // 8: agent.v1.GetNodeRegistrationStatusResponse
-	(*v1.NodeIdentity)(nil),                   // 9: shared.v1.NodeIdentity
-	(*v11.Config)(nil),                        // 10: openbao.v1.Config
-	(*v11.NodeValidation)(nil),                // 11: openbao.v1.NodeValidation
+	(NodeRole)(0),                             // 0: agent.v1.NodeRole
+	(NodeRegistrationStatus)(0),               // 1: agent.v1.NodeRegistrationStatus
+	(*Node)(nil),                              // 2: agent.v1.Node
+	(*StackConfig)(nil),                       // 3: agent.v1.StackConfig
+	(*ValidateNodeRequest)(nil),               // 4: agent.v1.ValidateNodeRequest
+	(*ValidateNodeResponse)(nil),              // 5: agent.v1.ValidateNodeResponse
+	(*RegisterNodeRequest)(nil),               // 6: agent.v1.RegisterNodeRequest
+	(*RegisterNodeResponse)(nil),              // 7: agent.v1.RegisterNodeResponse
+	(*GetNodeRegistrationStatusRequest)(nil),  // 8: agent.v1.GetNodeRegistrationStatusRequest
+	(*GetNodeRegistrationStatusResponse)(nil), // 9: agent.v1.GetNodeRegistrationStatusResponse
+	(*v1.NodeIdentity)(nil),                   // 10: shared.v1.NodeIdentity
+	(*v11.Config)(nil),                        // 11: openbao.v1.Config
+	(*v11.NodeValidation)(nil),                // 12: openbao.v1.NodeValidation
 }
 var file_agent_v1_nodes_proto_depIdxs = []int32{
-	9,  // 0: agent.v1.Node.node_identity:type_name -> shared.v1.NodeIdentity
-	10, // 1: agent.v1.NodeConfig.openbao:type_name -> openbao.v1.Config
-	9,  // 2: agent.v1.ValidateNodeRequest.node_identity:type_name -> shared.v1.NodeIdentity
-	11, // 3: agent.v1.ValidateNodeRequest.openbao:type_name -> openbao.v1.NodeValidation
-	1,  // 4: agent.v1.RegisterNodeRequest.node:type_name -> agent.v1.Node
-	2,  // 5: agent.v1.RegisterNodeResponse.node_config:type_name -> agent.v1.NodeConfig
-	9,  // 6: agent.v1.GetNodeRegistrationStatusRequest.node_identity:type_name -> shared.v1.NodeIdentity
-	0,  // 7: agent.v1.GetNodeRegistrationStatusResponse.status:type_name -> agent.v1.NodeRegistrationStatus
-	3,  // 8: agent.v1.NodeService.ValidateNode:input_type -> agent.v1.ValidateNodeRequest
-	5,  // 9: agent.v1.NodeService.RegisterNode:input_type -> agent.v1.RegisterNodeRequest
-	7,  // 10: agent.v1.NodeService.GetNodeRegistrationStatus:input_type -> agent.v1.GetNodeRegistrationStatusRequest
-	4,  // 11: agent.v1.NodeService.ValidateNode:output_type -> agent.v1.ValidateNodeResponse
-	6,  // 12: agent.v1.NodeService.RegisterNode:output_type -> agent.v1.RegisterNodeResponse
-	8,  // 13: agent.v1.NodeService.GetNodeRegistrationStatus:output_type -> agent.v1.GetNodeRegistrationStatusResponse
-	11, // [11:14] is the sub-list for method output_type
-	8,  // [8:11] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	10, // 0: agent.v1.Node.node_identity:type_name -> shared.v1.NodeIdentity
+	0,  // 1: agent.v1.Node.role:type_name -> agent.v1.NodeRole
+	11, // 2: agent.v1.StackConfig.openbao:type_name -> openbao.v1.Config
+	10, // 3: agent.v1.ValidateNodeRequest.node_identity:type_name -> shared.v1.NodeIdentity
+	12, // 4: agent.v1.ValidateNodeRequest.openbao:type_name -> openbao.v1.NodeValidation
+	2,  // 5: agent.v1.RegisterNodeRequest.node:type_name -> agent.v1.Node
+	3,  // 6: agent.v1.RegisterNodeResponse.stack_config:type_name -> agent.v1.StackConfig
+	10, // 7: agent.v1.GetNodeRegistrationStatusRequest.node_identity:type_name -> shared.v1.NodeIdentity
+	1,  // 8: agent.v1.GetNodeRegistrationStatusResponse.status:type_name -> agent.v1.NodeRegistrationStatus
+	4,  // 9: agent.v1.NodeService.ValidateNode:input_type -> agent.v1.ValidateNodeRequest
+	6,  // 10: agent.v1.NodeService.RegisterNode:input_type -> agent.v1.RegisterNodeRequest
+	8,  // 11: agent.v1.NodeService.GetNodeRegistrationStatus:input_type -> agent.v1.GetNodeRegistrationStatusRequest
+	5,  // 12: agent.v1.NodeService.ValidateNode:output_type -> agent.v1.ValidateNodeResponse
+	7,  // 13: agent.v1.NodeService.RegisterNode:output_type -> agent.v1.RegisterNodeResponse
+	9,  // 14: agent.v1.NodeService.GetNodeRegistrationStatus:output_type -> agent.v1.GetNodeRegistrationStatusResponse
+	12, // [12:15] is the sub-list for method output_type
+	9,  // [9:12] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_agent_v1_nodes_proto_init() }
@@ -600,17 +663,18 @@ func file_agent_v1_nodes_proto_init() {
 		return
 	}
 	file_agent_v1_nodes_proto_msgTypes[1].OneofWrappers = []any{
-		(*NodeConfig_Openbao)(nil),
+		(*StackConfig_Openbao)(nil),
 	}
 	file_agent_v1_nodes_proto_msgTypes[2].OneofWrappers = []any{
 		(*ValidateNodeRequest_Openbao)(nil),
 	}
+	file_agent_v1_nodes_proto_msgTypes[5].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_agent_v1_nodes_proto_rawDesc), len(file_agent_v1_nodes_proto_rawDesc)),
-			NumEnums:      1,
+			NumEnums:      2,
 			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   1,

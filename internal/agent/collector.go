@@ -2,30 +2,19 @@ package agent
 
 import (
 	"context"
+	"errors"
 	"fmt"
-	"net"
-	"os"
+	"log/slog"
+	"net/http"
+	"sync"
 	"time"
 
-	"github.com/shirou/gopsutil/v4/cpu"
-	"github.com/shirou/gopsutil/v4/disk"
-	"github.com/shirou/gopsutil/v4/load"
-	"github.com/shirou/gopsutil/v4/mem"
-	gopsnet "github.com/shirou/gopsutil/v4/net"
+	promclientmodel "github.com/prometheus/client_model/go"
+	promexpfmt "github.com/prometheus/common/expfmt"
+	promcommonmodel "github.com/prometheus/common/model"
+
+	"github.com/keepsmith/agent/internal/types"
 )
-
-// CloudInfoProvider returns information about a cloud provider.
-type CloudInfoProvider interface {
-	Name() string
-	GetInstanceID() string
-	GetRegion() string
-}
-
-// NodeInfo holds information about the node.
-type NodeInfo struct {
-	Hostname    string
-	PrivateIPv4 string
-}
 
 // DiskUsage holds disk usage data.
 type DiskUsage struct {
@@ -34,8 +23,9 @@ type DiskUsage struct {
 	Used  uint64
 }
 
-// Metrics holds system metrics.
+// Metrics holds per-node metrics.
 type Metrics struct {
+	Node                 types.Node
 	Timestamp            time.Time
 	CPUPercent           float64
 	MemoryUsedBytes      uint64
@@ -46,151 +36,289 @@ type Metrics struct {
 	LoadAverage15m       float64
 	NetworkTxBytesPerSec float64
 	NetworkRxBytesPerSec float64
-	CustomMetrics        map[string]any
 }
 
-// MetricsPayload wraps all metrics data for transport.
+// MetricsPayload wraps all node metrics data for transport.
 type MetricsPayload struct {
 	AgentVersion string
 	Metrics      []Metrics
 }
 
-// MetricsCollector collects node info and metrics.
+// MetricsCollector collects node metrics.
 type MetricsCollector interface {
-	CollectNodeInfo(ctx context.Context) (NodeInfo, error)
-	CollectMetrics(ctx context.Context) (Metrics, error)
+	CollectMetrics(ctx context.Context) ([]Metrics, error)
 }
 
-type netIOSnapshot struct {
-	bytesSent uint64
-	bytesRecv uint64
-	at        time.Time
+type metricsSample struct {
+	timestamp      time.Time
+	cpuTotalSecs   float64
+	cpuIdleSecs    float64
+	networkRxBytes float64
+	networkTxBytes float64
 }
 
 // Collector collects metrics.
 type Collector struct {
-	cloudInfoProvider CloudInfoProvider
-	metricsGetter     MetricsGetter
-	prevNetIO         *netIOSnapshot
+	cloudProvider types.CloudProvider
+	httpClient    types.HTTPClient
+	cfg           Config
+	logger        *slog.Logger
+	mu            sync.Mutex
+	previous      map[string]metricsSample
 }
 
-// MetricsGetter gets metrics, probably for some specific stack.
-type MetricsGetter interface {
-	GetMetrics(ctx context.Context) (map[string]any, error)
-}
-
-// NewCollector returns a new Collector.
-func NewCollector(cloudInfoProvider CloudInfoProvider, metricsGetter MetricsGetter) *Collector {
+// NewCollector builds a new [*Collector].
+func NewCollector(
+	cloudProvider types.CloudProvider,
+	httpClient types.HTTPClient,
+	cfg Config,
+	logger *slog.Logger,
+) *Collector {
 	return &Collector{
-		cloudInfoProvider: cloudInfoProvider,
-		metricsGetter:     metricsGetter,
+		cloudProvider: cloudProvider,
+		httpClient:    httpClient,
+		cfg:           cfg,
+		logger:        logger,
+		previous:      make(map[string]metricsSample),
 	}
 }
 
-// CollectNodeInfo collects node info.
-func (c *Collector) CollectNodeInfo(context.Context) (NodeInfo, error) {
-	hostname, err := os.Hostname()
+// CollectMetrics implements [MetricsCollector].
+func (c *Collector) CollectMetrics(ctx context.Context) ([]Metrics, error) {
+	const nodeExporterPort = 9100
+	const metricsPath = "/metrics"
+
+	nodes, err := c.cloudProvider.GetNodes(ctx, c.cfg.StackID)
 	if err != nil {
-		return NodeInfo{}, err
+		return nil, fmt.Errorf("get nodes: %w", err)
 	}
 
-	return NodeInfo{
-		Hostname:    hostname,
-		PrivateIPv4: c.getPrivateIP(),
-	}, nil
-}
+	// Allow extra milliseconds, for collecting and processing the goroutines.
+	// There is no I/O here, a static 250ms is more than adequate.
+	ctx, cancel := context.WithTimeout(ctx, c.cfg.CollectMetricsTimeout+250*time.Millisecond)
+	defer cancel()
 
-// CollectMetrics collects metrics.
-func (c *Collector) CollectMetrics(ctx context.Context) (Metrics, error) {
-	m := Metrics{
-		Timestamp: time.Now().UTC(),
-	}
+	var wg sync.WaitGroup
 
-	cpuPercent, err := cpu.Percent(0, false)
-	if err == nil && len(cpuPercent) > 0 {
-		m.CPUPercent = cpuPercent[0]
-	}
+	nodeMetrics := make([]Metrics, 0, len(nodes))
+	resultsC := make(chan Metrics)
 
-	memInfo, err := mem.VirtualMemory()
-	if err == nil {
-		m.MemoryUsedBytes = memInfo.Used
-		m.MemoryTotalBytes = memInfo.Total
-	}
+	for _, node := range nodes {
+		scrapeHost := node.Hostname
+		if node.CloudInstanceID == c.cloudProvider.GetInstanceID() {
+			scrapeHost = "127.0.0.1"
+		}
 
-	partitions, err := disk.Partitions(false)
-	if err == nil {
-		for _, p := range partitions {
-			usage, err := disk.Usage(p.Mountpoint)
+		wg.Go(func() {
+			logErr := func(err error) {
+				c.logger.Error("Error collecting node metrics", "cloud_instance_id", node.CloudInstanceID, "err", err)
+			}
+
+			reqCtx, reqCancel := context.WithTimeout(ctx, c.cfg.CollectMetricsTimeout)
+			defer reqCancel()
+
+			req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, fmt.Sprintf("http://%s:%d%s", scrapeHost, nodeExporterPort, metricsPath), nil)
 			if err != nil {
-				continue
+				logErr(err)
+				return
 			}
-			m.DiskUsage = append(m.DiskUsage, DiskUsage{
-				Path:  p.Mountpoint,
-				Total: usage.Total,
-				Used:  usage.Used,
-			})
-		}
-	}
 
-	loadAvg, err := load.Avg()
-	if err == nil {
-		m.LoadAverage1m = loadAvg.Load1
-		m.LoadAverage5m = loadAvg.Load5
-		m.LoadAverage15m = loadAvg.Load15
-	}
-
-	netIO, err := gopsnet.IOCounters(false)
-	if err == nil && len(netIO) > 0 {
-		now := time.Now()
-		cur := netIO[0]
-		if c.prevNetIO != nil {
-			elapsed := now.Sub(c.prevNetIO.at).Seconds()
-			if elapsed > 0 {
-				m.NetworkTxBytesPerSec = float64(cur.BytesSent-c.prevNetIO.bytesSent) / elapsed
-				m.NetworkRxBytesPerSec = float64(cur.BytesRecv-c.prevNetIO.bytesRecv) / elapsed
+			resp, err := c.httpClient.Do(req)
+			if err != nil {
+				logErr(err)
+				return
 			}
-		}
-		c.prevNetIO = &netIOSnapshot{bytesSent: cur.BytesSent, bytesRecv: cur.BytesRecv, at: now}
+			defer resp.Body.Close() //nolint:errcheck
+
+			if resp.StatusCode != http.StatusOK {
+				logErr(fmt.Errorf("unexpected status code %d", resp.StatusCode))
+				return
+			}
+
+			parser := promexpfmt.NewTextParser(promcommonmodel.LegacyValidation)
+			families, err := parser.TextToMetricFamilies(resp.Body)
+			if err != nil {
+				logErr(err)
+				return
+			}
+
+			memTotalBytes, ok := gaugeValue(families, "node_memory_MemTotal_bytes")
+			if !ok {
+				logErr(errors.New("failed to get gauge value node_memory_MemTotal_bytes"))
+				return
+			}
+
+			memAvailableBytes, ok := gaugeValue(families, "node_memory_MemAvailable_bytes")
+			if !ok {
+				logErr(errors.New("failed to get gauge value node_memory_MemAvailable_bytes"))
+				return
+			}
+
+			memoryUsedBytes := memTotalBytes - memAvailableBytes
+
+			load1, load1OK := gaugeValue(families, "node_load1")
+			if !load1OK {
+				logErr(errors.New("failed to get gauge value node_load1"))
+			}
+			load5, load5OK := gaugeValue(families, "node_load5")
+			if !load5OK {
+				logErr(errors.New("failed to get gauge value node_load5"))
+			}
+			load15, load15OK := gaugeValue(families, "node_load15")
+			if !load15OK {
+				logErr(errors.New("failed to get gauge value node_load15"))
+			}
+
+			cpuTotal, cpuIdle := cpuSeconds(families)
+			networkRx, networkTx := networkBytes(families)
+			timestamp := scrapeTimestamp(families)
+
+			c.mu.Lock()
+			// previous is never pruned of old entries
+			prev, ok := c.previous[node.CloudInstanceID]
+			c.previous[node.CloudInstanceID] = metricsSample{timestamp, cpuTotal, cpuIdle, networkRx, networkTx}
+			c.mu.Unlock()
+
+			metrics := Metrics{
+				Node:             node,
+				DiskUsage:        diskUsage(families),
+				LoadAverage1m:    load1,
+				LoadAverage5m:    load5,
+				LoadAverage15m:   load15,
+				MemoryTotalBytes: uint64(memTotalBytes),
+				MemoryUsedBytes:  uint64(memoryUsedBytes),
+				Timestamp:        timestamp,
+			}
+
+			if ok {
+				if elapsed := timestamp.Sub(prev.timestamp).Seconds(); elapsed > 0 {
+					if totalDelta := cpuTotal - prev.cpuTotalSecs; totalDelta > 0 {
+						metrics.CPUPercent = (totalDelta - (cpuIdle - prev.cpuIdleSecs)) / totalDelta * 100
+					}
+					metrics.NetworkRxBytesPerSec = (networkRx - prev.networkRxBytes) / elapsed
+					metrics.NetworkTxBytesPerSec = (networkTx - prev.networkTxBytes) / elapsed
+				}
+			}
+
+			resultsC <- metrics
+		})
 	}
 
-	customMetrics, err := c.metricsGetter.GetMetrics(ctx)
-	if err != nil {
-		return Metrics{}, fmt.Errorf("get metrics: %w", err)
-	}
-	m.CustomMetrics = customMetrics
+	go func() {
+		wg.Wait()
+		close(resultsC)
+	}()
 
-	return m, nil
+	for result := range resultsC {
+		nodeMetrics = append(nodeMetrics, result)
+	}
+
+	return nodeMetrics, nil
 }
 
-func (c *Collector) getPrivateIP() string {
-	addrs, err := net.InterfaceAddrs()
-	if err != nil {
-		return ""
+func gaugeValue(families map[string]*promclientmodel.MetricFamily, name string) (float64, bool) {
+	family, ok := families[name]
+	if !ok || len(family.GetMetric()) == 0 {
+		return 0, false
 	}
 
-	for _, addr := range addrs {
-		if ipNet, ok := addr.(*net.IPNet); ok && !ipNet.IP.IsLoopback() {
-			if ipNet.IP.To4() != nil && isPrivateIP(ipNet.IP) {
-				return ipNet.IP.String()
-			}
+	return family.GetMetric()[0].GetGauge().GetValue(), true
+}
+
+func labelValue(m *promclientmodel.Metric, name string) string {
+	for _, l := range m.GetLabel() {
+		if l.GetName() == name {
+			return l.GetValue()
 		}
 	}
 
 	return ""
 }
 
-func isPrivateIP(ip net.IP) bool {
-	privateRanges := []string{
-		"10.0.0.0/8",
-		"172.16.0.0/12",
-		"192.168.0.0/16",
+func scrapeTimestamp(families map[string]*promclientmodel.MetricFamily) time.Time {
+	if v, ok := gaugeValue(families, "node_time_seconds"); ok {
+		return time.Unix(0, int64(v*float64(time.Second)))
 	}
 
-	for _, cidr := range privateRanges {
-		_, network, _ := net.ParseCIDR(cidr)
-		if network.Contains(ip) {
-			return true
+	return time.Now()
+}
+
+func cpuSeconds(families map[string]*promclientmodel.MetricFamily) (total, idle float64) {
+	family, ok := families["node_cpu_seconds_total"]
+	if !ok {
+		return 0, 0
+	}
+
+	for _, m := range family.GetMetric() {
+		v := m.GetCounter().GetValue()
+		total += v
+
+		if labelValue(m, "mode") == "idle" {
+			idle += v
 		}
 	}
-	return false
+
+	return total, idle
+}
+
+func networkBytes(families map[string]*promclientmodel.MetricFamily) (rx, tx float64) {
+	if family, ok := families["node_network_receive_bytes_total"]; ok {
+		for _, m := range family.GetMetric() {
+			if labelValue(m, "device") == "lo" {
+				continue
+			}
+
+			rx += m.GetCounter().GetValue()
+		}
+	}
+
+	if family, ok := families["node_network_transmit_bytes_total"]; ok {
+		for _, m := range family.GetMetric() {
+			if labelValue(m, "device") == "lo" {
+				continue
+			}
+
+			tx += m.GetCounter().GetValue()
+		}
+	}
+
+	return rx, tx
+}
+
+var pseudoFilesystems = map[string]bool{
+	"tmpfs": true, "devtmpfs": true, "overlay": true, "squashfs": true,
+	"proc": true, "sysfs": true, "cgroup": true, "cgroup2": true,
+	"debugfs": true, "tracefs": true, "devpts": true, "mqueue": true,
+	"hugetlbfs": true, "pstore": true, "bpf": true, "autofs": true,
+}
+
+func diskUsage(families map[string]*promclientmodel.MetricFamily) []DiskUsage {
+	sizeFamily, ok := families["node_filesystem_size_bytes"]
+	if !ok {
+		return nil
+	}
+
+	freeByMount := make(map[string]float64)
+	if freeFamily, ok := families["node_filesystem_free_bytes"]; ok {
+		for _, m := range freeFamily.GetMetric() {
+			freeByMount[labelValue(m, "mountpoint")] = m.GetGauge().GetValue()
+		}
+	}
+
+	var usages []DiskUsage
+	for _, m := range sizeFamily.GetMetric() {
+		if pseudoFilesystems[labelValue(m, "fstype")] {
+			continue
+		}
+
+		mountpoint := labelValue(m, "mountpoint")
+		total := m.GetGauge().GetValue()
+		usages = append(usages, DiskUsage{
+			Path:  mountpoint,
+			Total: uint64(total),
+			Used:  uint64(total - freeByMount[mountpoint]),
+		})
+	}
+
+	return usages
 }

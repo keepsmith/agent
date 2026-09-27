@@ -4,10 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"net/http"
-	"net/http/httptest"
 	"os"
-	"os/exec"
 	"testing"
 	"time"
 
@@ -24,7 +21,50 @@ import (
 	openbaov1 "github.com/keepsmith/agent/internal/generated/grpc/openbao/v1"
 	sharedv1 "github.com/keepsmith/agent/internal/generated/grpc/shared/v1"
 	"github.com/keepsmith/agent/internal/generated/mocks"
+	"github.com/keepsmith/agent/internal/types"
 )
+
+var agentNode = types.Node{
+	CloudInstanceID: "i-123",
+	CloudProvider:   "aws",
+	CloudRegion:     "eu-west-1",
+	Hostname:        "test-host",
+	InstanceType:    "t3.medium",
+	PrivateIPV4:     "10.0.0.1",
+	Role:            types.NodeRoleAgent,
+}
+
+func agentNodeIdentity() *sharedv1.NodeIdentity {
+	return &sharedv1.NodeIdentity{
+		CloudProvider:   sharedv1.CloudProvider_CLOUD_PROVIDER_AWS,
+		CloudInstanceId: "i-123",
+	}
+}
+
+func registerNodeRequest() *agentv1.RegisterNodeRequest {
+	return &agentv1.RegisterNodeRequest{
+		Node: &agentv1.Node{
+			NodeIdentity: agentNodeIdentity(),
+			Role:         agentv1.NodeRole_NODE_ROLE_AGENT,
+			Hostname:     "test-host",
+			PrivateIpv4:  "10.0.0.1",
+			CloudRegion:  "eu-west-1",
+			InstanceType: "t3.medium",
+		},
+	}
+}
+
+func registerNodeResponse() *agentv1.RegisterNodeResponse {
+	return &agentv1.RegisterNodeResponse{
+		StackConfig: &agentv1.StackConfig{
+			Config: &agentv1.StackConfig_Openbao{
+				Openbao: &openbaov1.Config{
+					SnapshotConfig: &openbaov1.SnapshotConfig{PeriodicIntervalSeconds: 3600},
+				},
+			},
+		},
+	}
+}
 
 func TestAgent(t *testing.T) {
 	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelDebug}))
@@ -32,11 +72,8 @@ func TestAgent(t *testing.T) {
 	t.Run("registers node and sends metrics on start", func(t *testing.T) {
 		collector := mocks.NewMetricsCollector(t)
 		collector.EXPECT().
-			CollectNodeInfo(mock.Anything).
-			Return(agent.NodeInfo{Hostname: "test-host"}, nil)
-		collector.EXPECT().
 			CollectMetrics(mock.Anything).
-			Return(agent.Metrics{CPUPercent: 50.0}, nil).
+			Return([]agent.Metrics{{Node: agentNode, CPUPercent: 50.0}}, nil).
 			Once()
 
 		task := &agentv1.Task{
@@ -50,42 +87,17 @@ func TestAgent(t *testing.T) {
 		apiClient := mocks.NewAPIClient(t)
 		apiClient.
 			EXPECT().
-			RegisterNode(mock.Anything, &agentv1.RegisterNodeRequest{
-				Node: &agentv1.Node{
-					Hostname: "test-host",
-					NodeIdentity: &sharedv1.NodeIdentity{
-						CloudProvider:   sharedv1.CloudProvider_CLOUD_PROVIDER_AWS,
-						CloudInstanceId: "i-123",
-					},
-					CloudRegion:  "eu-west-1",
-					InstanceType: "t3.medium",
-				},
-			}).
+			RegisterNode(mock.Anything, registerNodeRequest()).
 			Once().
-			Return(&agentv1.RegisterNodeResponse{
-				NodeConfig: &agentv1.NodeConfig{
-					StackConfig: &agentv1.NodeConfig_Openbao{
-						Openbao: &openbaov1.Config{
-							SnapshotConfig: &openbaov1.SnapshotConfig{
-								PeriodicIntervalSeconds: 3600,
-							},
-						},
-					},
-				},
-			}, nil)
+			Return(registerNodeResponse(), nil)
 		apiClient.
 			EXPECT().
-			PostMetrics(mock.Anything, mock.Anything).
+			PostNodeMetrics(mock.Anything, mock.Anything).
 			Once().
-			Return(&agentv1.PostMetricsResponse{}, nil)
+			Return(&agentv1.PostNodeMetricsResponse{}, nil)
 		apiClient.
 			EXPECT().
-			PollTask(mock.Anything, &agentv1.PollTaskRequest{
-				NodeIdentity: &sharedv1.NodeIdentity{
-					CloudProvider:   sharedv1.CloudProvider_CLOUD_PROVIDER_AWS,
-					CloudInstanceId: "i-123",
-				},
-			}).
+			PollTask(mock.Anything, &agentv1.PollTaskRequest{AgentIdentity: agentNodeIdentity()}).
 			Return(&agentv1.PollTaskResponse{Task: task}, nil)
 		apiClient.
 			EXPECT().
@@ -93,13 +105,16 @@ func TestAgent(t *testing.T) {
 			Return(&agentv1.CompleteTaskResponse{}, nil)
 
 		taskHandler := mocks.NewTaskHandler(t)
-		taskHandler.EXPECT().Handle(mock.Anything, task, mock.Anything).Return(nil, nil)
+		taskHandler.
+			EXPECT().
+			Handle(mock.Anything, task, mock.MatchedBy(func(stackCfg *agentv1.StackConfig) bool {
+				return stackCfg.GetOpenbao().GetSnapshotConfig().GetPeriodicIntervalSeconds() == 3600
+			})).
+			Return(nil, nil)
 
 		cloudProvider := mocks.NewCloudProvider(t)
 		cloudProvider.EXPECT().Name().Return("aws")
 		cloudProvider.EXPECT().GetInstanceID().Return("i-123")
-		cloudProvider.EXPECT().GetInstanceType().Return("t3.medium")
-		cloudProvider.EXPECT().GetRegion().Return("eu-west-1")
 
 		stackProvider := mocks.NewStackProvider(t)
 		stackProvider.EXPECT().GetTaskHandler().Return(taskHandler)
@@ -116,7 +131,7 @@ func TestAgent(t *testing.T) {
 		ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
 		defer cancel()
 
-		a := agent.New(apiClient, cloudProvider, stackProvider, exec.CommandContext, cfg, logger, agent.WithCollector(collector))
+		a := agent.New(apiClient, mocks.NewHTTPClient(t), cloudProvider, stackProvider, cfg, logger, agent.WithCollector(collector))
 		require.Equal(t, context.DeadlineExceeded, a.Run(ctx))
 	})
 
@@ -130,42 +145,31 @@ func TestAgent(t *testing.T) {
 			EXPECT().
 			RegisterNode(mock.Anything, mock.Anything).
 			Once().
-			Return(&agentv1.RegisterNodeResponse{
-				NodeConfig: &agentv1.NodeConfig{
-					StackConfig: &agentv1.NodeConfig_Openbao{
-						Openbao: &openbaov1.Config{
-							SnapshotConfig: &openbaov1.SnapshotConfig{PeriodicIntervalSeconds: 3600},
-						},
-					},
-				},
-			}, nil)
+			Return(registerNodeResponse(), nil)
 		apiClient.
 			EXPECT().
-			PostMetrics(mock.Anything, mock.Anything).
-			RunAndReturn(func(_ context.Context, req *agentv1.PostMetricsRequest, _ ...grpc.CallOption) (*agentv1.PostMetricsResponse, error) {
+			PostNodeMetrics(mock.Anything, mock.Anything).
+			RunAndReturn(func(_ context.Context, req *agentv1.PostNodeMetricsRequest, _ ...grpc.CallOption) (*agentv1.PostNodeMetricsResponse, error) {
 				requestCount++
 
 				if requestCount < 3 {
 					return nil, errors.New("boom")
 				}
 
-				assert.Len(t, req.GetMetrics(), 1)
+				assert.Len(t, req.GetNodeMetrics(), 1)
 
 				cancel()
-				return &agentv1.PostMetricsResponse{}, nil
+				return &agentv1.PostNodeMetricsResponse{}, nil
 			})
 
 		collector := mocks.NewMetricsCollector(t)
-		collector.EXPECT().CollectNodeInfo(mock.Anything).Return(agent.NodeInfo{Hostname: "test-host"}, nil).Once()
-		collector.EXPECT().CollectMetrics(mock.Anything).Return(agent.Metrics{}, nil)
+		collector.EXPECT().CollectMetrics(mock.Anything).Return([]agent.Metrics{{Node: agentNode}}, nil)
 
 		taskHandler := mocks.NewTaskHandler(t)
 
 		cloudProvider := mocks.NewCloudProvider(t)
 		cloudProvider.EXPECT().Name().Return("aws")
 		cloudProvider.EXPECT().GetInstanceID().Return("i-123")
-		cloudProvider.EXPECT().GetInstanceType().Return("t3.medium")
-		cloudProvider.EXPECT().GetRegion().Return("eu-west-1")
 
 		stackProvider := mocks.NewStackProvider(t)
 		stackProvider.EXPECT().GetTaskHandler().Return(taskHandler)
@@ -178,13 +182,13 @@ func TestAgent(t *testing.T) {
 			AgentVersion:            "test",
 		}
 
-		a := agent.New(apiClient, cloudProvider, stackProvider, exec.CommandContext, cfg, logger, agent.WithCollector(collector))
+		a := agent.New(apiClient, mocks.NewHTTPClient(t), cloudProvider, stackProvider, cfg, logger, agent.WithCollector(collector))
 		_ = a.Run(ctx)
 
 		assert.Equal(t, 3, requestCount)
 	})
 
-	t.Run("buffers previous metrics on failure", func(t *testing.T) {
+	t.Run("does not buffer metrics across retriable failures", func(t *testing.T) {
 		ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 		defer cancel()
 
@@ -194,44 +198,32 @@ func TestAgent(t *testing.T) {
 			EXPECT().
 			RegisterNode(mock.Anything, mock.Anything).
 			Once().
-			Return(&agentv1.RegisterNodeResponse{
-				NodeConfig: &agentv1.NodeConfig{
-					StackConfig: &agentv1.NodeConfig_Openbao{
-						Openbao: &openbaov1.Config{
-							SnapshotConfig: &openbaov1.SnapshotConfig{PeriodicIntervalSeconds: 3600},
-						},
-					},
-				},
-			}, nil)
+			Return(registerNodeResponse(), nil)
 		apiClient.
 			EXPECT().
-			PostMetrics(mock.Anything, mock.Anything).
-			RunAndReturn(func(_ context.Context, req *agentv1.PostMetricsRequest, _ ...grpc.CallOption) (*agentv1.PostMetricsResponse, error) {
+			PostNodeMetrics(mock.Anything, mock.Anything).
+			RunAndReturn(func(_ context.Context, req *agentv1.PostNodeMetricsRequest, _ ...grpc.CallOption) (*agentv1.PostNodeMetricsResponse, error) {
 				requestCount++
+
+				assert.Len(t, req.GetNodeMetrics(), 1)
+				assert.Equal(t, "i-123", req.GetNodeMetrics()[0].GetNodeIdentity().GetCloudInstanceId())
 
 				if requestCount < 3 {
 					return nil, status.Error(codes.Unavailable, "network down")
 				}
 
-				// The number of metrics sent should match the number of retriable
-				// errors that have occurred.
-				assert.Len(t, req.GetMetrics(), requestCount)
-
 				cancel()
-				return &agentv1.PostMetricsResponse{}, nil
+				return &agentv1.PostNodeMetricsResponse{}, nil
 			})
 
 		collector := mocks.NewMetricsCollector(t)
-		collector.EXPECT().CollectNodeInfo(mock.Anything).Return(agent.NodeInfo{Hostname: "test-host"}, nil).Once()
-		collector.EXPECT().CollectMetrics(mock.Anything).Return(agent.Metrics{}, nil)
+		collector.EXPECT().CollectMetrics(mock.Anything).Return([]agent.Metrics{{Node: agentNode}}, nil)
 
 		taskHandler := mocks.NewTaskHandler(t)
 
 		cloudProvider := mocks.NewCloudProvider(t)
 		cloudProvider.EXPECT().Name().Return("aws")
 		cloudProvider.EXPECT().GetInstanceID().Return("i-123")
-		cloudProvider.EXPECT().GetInstanceType().Return("t3.medium")
-		cloudProvider.EXPECT().GetRegion().Return("eu-west-1")
 
 		stackProvider := mocks.NewStackProvider(t)
 		stackProvider.EXPECT().GetTaskHandler().Return(taskHandler)
@@ -244,7 +236,7 @@ func TestAgent(t *testing.T) {
 			AgentVersion:            "test",
 		}
 
-		a := agent.New(apiClient, cloudProvider, stackProvider, exec.CommandContext, cfg, logger, agent.WithCollector(collector))
+		a := agent.New(apiClient, mocks.NewHTTPClient(t), cloudProvider, stackProvider, cfg, logger, agent.WithCollector(collector))
 		_ = a.Run(ctx)
 
 		assert.Equal(t, 3, requestCount)
@@ -253,11 +245,8 @@ func TestAgent(t *testing.T) {
 	t.Run("handles a failing task, and sends the error", func(t *testing.T) {
 		collector := mocks.NewMetricsCollector(t)
 		collector.EXPECT().
-			CollectNodeInfo(mock.Anything).
-			Return(agent.NodeInfo{Hostname: "test-host"}, nil)
-		collector.EXPECT().
 			CollectMetrics(mock.Anything).
-			Return(agent.Metrics{CPUPercent: 50.0}, nil).
+			Return([]agent.Metrics{{Node: agentNode, CPUPercent: 50.0}}, nil).
 			Once()
 
 		task := &agentv1.Task{
@@ -271,42 +260,17 @@ func TestAgent(t *testing.T) {
 		apiClient := mocks.NewAPIClient(t)
 		apiClient.
 			EXPECT().
-			RegisterNode(mock.Anything, &agentv1.RegisterNodeRequest{
-				Node: &agentv1.Node{
-					Hostname: "test-host",
-					NodeIdentity: &sharedv1.NodeIdentity{
-						CloudProvider:   sharedv1.CloudProvider_CLOUD_PROVIDER_AWS,
-						CloudInstanceId: "i-123",
-					},
-					CloudRegion:  "eu-west-1",
-					InstanceType: "t3.medium",
-				},
-			}).
+			RegisterNode(mock.Anything, registerNodeRequest()).
 			Once().
-			Return(&agentv1.RegisterNodeResponse{
-				NodeConfig: &agentv1.NodeConfig{
-					StackConfig: &agentv1.NodeConfig_Openbao{
-						Openbao: &openbaov1.Config{
-							SnapshotConfig: &openbaov1.SnapshotConfig{
-								PeriodicIntervalSeconds: 3600,
-							},
-						},
-					},
-				},
-			}, nil)
+			Return(registerNodeResponse(), nil)
 		apiClient.
 			EXPECT().
-			PostMetrics(mock.Anything, mock.Anything).
+			PostNodeMetrics(mock.Anything, mock.Anything).
 			Once().
-			Return(&agentv1.PostMetricsResponse{}, nil)
+			Return(&agentv1.PostNodeMetricsResponse{}, nil)
 		apiClient.
 			EXPECT().
-			PollTask(mock.Anything, &agentv1.PollTaskRequest{
-				NodeIdentity: &sharedv1.NodeIdentity{
-					CloudProvider:   sharedv1.CloudProvider_CLOUD_PROVIDER_AWS,
-					CloudInstanceId: "i-123",
-				},
-			}).
+			PollTask(mock.Anything, &agentv1.PollTaskRequest{AgentIdentity: agentNodeIdentity()}).
 			Return(&agentv1.PollTaskResponse{Task: task}, nil)
 		apiClient.
 			EXPECT().
@@ -329,8 +293,6 @@ func TestAgent(t *testing.T) {
 		cloudProvider := mocks.NewCloudProvider(t)
 		cloudProvider.EXPECT().Name().Return("aws")
 		cloudProvider.EXPECT().GetInstanceID().Return("i-123")
-		cloudProvider.EXPECT().GetInstanceType().Return("t3.medium")
-		cloudProvider.EXPECT().GetRegion().Return("eu-west-1")
 
 		stackProvider := mocks.NewStackProvider(t)
 		stackProvider.EXPECT().GetTaskHandler().Return(taskHandler)
@@ -347,24 +309,15 @@ func TestAgent(t *testing.T) {
 		ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
 		defer cancel()
 
-		a := agent.New(apiClient, cloudProvider, stackProvider, exec.CommandContext, cfg, logger, agent.WithCollector(collector))
+		a := agent.New(apiClient, mocks.NewHTTPClient(t), cloudProvider, stackProvider, cfg, logger, agent.WithCollector(collector))
 		require.Equal(t, context.DeadlineExceeded, a.Run(ctx))
 	})
 
 	t.Run("shuts down on context cancel", func(t *testing.T) {
-		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-			w.WriteHeader(http.StatusOK)
-		}))
-		defer server.Close()
-
 		collector := mocks.NewMetricsCollector(t)
 		collector.EXPECT().
-			CollectNodeInfo(mock.Anything).
-			Return(agent.NodeInfo{Hostname: "test-host"}, nil).
-			Once()
-		collector.EXPECT().
 			CollectMetrics(mock.Anything).
-			Return(agent.Metrics{}, nil).
+			Return([]agent.Metrics{{Node: agentNode}}, nil).
 			Once()
 
 		apiClient := mocks.NewAPIClient(t)
@@ -372,26 +325,16 @@ func TestAgent(t *testing.T) {
 			EXPECT().
 			RegisterNode(mock.Anything, mock.Anything).
 			Once().
-			Return(&agentv1.RegisterNodeResponse{
-				NodeConfig: &agentv1.NodeConfig{
-					StackConfig: &agentv1.NodeConfig_Openbao{
-						Openbao: &openbaov1.Config{
-							SnapshotConfig: &openbaov1.SnapshotConfig{PeriodicIntervalSeconds: 3600},
-						},
-					},
-				},
-			}, nil)
+			Return(registerNodeResponse(), nil)
 		apiClient.EXPECT().
-			PostMetrics(mock.Anything, mock.Anything).
-			Return(&agentv1.PostMetricsResponse{}, nil)
+			PostNodeMetrics(mock.Anything, mock.Anything).
+			Return(&agentv1.PostNodeMetricsResponse{}, nil)
 
 		taskHandler := mocks.NewTaskHandler(t)
 
 		cloudProvider := mocks.NewCloudProvider(t)
 		cloudProvider.EXPECT().Name().Return("aws")
 		cloudProvider.EXPECT().GetInstanceID().Return("i-123")
-		cloudProvider.EXPECT().GetInstanceType().Return("t3.medium")
-		cloudProvider.EXPECT().GetRegion().Return("eu-west-1")
 
 		stackProvider := mocks.NewStackProvider(t)
 		stackProvider.EXPECT().GetTaskHandler().Return(taskHandler)
@@ -408,7 +351,7 @@ func TestAgent(t *testing.T) {
 
 		done := make(chan error, 1)
 		go func() {
-			a := agent.New(apiClient, cloudProvider, stackProvider, exec.CommandContext, cfg, slog.New(slog.DiscardHandler), agent.WithCollector(collector))
+			a := agent.New(apiClient, mocks.NewHTTPClient(t), cloudProvider, stackProvider, cfg, slog.New(slog.DiscardHandler), agent.WithCollector(collector))
 			done <- a.Run(ctx)
 		}()
 

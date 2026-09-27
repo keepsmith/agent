@@ -24,39 +24,6 @@ func workDirCommandFunc(commandFunc types.CommandFunc) types.CommandFunc {
 	}
 }
 
-// waitFor repeatedly tries to call fn, waiting for duration interval in the
-// case of a non-nil error.
-func waitFor(
-	ctx context.Context,
-	fn func() error,
-	interval time.Duration,
-	maxAttempts int,
-	logger *slog.Logger,
-) error {
-	for i := range maxAttempts {
-		err := fn()
-		if err != nil {
-			if i < maxAttempts {
-				logger.Info("Failed to call function", "err", err, "attempt", i+1, "max_attempts", maxAttempts)
-
-				select {
-				case <-ctx.Done():
-					return ctx.Err()
-				case <-time.After(interval):
-				}
-
-				continue
-			}
-
-			return err
-		}
-
-		break
-	}
-
-	return nil
-}
-
 // waitForCommand tries to execute an [*exec.Cmd], returned by cmdFunc, until it
 // returns an acceptableExitCode. In the case of a failed attempt, it will wait
 // for the duration of waitFor before retrying.

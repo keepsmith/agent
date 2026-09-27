@@ -1,0 +1,104 @@
+# HELP node_cpu_seconds_total Seconds the CPUs spent in each mode.
+# TYPE node_cpu_seconds_total counter
+node_cpu_seconds_total{cpu="0",mode="idle"} 411854.72
+node_cpu_seconds_total{cpu="0",mode="iowait"} 577.09
+node_cpu_seconds_total{cpu="0",mode="irq"} 5999.31
+node_cpu_seconds_total{cpu="0",mode="nice"} 35.09
+node_cpu_seconds_total{cpu="0",mode="softirq"} 4720.5
+node_cpu_seconds_total{cpu="0",mode="steal"} 0
+node_cpu_seconds_total{cpu="0",mode="system"} 15690.71
+node_cpu_seconds_total{cpu="0",mode="user"} 29727.53
+node_cpu_seconds_total{cpu="1",mode="idle"} 405330.08
+node_cpu_seconds_total{cpu="1",mode="iowait"} 782.09
+node_cpu_seconds_total{cpu="1",mode="irq"} 3097.34
+node_cpu_seconds_total{cpu="1",mode="nice"} 38.18
+node_cpu_seconds_total{cpu="1",mode="softirq"} 2194.71
+node_cpu_seconds_total{cpu="1",mode="steal"} 0
+node_cpu_seconds_total{cpu="1",mode="system"} 22522.64
+node_cpu_seconds_total{cpu="1",mode="user"} 33532.66
+node_cpu_seconds_total{cpu="2",mode="idle"} 400412.78
+node_cpu_seconds_total{cpu="2",mode="iowait"} 767.47
+node_cpu_seconds_total{cpu="2",mode="irq"} 2772.6
+node_cpu_seconds_total{cpu="2",mode="nice"} 40.64
+node_cpu_seconds_total{cpu="2",mode="softirq"} 1507.17
+node_cpu_seconds_total{cpu="2",mode="steal"} 0
+node_cpu_seconds_total{cpu="2",mode="system"} 27321.37
+node_cpu_seconds_total{cpu="2",mode="user"} 33859.71
+node_cpu_seconds_total{cpu="3",mode="idle"} 390037.85
+node_cpu_seconds_total{cpu="3",mode="iowait"} 694.36
+node_cpu_seconds_total{cpu="3",mode="irq"} 3130.32
+node_cpu_seconds_total{cpu="3",mode="nice"} 40.4
+node_cpu_seconds_total{cpu="3",mode="softirq"} 1291.63
+node_cpu_seconds_total{cpu="3",mode="steal"} 0
+node_cpu_seconds_total{cpu="3",mode="system"} 35463.67
+node_cpu_seconds_total{cpu="3",mode="user"} 34107.35
+node_cpu_seconds_total{cpu="4",mode="idle"} 413428.15
+node_cpu_seconds_total{cpu="4",mode="iowait"} 518.41
+node_cpu_seconds_total{cpu="4",mode="irq"} 2745.91
+node_cpu_seconds_total{cpu="4",mode="nice"} 43.22
+node_cpu_seconds_total{cpu="4",mode="softirq"} 1197.55
+node_cpu_seconds_total{cpu="4",mode="steal"} 0
+node_cpu_seconds_total{cpu="4",mode="system"} 12899.87
+node_cpu_seconds_total{cpu="4",mode="user"} 37941.97
+node_cpu_seconds_total{cpu="5",mode="idle"} 406792.71
+node_cpu_seconds_total{cpu="5",mode="iowait"} 628.99
+node_cpu_seconds_total{cpu="5",mode="irq"} 2738.98
+node_cpu_seconds_total{cpu="5",mode="nice"} 41.94
+node_cpu_seconds_total{cpu="5",mode="softirq"} 1170.94
+node_cpu_seconds_total{cpu="5",mode="steal"} 0
+node_cpu_seconds_total{cpu="5",mode="system"} 21104.27
+node_cpu_seconds_total{cpu="5",mode="user"} 34981.64
+node_cpu_seconds_total{cpu="6",mode="idle"} 413971.13
+node_cpu_seconds_total{cpu="6",mode="iowait"} 598.78
+node_cpu_seconds_total{cpu="6",mode="irq"} 2703.52
+node_cpu_seconds_total{cpu="6",mode="nice"} 41.56
+node_cpu_seconds_total{cpu="6",mode="softirq"} 1109.7
+node_cpu_seconds_total{cpu="6",mode="steal"} 0
+node_cpu_seconds_total{cpu="6",mode="system"} 14909.88
+node_cpu_seconds_total{cpu="6",mode="user"} 35373.34
+node_cpu_seconds_total{cpu="7",mode="idle"} 411088.21
+node_cpu_seconds_total{cpu="7",mode="iowait"} 553.21
+node_cpu_seconds_total{cpu="7",mode="irq"} 2703.99
+node_cpu_seconds_total{cpu="7",mode="nice"} 40.61
+node_cpu_seconds_total{cpu="7",mode="softirq"} 1099.79
+node_cpu_seconds_total{cpu="7",mode="steal"} 0
+node_cpu_seconds_total{cpu="7",mode="system"} 18180.47
+node_cpu_seconds_total{cpu="7",mode="user"} 34649.84
+# HELP node_filesystem_free_bytes Filesystem free space in bytes.
+# TYPE node_filesystem_free_bytes gauge
+node_filesystem_free_bytes{device="/dev/placeholder0",device_error="",fstype="ext4",mountpoint="/"} 8.31974760448e+11
+node_filesystem_free_bytes{device="/dev/placeholder0",device_error="",fstype="vfat",mountpoint="/efi"} 2.004955136e+09
+# HELP node_filesystem_size_bytes Filesystem size in bytes.
+# TYPE node_filesystem_size_bytes gauge
+node_filesystem_size_bytes{device="/dev/placeholder0",device_error="",fstype="ext4",mountpoint="/"} 9.87084353536e+11
+node_filesystem_size_bytes{device="/dev/placeholder0",device_error="",fstype="vfat",mountpoint="/efi"} 2.143281152e+09
+# HELP node_load1 1m load average.
+# TYPE node_load1 gauge
+node_load1 1
+# HELP node_load15 15m load average.
+# TYPE node_load15 gauge
+node_load15 3.11
+# HELP node_load5 5m load average.
+# TYPE node_load5 gauge
+node_load5 2.52
+# HELP node_memory_MemAvailable_bytes Memory information field MemAvailable_bytes.
+# TYPE node_memory_MemAvailable_bytes gauge
+node_memory_MemAvailable_bytes 3.354058752e+09
+# HELP node_memory_MemTotal_bytes Memory information field MemTotal_bytes.
+# TYPE node_memory_MemTotal_bytes gauge
+node_memory_MemTotal_bytes 1.6403406848e+10
+# HELP node_network_receive_bytes_total Network device statistic receive_bytes.
+# TYPE node_network_receive_bytes_total counter
+node_network_receive_bytes_total{device="enp0s31f6"} 0
+node_network_receive_bytes_total{device="lo"} 1.734328716e+09
+node_network_receive_bytes_total{device="tailscale0"} 2.63329696e+09
+node_network_receive_bytes_total{device="wlan0"} 1.6805727944e+10
+# HELP node_network_transmit_bytes_total Network device statistic transmit_bytes.
+# TYPE node_network_transmit_bytes_total counter
+node_network_transmit_bytes_total{device="enp0s31f6"} 0
+node_network_transmit_bytes_total{device="lo"} 1.734328716e+09
+node_network_transmit_bytes_total{device="tailscale0"} 1.83095828e+08
+node_network_transmit_bytes_total{device="wlan0"} 2.480108656e+09
+# HELP node_time_seconds System time in seconds since epoch (1970).
+# TYPE node_time_seconds gauge
+node_time_seconds 1.7886843420368242e+09

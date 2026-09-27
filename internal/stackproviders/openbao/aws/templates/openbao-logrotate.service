@@ -1,7 +1,0 @@
-[Unit]
-Description=Rotate OpenBao audit logs
-Documentation=man:logrotate(8)
-
-[Service]
-Type=oneshot
-ExecStart=/usr/sbin/logrotate --state /var/lib/logrotate/openbao.status /etc/keepsmith/logrotate-openbao.conf

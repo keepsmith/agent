@@ -10,6 +10,7 @@ import (
 
 	awssdk "github.com/aws/aws-sdk-go-v2/aws"
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/service/ec2"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/secretsmanager"
 
@@ -47,6 +48,7 @@ func buildCloudProvider(ctx context.Context, logger *slog.Logger) (types.CloudPr
 	return aws.NewProvider(
 		awsCfg.Credentials.Retrieve,
 		s3.NewFromConfig(awsCfg),
+		ec2.NewFromConfig(awsCfg),
 		secretsmanager.NewFromConfig(awsCfg),
 		logger,
 		os.Getenv,

@@ -40,22 +40,24 @@ func (_m *MetricsCollector) EXPECT() *MetricsCollector_Expecter {
 }
 
 // CollectMetrics provides a mock function for the type MetricsCollector
-func (_mock *MetricsCollector) CollectMetrics(ctx context.Context) (agent.Metrics, error) {
+func (_mock *MetricsCollector) CollectMetrics(ctx context.Context) ([]agent.Metrics, error) {
 	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for CollectMetrics")
 	}
 
-	var r0 agent.Metrics
+	var r0 []agent.Metrics
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context) (agent.Metrics, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context) ([]agent.Metrics, error)); ok {
 		return returnFunc(ctx)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context) agent.Metrics); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context) []agent.Metrics); ok {
 		r0 = returnFunc(ctx)
 	} else {
-		r0 = ret.Get(0).(agent.Metrics)
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]agent.Metrics)
+		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
 		r1 = returnFunc(ctx)
@@ -89,72 +91,12 @@ func (_c *MetricsCollector_CollectMetrics_Call) Run(run func(ctx context.Context
 	return _c
 }
 
-func (_c *MetricsCollector_CollectMetrics_Call) Return(metrics agent.Metrics, err error) *MetricsCollector_CollectMetrics_Call {
-	_c.Call.Return(metrics, err)
+func (_c *MetricsCollector_CollectMetrics_Call) Return(metricss []agent.Metrics, err error) *MetricsCollector_CollectMetrics_Call {
+	_c.Call.Return(metricss, err)
 	return _c
 }
 
-func (_c *MetricsCollector_CollectMetrics_Call) RunAndReturn(run func(ctx context.Context) (agent.Metrics, error)) *MetricsCollector_CollectMetrics_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// CollectNodeInfo provides a mock function for the type MetricsCollector
-func (_mock *MetricsCollector) CollectNodeInfo(ctx context.Context) (agent.NodeInfo, error) {
-	ret := _mock.Called(ctx)
-
-	if len(ret) == 0 {
-		panic("no return value specified for CollectNodeInfo")
-	}
-
-	var r0 agent.NodeInfo
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context) (agent.NodeInfo, error)); ok {
-		return returnFunc(ctx)
-	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context) agent.NodeInfo); ok {
-		r0 = returnFunc(ctx)
-	} else {
-		r0 = ret.Get(0).(agent.NodeInfo)
-	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
-		r1 = returnFunc(ctx)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MetricsCollector_CollectNodeInfo_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CollectNodeInfo'
-type MetricsCollector_CollectNodeInfo_Call struct {
-	*mock.Call
-}
-
-// CollectNodeInfo is a helper method to define mock.On call
-//   - ctx context.Context
-func (_e *MetricsCollector_Expecter) CollectNodeInfo(ctx any) *MetricsCollector_CollectNodeInfo_Call {
-	return &MetricsCollector_CollectNodeInfo_Call{Call: _e.mock.On("CollectNodeInfo", ctx)}
-}
-
-func (_c *MetricsCollector_CollectNodeInfo_Call) Run(run func(ctx context.Context)) *MetricsCollector_CollectNodeInfo_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		run(
-			arg0,
-		)
-	})
-	return _c
-}
-
-func (_c *MetricsCollector_CollectNodeInfo_Call) Return(nodeInfo agent.NodeInfo, err error) *MetricsCollector_CollectNodeInfo_Call {
-	_c.Call.Return(nodeInfo, err)
-	return _c
-}
-
-func (_c *MetricsCollector_CollectNodeInfo_Call) RunAndReturn(run func(ctx context.Context) (agent.NodeInfo, error)) *MetricsCollector_CollectNodeInfo_Call {
+func (_c *MetricsCollector_CollectMetrics_Call) RunAndReturn(run func(ctx context.Context) ([]agent.Metrics, error)) *MetricsCollector_CollectMetrics_Call {
 	_c.Call.Return(run)
 	return _c
 }

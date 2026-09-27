@@ -9,16 +9,13 @@ import (
 	"log/slog"
 	"os"
 
-	awssdk "github.com/aws/aws-sdk-go-v2/aws"
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/ec2"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/secretsmanager"
 
-	"github.com/keepsmith/agent/internal/agent"
 	cloudprovidersaws "github.com/keepsmith/agent/internal/cloudproviders/aws"
 	env "github.com/keepsmith/agent/internal/envhelpers"
-	agentv1 "github.com/keepsmith/agent/internal/generated/grpc/agent/v1"
 	"github.com/keepsmith/agent/internal/stackproviders/openbao/aws"
 )
 
@@ -33,7 +30,7 @@ func main() {
 
 func run(ctx context.Context) error {
 	logger := slog.
-		New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelDebug})).
+		New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo})).
 		With("component", "keepsmith-bootstrap")
 
 	var params aws.EC2BootstrapperParams
@@ -53,30 +50,11 @@ func run(ctx context.Context) error {
 
 	secretsManagerClient := secretsmanager.NewFromConfig(awsCfg)
 
-	mtlsClientKeyPEM, err := secretsManagerClient.GetSecretValue(ctx, &secretsmanager.GetSecretValueInput{
-		SecretId: awssdk.String(params.APIMTLSClientKeySecretARN),
-	})
-	if err != nil {
-		return fmt.Errorf("get mTLS client key secret: %w", err)
-	}
-
-	apiConn, err := agent.NewAPIConn(agent.NewAPIConnParams{
-		APICACertPEM:         params.APICACertPEM,
-		APIEndpoint:          params.APIEndpoint,
-		APIMTLSClientCertPEM: params.APIMTLSClientCertPEM,
-		APIMTLSClientKeyPEM:  awssdk.ToString(mtlsClientKeyPEM.SecretString),
-	}, logger)
-	if err != nil {
-		return fmt.Errorf("build API connection: %w", err)
-	}
-	defer apiConn.Close() //nolint:errcheck
-
 	bootstrapper := aws.NewEC2Bootstrapper(
 		params,
 		cloudprovidersaws.NewLeaser(agentStateBucketName, s3.NewFromConfig(awsCfg), logger),
 		ec2.NewFromConfig(awsCfg),
 		secretsManagerClient,
-		agentv1.NewNodeServiceClient(apiConn),
 		logger,
 	)
 	if err := bootstrapper.Bootstrap(ctx); err != nil {

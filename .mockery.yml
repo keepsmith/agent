@@ -34,3 +34,9 @@ packages:
     interfaces:
       EC2Client:
       SecretsManagerClient:
+  github.com/keepsmith/agent/internal/openbao/nodectl:
+    interfaces:
+      S3Client:
+        config:
+          filename: nodectl_s3client_mock.go
+          structname: NodectlS3Client

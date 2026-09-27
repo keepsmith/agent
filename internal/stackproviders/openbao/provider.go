@@ -4,16 +4,13 @@ package openbao
 
 import (
 	"context"
-	"encoding/json"
-	"errors"
 	"fmt"
 	"log/slog"
-	"os"
-	"os/exec"
 	"time"
 
 	"google.golang.org/grpc"
 
+	agentv1 "github.com/keepsmith/agent/internal/generated/grpc/agent/v1"
 	openbaov1 "github.com/keepsmith/agent/internal/generated/grpc/openbao/v1"
 	sharedv1 "github.com/keepsmith/agent/internal/generated/grpc/shared/v1"
 	"github.com/keepsmith/agent/internal/stackproviders/openbao/httpclient"
@@ -26,47 +23,31 @@ type Authenticator func(ctx context.Context, role string, mount string) (string,
 
 // Provider is an OpenBao provider.
 type Provider struct {
-	cfg               openbaotypes.Config
-	httpClient        openbaotypes.OpenBaoHTTPClient
-	apiClient         openbaotypes.APIClient
-	auditLogsUploader openbaotypes.AuditLogsUploader
-	authenticator     openbaotypes.Authenticator
-	cloudProvider     types.CloudProvider
-	taskHandler       types.TaskHandler
-	logger            *slog.Logger
+	cfg           openbaotypes.Config
+	httpClient    openbaotypes.OpenBaoHTTPClient
+	apiClient     openbaotypes.APIClient
+	authenticator openbaotypes.Authenticator
+	cloudProvider types.CloudProvider
+	collector     *Collector
+	taskHandler   types.TaskHandler
+	logger        *slog.Logger
 }
 
 // NewProvider builds a new *Provider.
 func NewProvider(
+	cfg openbaotypes.Config,
 	cloudProvider types.CloudProvider,
 	apiConn *grpc.ClientConn,
 	logger *slog.Logger,
 ) (*Provider, error) {
-	serverAddr := os.Getenv("BAO_ADDR")
-	if serverAddr == "" {
-		return nil, fmt.Errorf("missing BAO_ADDR")
-	}
-
-	caCertPath := os.Getenv("BAO_CACERT")
-	if caCertPath == "" {
-		return nil, fmt.Errorf("missing BAO_CACERT")
-	}
-
-	cfg := openbaotypes.Config{
-		ServerAddr: serverAddr,
-		CACertPath: caCertPath,
-	}
-
-	httpClient := httpclient.New(caCertPath)
+	httpClient := httpclient.New(cfg.CACertPath)
 
 	apiClient := struct {
+		agentv1.MetricsServiceClient
 		openbaov1.SnapshotsServiceClient
-		openbaov1.UpgradesServiceClient
-		openbaov1.AuditLogsServiceClient
 	}{
+		MetricsServiceClient:   agentv1.NewMetricsServiceClient(apiConn),
 		SnapshotsServiceClient: openbaov1.NewSnapshotsServiceClient(apiConn),
-		UpgradesServiceClient:  openbaov1.NewUpgradesServiceClient(apiConn),
-		AuditLogsServiceClient: openbaov1.NewAuditLogsServiceClient(apiConn),
 	}
 
 	openBaoCloudProvider, err := buildOpenBaoCloudProvider(cloudProvider, httpClient, apiClient, cfg, logger)
@@ -79,12 +60,9 @@ func NewProvider(
 		cloudProvider,
 		authenticator,
 		openBaoCloudProvider.GetSnapshotClient(),
-		openBaoCloudProvider.GetUpgradeClient(),
-		openBaoCloudProvider.GetAuditLogsUploader(),
 		openBaoCloudProvider.GetCredentialsManager(),
 		apiClient,
 		httpClient,
-		exec.CommandContext,
 		cfg,
 		logger,
 	)
@@ -93,14 +71,14 @@ func NewProvider(
 	}
 
 	return &Provider{
-		cfg:               cfg,
-		httpClient:        httpClient,
-		apiClient:         apiClient,
-		auditLogsUploader: openBaoCloudProvider.GetAuditLogsUploader(),
-		authenticator:     authenticator,
-		taskHandler:       taskHandler,
-		cloudProvider:     cloudProvider,
-		logger:            logger,
+		cfg:           cfg,
+		httpClient:    httpClient,
+		apiClient:     apiClient,
+		authenticator: authenticator,
+		collector:     NewCollector(cloudProvider, httpClient, authenticator, cfg, logger),
+		taskHandler:   taskHandler,
+		cloudProvider: cloudProvider,
+		logger:        logger,
 	}, nil
 }
 
@@ -110,11 +88,9 @@ func (p *Provider) GetTaskHandler() types.TaskHandler {
 }
 
 // IsReady implements [types.StackProvider].
-//
-// TODO: allow additional leeway for server initialization and auth setup to
-// complete.
 func (p *Provider) IsReady(ctx context.Context) (bool, error) {
-	health, err := httpclient.GetHealth(ctx, p.cfg.ServerAddr, p.httpClient)
+	// TODO: this should check cluster-level health
+	health, err := httpclient.GetHealth(ctx, p.cfg.ClusterURL, p.httpClient)
 	if err != nil {
 		return false, fmt.Errorf("get health endpoint: %w", err)
 	}
@@ -122,87 +98,42 @@ func (p *Provider) IsReady(ctx context.Context) (bool, error) {
 	return health.Initialized && !health.Sealed, nil
 }
 
-// GetMetrics implements [types.StackProvider].
-func (p *Provider) GetMetrics(ctx context.Context) (map[string]any, error) {
-	metrics := make(map[string]any)
-
-	if healthBytes, err := httpclient.GetHealthBytes(ctx, p.cfg.ServerAddr, p.httpClient); err != nil {
-		// Fail-open, in case the OpenBao server is unavailable.
-		p.logger.Info("Failed to fetch OpenBao metrics", "err", err)
-		metrics["health_error"] = err.Error()
-	} else {
-		metrics["health"] = json.RawMessage(healthBytes)
-	}
-
-	token, err := p.authenticator.Authenticate(ctx, openbaotypes.AuthenticatorRoleClusterOperator, openbaotypes.AuthenticatorMountClusterOperator)
-	if err != nil {
-		// Fail-open, in case the OpenBao server is unavailable.
-		p.logger.Info("Failed to fetch Raft metrics", "err", err)
-		metrics["raft_state_error"] = fmt.Sprintf("authenticator: %s", err.Error())
-		return metrics, nil
-	}
-
-	if raftStateBytes, err := httpclient.GetRaftStateBytes(ctx, p.cfg.ServerAddr, token, p.httpClient); err != nil {
-		// Fail-open, in case the OpenBao server is unavailable.
-		p.logger.Info("Failed to fetch OpenBao raft state", "err", err)
-		metrics["raft_state_error"] = err.Error()
-		if errors.Is(err, httpclient.ErrTokenRejected) {
-			p.authenticator.Invalidate(openbaotypes.AuthenticatorRoleClusterOperator, openbaotypes.AuthenticatorMountClusterOperator)
-		}
-	} else {
-		metrics["raft_state"] = json.RawMessage(raftStateBytes)
-	}
-
-	return metrics, nil
-}
-
 // Run provides an interface for the agent to run the provider's run loop.
-// TODO: panic handling?
 func (p *Provider) Run(ctx context.Context) error {
-	const auditLogInterval = time.Hour
-
-	defer p.flushAuditLogs(ctx)
-
-	auditLogTicker := time.NewTimer(auditLogInterval)
-	defer auditLogTicker.Stop()
+	metricsTicker := time.NewTicker(p.cfg.CollectMetricsInterval)
+	defer metricsTicker.Stop()
 
 	for {
 		select {
+		case <-metricsTicker.C:
+			p.sendMetrics(ctx)
 		case <-ctx.Done():
 			return ctx.Err()
-		case <-auditLogTicker.C:
-			auditLogTicker.Stop()
-
-			if err := p.auditLogsUploader.UploadRotatedLogs(ctx); err != nil {
-				p.logger.Error("Audit log upload failed", "err", err)
-				if errors.Is(err, context.Canceled) {
-					return err
-				}
-			}
-
-			auditLogTicker.Reset(auditLogInterval)
 		}
 	}
 }
 
-// flushAuditLogs forces a final audit log rotation and upload before shutdown,
-// capturing the active log segment that has not yet been rotated. It runs on a
-// detached, time-bounded context so it can complete after the run loop's
-// context has been cancelled, within the systemd stop timeout.
-func (p *Provider) flushAuditLogs(ctx context.Context) {
-	const timeout = 90 * time.Second
-
-	flushCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), timeout)
-	defer cancel()
-
-	p.logger.Info("Flushing audit logs before shutdown")
-
-	if err := p.auditLogsUploader.ForceRotate(flushCtx); err != nil {
-		p.logger.Error("Failed to force audit log rotation on shutdown", "err", err)
+// sendMetrics attempts to collect and send stack metrics to the agent API.
+func (p *Provider) sendMetrics(ctx context.Context) {
+	metrics, err := p.collector.CollectMetrics(ctx)
+	if err != nil {
+		p.logger.Error("Error collecting stack metrics", "err", err)
+		return
 	}
 
-	if err := p.auditLogsUploader.UploadRotatedLogs(flushCtx); err != nil {
-		p.logger.Error("Final audit log upload failed", "err", err)
+	req, err := buildPostMetricsRequest(p.cloudProvider, metrics)
+	if err != nil {
+		p.logger.Error("Error building stack metrics", "err", err)
+		return
+	}
+
+	const timeout = 3 * time.Second
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+
+	if _, err = p.apiClient.PostStackMetrics(ctx, req); err != nil {
+		p.logger.Error("Error sending stack metrics", "err", err)
+		return
 	}
 }
 

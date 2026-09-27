@@ -30,16 +30,15 @@ type Agent struct {
 	taskHandler   types.TaskHandler
 	collector     MetricsCollector
 	apiClient     types.APIClient
-	commandFunc   types.CommandFunc
 	cfg           Config
 	logger        *slog.Logger
 
 	// mutable state
-	mu             sync.Mutex
-	metricsBackoff time.Duration
-	metricsToSend  []Metrics
-	nodeCfg        types.NodeConfig // requires mutex
-	handlingTask   bool
+	mu              sync.Mutex
+	registeredNodes map[string]types.RegisteredNode
+	metricsBackoff  time.Duration
+	stackCfg        *agentv1.StackConfig
+	handlingTask    bool
 }
 
 // Option configures an Agent.
@@ -47,35 +46,35 @@ type Option func(*Agent)
 
 // WithCollector sets a custom MetricsCollector (for testing).
 func WithCollector(c MetricsCollector) Option {
-	return func(a *Agent) {
-		a.collector = c
-	}
+	return func(a *Agent) { a.collector = c }
 }
 
 // New creates a new agent.
 func New(
 	apiClient types.APIClient,
+	httpClient types.HTTPClient,
 	cloudProvider types.CloudProvider,
 	stackProvider types.StackProvider,
-	commandFunc types.CommandFunc,
 	cfg Config,
 	logger *slog.Logger,
 	opts ...Option,
 ) *Agent {
-	a := &Agent{
-		cloudProvider: cloudProvider,
-		stackProvider: stackProvider,
-		taskHandler:   stackProvider.GetTaskHandler(),
-		collector:     NewCollector(cloudProvider, stackProvider),
-		apiClient:     apiClient,
-		commandFunc:   commandFunc,
-		cfg:           cfg,
-		logger:        logger,
+	agent := &Agent{
+		cloudProvider:   cloudProvider,
+		stackProvider:   stackProvider,
+		taskHandler:     stackProvider.GetTaskHandler(),
+		collector:       NewCollector(cloudProvider, httpClient, cfg, logger),
+		apiClient:       apiClient,
+		cfg:             cfg,
+		logger:          logger,
+		registeredNodes: make(map[string]types.RegisteredNode),
 	}
+
 	for _, opt := range opts {
-		opt(a)
+		opt(agent)
 	}
-	return a
+
+	return agent
 }
 
 // ErrRetriable is an error that can (and should) be retried.
@@ -85,20 +84,14 @@ var ErrRetriable = errors.New("retriable")
 func (a *Agent) Run(ctx context.Context) error {
 	a.logger.Info("Starting agent", "send_interval", a.cfg.SendInterval, "version", buildinfo.String())
 
-	// Register the node with the collected node info.
-	// If this fails, it is intentionally a fatal error.
-	if err := a.registerNode(ctx); err != nil {
-		return fmt.Errorf("register node: %w", err)
-	}
-
-	// try to send metrics immediately
+	// try to collect and send metrics immediately
 	a.sendMetrics(ctx)
 
 	metricsTimer := time.NewTimer(a.nextBackoff())
 	defer metricsTimer.Stop()
 
-	registerNodeTicker := time.NewTimer(cmp.Or(a.cfg.UpdateNodeConfigInterval, DefaultUpdateNodeConfigInterval))
-	defer registerNodeTicker.Stop()
+	updateStackConfigTicker := time.NewTicker(cmp.Or(a.cfg.UpdateStackConfigInterval, DefaultUpdateStackConfigInterval))
+	defer updateStackConfigTicker.Stop()
 
 	checkStackReadyTicker := time.NewTicker(cmp.Or(a.cfg.CheckStackReadyInterval, DefaultCheckStackReadyInterval))
 	defer checkStackReadyTicker.Stop()
@@ -114,10 +107,8 @@ func (a *Agent) Run(ctx context.Context) error {
 		case <-metricsTimer.C:
 			a.sendMetrics(ctx)
 			metricsTimer.Reset(a.nextBackoff())
-		case <-registerNodeTicker.C:
-			if err := a.registerNode(ctx); err != nil {
-				a.logger.Error("Failed to register node", "err", err)
-			}
+		case <-updateStackConfigTicker.C:
+			a.invalidateNodeRegistrations()
 		case <-checkStackReadyTicker.C:
 			if ready, err := a.stackProvider.IsReady(ctx); err != nil {
 				a.logger.Error("Failed to check stack ready", "err", err)
@@ -139,32 +130,6 @@ func (a *Agent) Run(ctx context.Context) error {
 	}
 }
 
-func (a *Agent) registerNode(ctx context.Context) error {
-	nodeInfo, err := a.collector.CollectNodeInfo(ctx)
-	if err != nil {
-		return fmt.Errorf("collect node info: %w", err)
-	}
-
-	resp, err := a.apiClient.RegisterNode(ctx, buildRegisterNodeRequest(a.cloudProvider, nodeInfo))
-	if err != nil {
-		return fmt.Errorf("register node: %w", err)
-	}
-
-	var nodeCfg types.NodeConfig
-	switch stackCfg := resp.GetNodeConfig().GetStackConfig().(type) {
-	case *agentv1.NodeConfig_Openbao:
-		nodeCfg = types.NodeConfig{StackConfig: stackCfg.Openbao}
-	default:
-		return fmt.Errorf("unknown stack config type")
-	}
-
-	a.mu.Lock()
-	a.nodeCfg = nodeCfg
-	a.mu.Unlock()
-
-	return nil
-}
-
 func (a *Agent) pollTask(ctx context.Context) error {
 	// Tasks run in a separate goroutine because they can be arbitarily long,
 	// and we don't want to block the main for/select loop because that would
@@ -180,7 +145,7 @@ func (a *Agent) pollTask(ctx context.Context) error {
 	a.mu.Unlock()
 
 	resp, err := a.apiClient.PollTask(ctx, &agentv1.PollTaskRequest{
-		NodeIdentity: &sharedv1.NodeIdentity{
+		AgentIdentity: &sharedv1.NodeIdentity{
 			CloudProvider:   buildCloudProvider(a.cloudProvider.Name()),
 			CloudInstanceId: a.cloudProvider.GetInstanceID(),
 		},
@@ -287,23 +252,24 @@ func (a *Agent) handleTask(ctx context.Context, task *agentv1.Task) {
 // dispatchTask dispatches a task for execution, either by a central
 // handler or if that does not exist by the task handler provided by a stack
 // provider.
-func (a *Agent) dispatchTask(ctx context.Context, cmd *agentv1.Task) (labels map[string]string, err error) {
+func (a *Agent) dispatchTask(ctx context.Context, cmd *agentv1.Task) (map[string]string, error) {
 	switch cmd.GetPayload().(type) {
 	case *agentv1.Task_Nop:
 		a.logger.Info("Received no-op task")
+		return nil, nil
 	default:
 		a.mu.Lock()
-		var nodeCfg types.NodeConfig
-		nodeCfg = a.nodeCfg
+		var stackCfg *agentv1.StackConfig
+		stackCfg = a.stackCfg
 		a.mu.Unlock()
 
-		if labels, err := a.taskHandler.Handle(ctx, cmd, nodeCfg); err != nil {
+		labels, err := a.taskHandler.Handle(ctx, cmd, stackCfg)
+		if err != nil {
 			a.logger.Info("Failed to process task", "err", err)
-			return labels, err
 		}
-	}
 
-	return nil, nil
+		return labels, err
+	}
 }
 
 func (a *Agent) nextBackoff() time.Duration {
@@ -326,8 +292,94 @@ func (a *Agent) increaseBackoff() {
 	a.metricsBackoff += time.Duration(jitter)
 }
 
-// sendMetrics attempts to send metrics, and updates internal state holding the
-// next retry interval if it fails for a retriable reason.
+// registerNodes iterates through the metrics and attempts to register,
+// concurrently, any unregistered node based on the incoming metrics. If any
+// node registration fails, its metrics are not present in the returned slice.
+func (a *Agent) registerNodes(ctx context.Context, inMetrics []Metrics) []Metrics {
+	var wg sync.WaitGroup
+
+	resultsC := make(chan Metrics)
+
+	for _, metrics := range inMetrics {
+		wg.Go(func() {
+			a.mu.Lock()
+			registeredNode, exists := a.registeredNodes[metrics.Node.CloudInstanceID]
+			a.mu.Unlock()
+
+			reregistering := registeredNode.ShouldReregister
+			if !exists || reregistering {
+				registeredNode, err := a.registerNode(ctx, metrics.Node)
+				if err != nil {
+					a.logger.Error("Error registering node", "cloud_instance_id", metrics.Node.CloudInstanceID, "err", err, "registering", reregistering)
+					return
+				}
+
+				a.mu.Lock()
+				// registeredNodes is not yet pruned of old entries.
+				a.registeredNodes[metrics.Node.CloudInstanceID] = registeredNode
+				a.mu.Unlock()
+			}
+
+			resultsC <- metrics
+		})
+	}
+
+	go func() {
+		wg.Wait()
+		close(resultsC)
+	}()
+
+	outMetrics := make([]Metrics, 0, len(inMetrics))
+	for metrics := range resultsC {
+		outMetrics = append(outMetrics, metrics)
+	}
+
+	return outMetrics
+}
+
+func (a *Agent) registerNode(ctx context.Context, node types.Node) (types.RegisteredNode, error) {
+	req, err := buildRegisterNodeRequest(a.cloudProvider, node)
+	if err != nil {
+		return types.RegisteredNode{}, fmt.Errorf("build register node request: %w", err)
+	}
+
+	const timeout = 3 * time.Second
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+
+	resp, err := a.apiClient.RegisterNode(ctx, req)
+	if err != nil {
+		return types.RegisteredNode{}, fmt.Errorf("register node: %w", err)
+	}
+
+	if node.Role == types.NodeRoleAgent {
+		if stackCfg := resp.GetStackConfig(); stackCfg != nil {
+			a.mu.Lock()
+			a.stackCfg = stackCfg
+			a.mu.Unlock()
+		} else {
+			a.logger.Warn("No stack config received in agent registration response")
+		}
+	}
+
+	return types.RegisteredNode{Node: node}, nil
+}
+
+func (a *Agent) invalidateNodeRegistrations() {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+
+	for k, v := range a.registeredNodes {
+		v.ShouldReregister = true
+		a.registeredNodes[k] = v
+	}
+}
+
+// sendMetrics attempts to collect and send metrics for each node in the stack.
+//
+// TODO: buffer and retry on failure.
+// TODO: consider if we should require metrics to register the node. We would
+// have enough information from the GetNodes call to perform a minimal registration.
 func (a *Agent) sendMetrics(ctx context.Context) {
 	metrics, err := a.collector.CollectMetrics(ctx)
 	if err != nil {
@@ -335,42 +387,38 @@ func (a *Agent) sendMetrics(ctx context.Context) {
 		return
 	}
 
-	a.metricsToSend = append(a.metricsToSend, metrics)
-
-	const maxBufferedMetricsToSend = 240 // 240 * 15 seconds = 1 hour
-	if len(a.metricsToSend) > maxBufferedMetricsToSend {
-		a.metricsToSend = a.metricsToSend[len(a.metricsToSend)-maxBufferedMetricsToSend:]
+	if len(metrics) == 0 {
+		a.logger.Warn("CollectMetrics returned no metrics, skipping node registration")
+		return
 	}
+
+	metrics = a.registerNodes(ctx, metrics)
 
 	payload := MetricsPayload{
 		AgentVersion: a.cfg.AgentVersion,
-		Metrics:      a.metricsToSend,
+		Metrics:      metrics,
 	}
 
 	if a.cfg.DryRun {
 		payloadJSON, _ := json.Marshal(payload)
 		a.logger.Info("Dry-run: would send metrics", "payload", string(payloadJSON))
-		a.metricsToSend = nil
 		return
 	}
 
 	if err := a.sendPostMetricsRequest(ctx, payload); err != nil {
 		if errors.Is(err, ErrRetriable) {
-			// Do not clear metrics to send, we will try again next iteration.
+			// We will try again next iteration.
 			a.increaseBackoff()
 			a.logger.Warn("Failed to send metrics, will retry", "error", err, "backoff", a.nextBackoff())
 		} else {
-			// The error is not retriable. Clear metrics.
 			a.logger.Error("Error sending metrics", "error", err)
-			a.metricsToSend = nil
 		}
 
 		return
 	}
 
-	a.metricsToSend = nil
 	a.resetBackoff()
-	a.logger.Debug("Metrics sent successfully", "cpu_percent", metrics.CPUPercent, "memory_used", metrics.MemoryUsedBytes)
+	a.logger.Debug("Metrics sent successfully")
 }
 
 func (a *Agent) sendPostMetricsRequest(ctx context.Context, payload MetricsPayload) error {
@@ -379,7 +427,11 @@ func (a *Agent) sendPostMetricsRequest(ctx context.Context, payload MetricsPaylo
 		return fmt.Errorf("build request: %w", err)
 	}
 
-	if _, err := a.apiClient.PostMetrics(ctx, req); err != nil {
+	const timeout = 3 * time.Second
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+
+	if _, err := a.apiClient.PostNodeMetrics(ctx, req); err != nil {
 		if s, ok := status.FromError(err); ok && isRetriableError(s) {
 			return fmt.Errorf("post metrics: %w: %w", ErrRetriable, err)
 		}

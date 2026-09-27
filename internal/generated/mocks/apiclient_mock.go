@@ -372,8 +372,8 @@ func (_c *APIClient_PollTask_Call) RunAndReturn(run func(ctx context.Context, in
 	return _c
 }
 
-// PostMetrics provides a mock function for the type APIClient
-func (_mock *APIClient) PostMetrics(ctx context.Context, in *agentv1.PostMetricsRequest, opts ...grpc.CallOption) (*agentv1.PostMetricsResponse, error) {
+// PostNodeMetrics provides a mock function for the type APIClient
+func (_mock *APIClient) PostNodeMetrics(ctx context.Context, in *agentv1.PostNodeMetricsRequest, opts ...grpc.CallOption) (*agentv1.PostNodeMetricsResponse, error) {
 	var tmpRet mock.Arguments
 	if len(opts) > 0 {
 		tmpRet = _mock.Called(ctx, in, opts)
@@ -383,22 +383,22 @@ func (_mock *APIClient) PostMetrics(ctx context.Context, in *agentv1.PostMetrics
 	ret := tmpRet
 
 	if len(ret) == 0 {
-		panic("no return value specified for PostMetrics")
+		panic("no return value specified for PostNodeMetrics")
 	}
 
-	var r0 *agentv1.PostMetricsResponse
+	var r0 *agentv1.PostNodeMetricsResponse
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *agentv1.PostMetricsRequest, ...grpc.CallOption) (*agentv1.PostMetricsResponse, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *agentv1.PostNodeMetricsRequest, ...grpc.CallOption) (*agentv1.PostNodeMetricsResponse, error)); ok {
 		return returnFunc(ctx, in, opts...)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *agentv1.PostMetricsRequest, ...grpc.CallOption) *agentv1.PostMetricsResponse); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *agentv1.PostNodeMetricsRequest, ...grpc.CallOption) *agentv1.PostNodeMetricsResponse); ok {
 		r0 = returnFunc(ctx, in, opts...)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*agentv1.PostMetricsResponse)
+			r0 = ret.Get(0).(*agentv1.PostNodeMetricsResponse)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *agentv1.PostMetricsRequest, ...grpc.CallOption) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *agentv1.PostNodeMetricsRequest, ...grpc.CallOption) error); ok {
 		r1 = returnFunc(ctx, in, opts...)
 	} else {
 		r1 = ret.Error(1)
@@ -406,29 +406,29 @@ func (_mock *APIClient) PostMetrics(ctx context.Context, in *agentv1.PostMetrics
 	return r0, r1
 }
 
-// APIClient_PostMetrics_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'PostMetrics'
-type APIClient_PostMetrics_Call struct {
+// APIClient_PostNodeMetrics_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'PostNodeMetrics'
+type APIClient_PostNodeMetrics_Call struct {
 	*mock.Call
 }
 
-// PostMetrics is a helper method to define mock.On call
+// PostNodeMetrics is a helper method to define mock.On call
 //   - ctx context.Context
-//   - in *agentv1.PostMetricsRequest
+//   - in *agentv1.PostNodeMetricsRequest
 //   - opts ...grpc.CallOption
-func (_e *APIClient_Expecter) PostMetrics(ctx any, in any, opts ...any) *APIClient_PostMetrics_Call {
-	return &APIClient_PostMetrics_Call{Call: _e.mock.On("PostMetrics",
+func (_e *APIClient_Expecter) PostNodeMetrics(ctx any, in any, opts ...any) *APIClient_PostNodeMetrics_Call {
+	return &APIClient_PostNodeMetrics_Call{Call: _e.mock.On("PostNodeMetrics",
 		append([]any{ctx, in}, opts...)...)}
 }
 
-func (_c *APIClient_PostMetrics_Call) Run(run func(ctx context.Context, in *agentv1.PostMetricsRequest, opts ...grpc.CallOption)) *APIClient_PostMetrics_Call {
+func (_c *APIClient_PostNodeMetrics_Call) Run(run func(ctx context.Context, in *agentv1.PostNodeMetricsRequest, opts ...grpc.CallOption)) *APIClient_PostNodeMetrics_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 *agentv1.PostMetricsRequest
+		var arg1 *agentv1.PostNodeMetricsRequest
 		if args[1] != nil {
-			arg1 = args[1].(*agentv1.PostMetricsRequest)
+			arg1 = args[1].(*agentv1.PostNodeMetricsRequest)
 		}
 		var arg2 []grpc.CallOption
 		var variadicArgs []grpc.CallOption
@@ -445,12 +445,95 @@ func (_c *APIClient_PostMetrics_Call) Run(run func(ctx context.Context, in *agen
 	return _c
 }
 
-func (_c *APIClient_PostMetrics_Call) Return(postMetricsResponse *agentv1.PostMetricsResponse, err error) *APIClient_PostMetrics_Call {
-	_c.Call.Return(postMetricsResponse, err)
+func (_c *APIClient_PostNodeMetrics_Call) Return(postNodeMetricsResponse *agentv1.PostNodeMetricsResponse, err error) *APIClient_PostNodeMetrics_Call {
+	_c.Call.Return(postNodeMetricsResponse, err)
 	return _c
 }
 
-func (_c *APIClient_PostMetrics_Call) RunAndReturn(run func(ctx context.Context, in *agentv1.PostMetricsRequest, opts ...grpc.CallOption) (*agentv1.PostMetricsResponse, error)) *APIClient_PostMetrics_Call {
+func (_c *APIClient_PostNodeMetrics_Call) RunAndReturn(run func(ctx context.Context, in *agentv1.PostNodeMetricsRequest, opts ...grpc.CallOption) (*agentv1.PostNodeMetricsResponse, error)) *APIClient_PostNodeMetrics_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// PostStackMetrics provides a mock function for the type APIClient
+func (_mock *APIClient) PostStackMetrics(ctx context.Context, in *agentv1.PostStackMetricsRequest, opts ...grpc.CallOption) (*agentv1.PostStackMetricsResponse, error) {
+	var tmpRet mock.Arguments
+	if len(opts) > 0 {
+		tmpRet = _mock.Called(ctx, in, opts)
+	} else {
+		tmpRet = _mock.Called(ctx, in)
+	}
+	ret := tmpRet
+
+	if len(ret) == 0 {
+		panic("no return value specified for PostStackMetrics")
+	}
+
+	var r0 *agentv1.PostStackMetricsResponse
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *agentv1.PostStackMetricsRequest, ...grpc.CallOption) (*agentv1.PostStackMetricsResponse, error)); ok {
+		return returnFunc(ctx, in, opts...)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *agentv1.PostStackMetricsRequest, ...grpc.CallOption) *agentv1.PostStackMetricsResponse); ok {
+		r0 = returnFunc(ctx, in, opts...)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*agentv1.PostStackMetricsResponse)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *agentv1.PostStackMetricsRequest, ...grpc.CallOption) error); ok {
+		r1 = returnFunc(ctx, in, opts...)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// APIClient_PostStackMetrics_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'PostStackMetrics'
+type APIClient_PostStackMetrics_Call struct {
+	*mock.Call
+}
+
+// PostStackMetrics is a helper method to define mock.On call
+//   - ctx context.Context
+//   - in *agentv1.PostStackMetricsRequest
+//   - opts ...grpc.CallOption
+func (_e *APIClient_Expecter) PostStackMetrics(ctx any, in any, opts ...any) *APIClient_PostStackMetrics_Call {
+	return &APIClient_PostStackMetrics_Call{Call: _e.mock.On("PostStackMetrics",
+		append([]any{ctx, in}, opts...)...)}
+}
+
+func (_c *APIClient_PostStackMetrics_Call) Run(run func(ctx context.Context, in *agentv1.PostStackMetricsRequest, opts ...grpc.CallOption)) *APIClient_PostStackMetrics_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *agentv1.PostStackMetricsRequest
+		if args[1] != nil {
+			arg1 = args[1].(*agentv1.PostStackMetricsRequest)
+		}
+		var arg2 []grpc.CallOption
+		var variadicArgs []grpc.CallOption
+		if len(args) > 2 {
+			variadicArgs = args[2].([]grpc.CallOption)
+		}
+		arg2 = variadicArgs
+		run(
+			arg0,
+			arg1,
+			arg2...,
+		)
+	})
+	return _c
+}
+
+func (_c *APIClient_PostStackMetrics_Call) Return(postStackMetricsResponse *agentv1.PostStackMetricsResponse, err error) *APIClient_PostStackMetrics_Call {
+	_c.Call.Return(postStackMetricsResponse, err)
+	return _c
+}
+
+func (_c *APIClient_PostStackMetrics_Call) RunAndReturn(run func(ctx context.Context, in *agentv1.PostStackMetricsRequest, opts ...grpc.CallOption) (*agentv1.PostStackMetricsResponse, error)) *APIClient_PostStackMetrics_Call {
 	_c.Call.Return(run)
 	return _c
 }

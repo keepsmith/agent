@@ -1,0 +1,153 @@
+//go:build aws && openbao
+
+package main
+
+import (
+	"cmp"
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/exec"
+	"os/signal"
+	"syscall"
+	"time"
+
+	awsconfig "github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/carlmjohnson/requests"
+	"golang.org/x/sync/errgroup"
+
+	"github.com/keepsmith/agent/internal/openbao/nodectl"
+)
+
+func main() {
+	ctx := context.Background()
+
+	if err := run(ctx); err != nil && err != context.Canceled {
+		fmt.Fprintf(os.Stderr, "error: %v\n", err)
+		os.Exit(1)
+	}
+}
+
+const (
+	defaultBindAddr               = ":3000"
+	defaultUploadAuditLogInterval = "1h"
+)
+
+var deviceNamesToDirs = map[string]string{
+	"primary":   "/var/log/openbao",
+	"secondary": "/var/log/openbao-secondary",
+}
+
+func run(ctx context.Context) error {
+	ctx, stop := signal.NotifyContext(ctx, syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	logger := slog.
+		New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo})).
+		With("component", "openbao-nodectl")
+
+	bindAddr := cmp.Or(os.Getenv("KEEPSMITH_BIND_ADDR"), defaultBindAddr)
+
+	uploadAuditLogsBucketName := os.Getenv("KEEPSMITH_AWS_AUDIT_LOGS_BUCKET_NAME")
+	if uploadAuditLogsBucketName == "" {
+		return fmt.Errorf("missing KEEPSMITH_AWS_AUDIT_LOGS_BUCKET_NAME")
+	}
+
+	uploadAuditLogsInterval, err := time.ParseDuration(cmp.Or(os.Getenv("KEEPSMITH_UPLOAD_AUDIT_LOGS_INTERVAL"), defaultUploadAuditLogInterval))
+	if err != nil {
+		return fmt.Errorf("parse KEEPSMITH_UPLOAD_AUDIT_LOGS_INTERVAL: %w", err)
+	}
+
+	awsCfg, err := awsconfig.LoadDefaultConfig(ctx, awsconfig.WithEC2IMDSRegion())
+	if err != nil {
+		return fmt.Errorf("load AWS config: %w", err)
+	}
+
+	instanceID, err := fetchInstanceID(ctx)
+	if err != nil {
+		return fmt.Errorf("fetch instance ID: %w", err)
+	}
+
+	svc := nodectl.NewService(
+		s3.NewFromConfig(awsCfg),
+		instanceID,
+		exec.CommandContext,
+		deviceNamesToDirs,
+		uploadAuditLogsBucketName,
+		uploadAuditLogsInterval,
+		logger,
+	)
+
+	srv := &http.Server{
+		Addr:              bindAddr,
+		Handler:           svc.Handler(),
+		ReadHeaderTimeout: 3 * time.Second,
+	}
+
+	g, ctx := errgroup.WithContext(ctx)
+
+	g.Go(func() error {
+		if err := svc.Run(ctx); err != nil {
+			return fmt.Errorf("run svc: %w", err)
+		}
+
+		return nil
+	})
+
+	g.Go(func() error {
+		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			return fmt.Errorf("run server: %w", err)
+		}
+
+		return nil
+	})
+
+	g.Go(func() error {
+		<-ctx.Done()
+
+		shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+		defer cancel()
+
+		if err := srv.Shutdown(shutdownCtx); err != nil {
+			return fmt.Errorf("shutdown server: %w", err)
+		}
+
+		return nil
+	})
+
+	if err := g.Wait(); err != nil && !errors.Is(err, context.Canceled) {
+		return fmt.Errorf("wait: %w", err)
+	}
+
+	return nil
+}
+
+func fetchInstanceID(ctx context.Context) (string, error) {
+	var metadataToken string
+
+	if err := requests.
+		URL("http://169.254.169.254/latest/api/token").
+		Header("X-aws-ec2-metadata-token-ttl-seconds", "60").
+		Method("PUT").
+		ToString(&metadataToken).
+		Fetch(ctx); err != nil {
+		return "", fmt.Errorf("get token: %w", err)
+	}
+
+	var instanceID string
+	if err := requests.
+		URL("http://169.254.169.254/latest/meta-data/instance-id").
+		Header("X-aws-ec2-metadata-token", metadataToken).
+		ToString(&instanceID).
+		Fetch(ctx); err != nil {
+		return "", fmt.Errorf("get instance-id: %w", err)
+	} else if instanceID == "" {
+		return "", fmt.Errorf("empty instance-id")
+	}
+
+	return instanceID, nil
+}

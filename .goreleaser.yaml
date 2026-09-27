@@ -27,6 +27,18 @@ builds:
       - -X github.com/keepsmith/agent/internal/buildinfo.GitSHA={{ .Env.RELEASE_SHA }}
       - -X github.com/keepsmith/agent/internal/buildinfo.Dirty=false
 
+  - id: nodectl
+    main: ./cmd/openbao/aws-ec2/nodectl
+    binary: keepsmith-openbao-nodectl
+    goos: [linux]
+    goarch: [amd64]
+    flags:
+      - -tags={{ .Env.BUILD_TAGS }}
+    ldflags:
+      - -X github.com/keepsmith/agent/internal/buildinfo.Version={{ .Env.VERSION_BASE }}
+      - -X github.com/keepsmith/agent/internal/buildinfo.GitSHA={{ .Env.RELEASE_SHA }}
+      - -X github.com/keepsmith/agent/internal/buildinfo.Dirty=false
+
 archives:
   - id: agent
     ids: [agent]
@@ -37,6 +49,11 @@ archives:
     ids: [bootstrap]
     formats: [binary]
     name_template: "keepsmith-bootstrap-{{ .Os }}-{{ .Arch }}-{{ .Tag }}"
+
+  - id: nodectl
+    ids: [nodectl]
+    formats: [binary]
+    name_template: "keepsmith-openbao-nodectl-{{ .Os }}-{{ .Arch }}-{{ .Tag }}"
 
 signs:
   - artifacts: all
@@ -61,6 +78,12 @@ blobs:
     region: eu-central-1
     ids: [bootstrap]
     directory: releases/bootstrap
+
+  - provider: s3
+    bucket: "{{ .Env.S3_BUCKET }}"
+    region: eu-central-1
+    ids: [nodectl]
+    directory: releases/openbao-nodectl
 
 release:
   disable: "{{ if ne .Env.GORELEASER_GITHUB_RELEASE \"true\" }}true{{ end }}"
