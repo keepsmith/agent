@@ -100,7 +100,6 @@ type EC2BootstrapperParams struct {
 	OpenBaoRecoveryThreshold                           string `env:"OPENBAO_RECOVERY_THRESHOLD"`
 	OpenBaoRootCredentialsSecretName                   string `env:"OPENBAO_ROOT_CREDENTIALS_SECRET_NAME"`
 	OpenBaoSnapshotsBucketName                         string `env:"OPENBAO_SNAPSHOTS_BUCKET_NAME"`
-	OpenBaoVersion                                     string `env:"OPENBAO_VERSION"`
 	StackID                                            string `env:"STACK_ID"`
 }
 
@@ -128,7 +127,7 @@ func NewEC2Bootstrapper(
 
 // Bootstrap bootstraps an EC2 instance.
 func (b *EC2Bootstrapper) Bootstrap(ctx context.Context) (err error) {
-	b.logger.Info("Starting bootstrap", "stack_id", b.params.StackID, "openbao_version", b.params.OpenBaoVersion, "version", buildinfo.String())
+	b.logger.Info("Starting bootstrap", "stack_id", b.params.StackID, "version", buildinfo.String())
 
 	var done bool
 	if done, err = isDone(); err != nil {
