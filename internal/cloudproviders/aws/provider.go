@@ -48,10 +48,9 @@ type SecretsManagerClient interface {
 
 // Config holds AWS-specific configuration.
 type Config struct {
-	Region          string
-	InstanceID      string
-	InstanceType    string
-	StateBucketName string
+	Region       string
+	InstanceID   string
+	InstanceType string
 }
 
 // CredentialsRetriever retrieves credentials.
@@ -82,17 +81,11 @@ func NewProvider(
 		return nil, errors.New("missing KEEPSMITH_AWS_EC2_INSTANCE_TYPE")
 	}
 
-	stateBucketName := getEnv("KEEPSMITH_AGENT_STATE_BUCKET_NAME")
-	if stateBucketName == "" {
-		return nil, errors.New("missing KEEPSMITH_AGENT_STATE_BUCKET_NAME")
-	}
-
 	return &Provider{
 		cfg: Config{
-			Region:          region,
-			InstanceID:      instanceID,
-			InstanceType:    instanceType,
-			StateBucketName: stateBucketName,
+			Region:       region,
+			InstanceID:   instanceID,
+			InstanceType: instanceType,
 		},
 		credentialsRetriever: credentialsRetriever,
 		s3Client:             s3Client,

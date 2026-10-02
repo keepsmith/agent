@@ -58,7 +58,6 @@ func TestPutSnapshot(t *testing.T) {
 			snapshotClient := aws.NewSnapshotClient(
 				s3Client,
 				"snapshots-bucket",
-				"state-bucket",
 				logger,
 			)
 
@@ -124,7 +123,6 @@ func TestGetSnapshot(t *testing.T) {
 			snapshotClient := aws.NewSnapshotClient(
 				s3Client,
 				"other-snapshots-bucket",
-				"state-bucket",
 				logger,
 			)
 

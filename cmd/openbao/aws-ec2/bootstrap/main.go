@@ -43,16 +43,16 @@ func run(ctx context.Context) error {
 		return fmt.Errorf("load AWS config: %w", err)
 	}
 
-	agentStateBucketName := os.Getenv("AGENT_STATE_BUCKET_NAME")
-	if agentStateBucketName == "" {
-		return errors.New("missing AGENT_STATE_BUCKET_NAME")
+	runtimeBucketName := os.Getenv("RUNTIME_BUCKET_NAME")
+	if runtimeBucketName == "" {
+		return errors.New("missing RUNTIME_BUCKET_NAME")
 	}
 
 	secretsManagerClient := secretsmanager.NewFromConfig(awsCfg)
 
 	bootstrapper := aws.NewEC2Bootstrapper(
 		params,
-		cloudprovidersaws.NewLeaser(agentStateBucketName, s3.NewFromConfig(awsCfg), logger),
+		cloudprovidersaws.NewLeaser(runtimeBucketName, s3.NewFromConfig(awsCfg), logger),
 		ec2.NewFromConfig(awsCfg),
 		secretsManagerClient,
 		logger,

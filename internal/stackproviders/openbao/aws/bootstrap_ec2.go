@@ -99,7 +99,6 @@ type EC2BootstrapperParams struct {
 	OpenBaoRecoveryShares                              string `env:"OPENBAO_RECOVERY_SHARES"`
 	OpenBaoRecoveryThreshold                           string `env:"OPENBAO_RECOVERY_THRESHOLD"`
 	OpenBaoRootCredentialsSecretName                   string `env:"OPENBAO_ROOT_CREDENTIALS_SECRET_NAME"`
-	OpenBaoSnapshotsBucketName                         string `env:"OPENBAO_SNAPSHOTS_BUCKET_NAME"`
 	StackID                                            string `env:"STACK_ID"`
 }
 

@@ -73,7 +73,6 @@ func (p *Provider) GetSnapshotClient() openbaotypes.SnapshotClient {
 	return NewSnapshotClient(
 		p.awsProvider.GetS3Client(),
 		p.snapshotsBucketName,
-		p.awsProvider.GetConfig().StateBucketName,
 		p.logger,
 	)
 }

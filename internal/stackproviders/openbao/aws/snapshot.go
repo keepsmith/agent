@@ -30,7 +30,6 @@ const metadataKey = "openbao/snapshots/metadata.json"
 type SnapshotClient struct {
 	s3Client            aws.S3Client
 	snapshotsBucketName string
-	stateBucketName     string
 	logger              *slog.Logger
 }
 
@@ -38,13 +37,11 @@ type SnapshotClient struct {
 func NewSnapshotClient(
 	s3Client aws.S3Client,
 	snapshotsBucketName string,
-	stateBucketName string,
 	logger *slog.Logger,
 ) *SnapshotClient {
 	return &SnapshotClient{
 		s3Client:            s3Client,
 		snapshotsBucketName: snapshotsBucketName,
-		stateBucketName:     stateBucketName,
 		logger:              logger,
 	}
 }
@@ -117,7 +114,7 @@ func (s *SnapshotClient) GetSnapshot(ctx context.Context, key string) ([]byte, e
 // [openbaotypes.ErrSnapshotNotFound] will be returned.
 func (s *SnapshotClient) GetMetadata(ctx context.Context) (openbaotypes.SnapshotMetadata, error) {
 	getObjectOutput, err := s.s3Client.GetObject(ctx, &s3.GetObjectInput{
-		Bucket: awssdk.String(s.stateBucketName),
+		Bucket: awssdk.String(s.snapshotsBucketName),
 		Key:    awssdk.String(metadataKey),
 	})
 	if err != nil {
@@ -150,7 +147,7 @@ func (s *SnapshotClient) PutMetadata(ctx context.Context, md openbaotypes.Snapsh
 	}
 
 	_, err = s.s3Client.PutObject(ctx, &s3.PutObjectInput{
-		Bucket:        awssdk.String(s.stateBucketName),
+		Bucket:        awssdk.String(s.snapshotsBucketName),
 		Key:           awssdk.String(metadataKey),
 		Body:          bytes.NewReader(mdBytes),
 		ContentLength: awssdk.Int64(int64(len(mdBytes))),
