@@ -286,7 +286,8 @@ func (h *TaskHandler) handlePrepareForShutdown(ctx context.Context, task *openba
 		}
 	}
 	if !found {
-		return nil, fmt.Errorf("unable to find node %s", task.GetCloudInstanceId())
+		h.logger.Info("Unable to find instance in handlePrepareForShutdown. The instance is probably already terminated.", "cloud_instance_id", task.GetCloudInstanceId())
+		return nil, nil
 	}
 
 	// The shutdown endpoint blocks while rotated logs are uploaded. The worst
