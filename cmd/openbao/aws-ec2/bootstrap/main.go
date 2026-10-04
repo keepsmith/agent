@@ -14,6 +14,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/secretsmanager"
 
+	"github.com/keepsmith/agent/internal/buildinfo"
 	cloudprovidersaws "github.com/keepsmith/agent/internal/cloudproviders/aws"
 	env "github.com/keepsmith/agent/internal/envhelpers"
 	"github.com/keepsmith/agent/internal/stackproviders/openbao/aws"
@@ -49,6 +50,8 @@ func run(ctx context.Context) error {
 	}
 
 	secretsManagerClient := secretsmanager.NewFromConfig(awsCfg)
+
+	logger.Info("Starting bootstrap", "stack_id", params.StackID, "version", buildinfo.String())
 
 	bootstrapper := aws.NewEC2Bootstrapper(
 		params,

@@ -17,7 +17,6 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/keepsmith/agent/internal/buildinfo"
 	agentv1 "github.com/keepsmith/agent/internal/generated/grpc/agent/v1"
 	sharedv1 "github.com/keepsmith/agent/internal/generated/grpc/shared/v1"
 	"github.com/keepsmith/agent/internal/types"
@@ -82,8 +81,6 @@ var ErrRetriable = errors.New("retriable")
 
 // Run runs the agent until the context terminates.
 func (a *Agent) Run(ctx context.Context) error {
-	a.logger.Info("Starting agent", "send_interval", a.cfg.SendInterval, "version", buildinfo.String())
-
 	// try to collect and send metrics immediately
 	a.sendMetrics(ctx)
 

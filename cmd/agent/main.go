@@ -112,6 +112,8 @@ func run(ctx context.Context) error {
 		CollectMetricsTimeout: collectMetricsTimeout,
 	}
 
+	logger.Info("Starting agent", "send_interval", cfg.SendInterval, "version", buildinfo.String())
+
 	a := agent.New(
 		apiClient,
 		httpClient,

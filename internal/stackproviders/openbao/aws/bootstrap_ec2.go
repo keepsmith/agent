@@ -24,7 +24,6 @@ import (
 	secretsmanagertypes "github.com/aws/aws-sdk-go-v2/service/secretsmanager/types"
 	"github.com/carlmjohnson/requests"
 
-	"github.com/keepsmith/agent/internal/buildinfo"
 	"github.com/keepsmith/agent/internal/stackproviders/openbao/httpclient"
 	openbaotypes "github.com/keepsmith/agent/internal/stackproviders/openbao/types"
 	"github.com/keepsmith/agent/internal/types"
@@ -126,8 +125,6 @@ func NewEC2Bootstrapper(
 
 // Bootstrap bootstraps an EC2 instance.
 func (b *EC2Bootstrapper) Bootstrap(ctx context.Context) (err error) {
-	b.logger.Info("Starting bootstrap", "stack_id", b.params.StackID, "version", buildinfo.String())
-
 	var done bool
 	if done, err = isDone(); err != nil {
 		return err

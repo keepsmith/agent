@@ -20,6 +20,7 @@ import (
 	"github.com/carlmjohnson/requests"
 	"golang.org/x/sync/errgroup"
 
+	"github.com/keepsmith/agent/internal/buildinfo"
 	"github.com/keepsmith/agent/internal/openbao/nodectl"
 )
 
@@ -71,6 +72,8 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("fetch instance ID: %w", err)
 	}
+
+	logger.Info("Starting openbao-nodectl", "version", buildinfo.String())
 
 	svc := nodectl.NewService(
 		s3.NewFromConfig(awsCfg),
