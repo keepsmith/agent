@@ -137,38 +137,48 @@ func (p *Provider) GetSecretsManagerClient() SecretsManagerClient {
 
 // GetNodes gets the nodes in this stack, including any agent node(s).
 func (p *Provider) GetNodes(ctx context.Context, stackID string) ([]types.Node, error) {
-	// TODO: pagination
-	resp, err := p.ec2Client.DescribeInstances(ctx, &ec2.DescribeInstancesInput{
-		Filters: []ec2types.Filter{
-			{Name: new("instance-state-name"), Values: []string{"pending", "running", "shutting-down", "stopping"}},
-			{Name: new("tag:ManagedBy"), Values: []string{"keepsmith"}},
-			{Name: new("tag:keepsmith:stack"), Values: []string{stackID}},
-		},
-	})
-	if err != nil {
-		return nil, fmt.Errorf("describe instances: %w", err)
-	}
-
 	nodes := make([]types.Node, 0, 7)
-	for _, reservation := range resp.Reservations {
-		for _, instance := range reservation.Instances {
-			role := types.NodeRoleUnknown
-			for _, tag := range instance.Tags {
-				if aws.ToString(tag.Key) == "keepsmith:role" && tag.Value != nil {
-					role = types.NodeRole(*tag.Value)
-				}
-			}
+	var nextToken *string
 
-			nodes = append(nodes, types.Node{
-				CloudInstanceID: aws.ToString(instance.InstanceId),
-				CloudProvider:   "aws",
-				CloudRegion:     p.GetRegion(),
-				InstanceType:    string(instance.InstanceType),
-				Hostname:        aws.ToString(instance.PrivateDnsName),
-				PrivateIPV4:     aws.ToString(instance.PrivateIpAddress),
-				Role:            role,
-			})
+	for {
+		resp, err := p.ec2Client.DescribeInstances(ctx, &ec2.DescribeInstancesInput{
+			Filters: []ec2types.Filter{
+				{Name: new("instance-state-name"), Values: []string{"pending", "running", "shutting-down", "stopping"}},
+				{Name: new("tag:ManagedBy"), Values: []string{"keepsmith"}},
+				{Name: new("tag:keepsmith:stack"), Values: []string{stackID}},
+			},
+			NextToken: nextToken,
+		})
+		if err != nil {
+			return nil, fmt.Errorf("describe instances: %w", err)
 		}
+
+		for _, reservation := range resp.Reservations {
+			for _, instance := range reservation.Instances {
+				role := types.NodeRoleUnknown
+				for _, tag := range instance.Tags {
+					if aws.ToString(tag.Key) == "keepsmith:role" && aws.ToString(tag.Value) != "" {
+						role = types.NodeRole(aws.ToString(tag.Value))
+					}
+				}
+
+				nodes = append(nodes, types.Node{
+					CloudInstanceID: aws.ToString(instance.InstanceId),
+					CloudProvider:   "aws",
+					CloudRegion:     p.GetRegion(),
+					InstanceType:    string(instance.InstanceType),
+					Hostname:        aws.ToString(instance.PrivateDnsName),
+					PrivateIPV4:     aws.ToString(instance.PrivateIpAddress),
+					Role:            role,
+				})
+			}
+		}
+
+		if resp.NextToken == nil {
+			break
+		}
+
+		nextToken = resp.NextToken
 	}
 
 	return nodes, nil
