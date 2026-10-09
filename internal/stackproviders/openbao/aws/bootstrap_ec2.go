@@ -44,7 +44,7 @@ type SecretsManagerClient interface {
 }
 
 const (
-	doneFile                         = "/var/lib/bootstrap.done"
+	doneFile                         = "/var/lib/keepsmith/bootstrap-openbao.done"
 	initLockKey                      = "cluster-initializing"
 	openBaoCACertPath                = "/opt/openbao/tls/ca.crt"
 	openBaoClusterOperatorPolicyName = "keepsmith-cluster-operator"
@@ -132,6 +132,9 @@ func (b *EC2Bootstrapper) Bootstrap(ctx context.Context) (err error) {
 		return errors.New("bootstrap file exists")
 	}
 
+	if err = os.MkdirAll(filepath.Dir(doneFile), 0750); err != nil {
+		return fmt.Errorf("make bootstrap state dir: %w", err)
+	}
 	if err = os.MkdirAll(workDir, 0700); err != nil {
 		return fmt.Errorf("make work dir: %w", err)
 	}

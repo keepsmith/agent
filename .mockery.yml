@@ -34,6 +34,7 @@ packages:
     interfaces:
       EC2Client:
       SecretsManagerClient:
+      SSMClient:
   github.com/keepsmith/agent/internal/openbao/nodectl:
     interfaces:
       S3Client:
