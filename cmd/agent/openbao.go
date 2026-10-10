@@ -4,6 +4,7 @@ package main
 
 import (
 	"cmp"
+	"crypto/tls"
 	"fmt"
 	"log/slog"
 	"os"
@@ -12,6 +13,7 @@ import (
 
 	"google.golang.org/grpc"
 
+	"github.com/keepsmith/agent/internal/mtlsclient"
 	"github.com/keepsmith/agent/internal/stackproviders/openbao"
 	openbaotypes "github.com/keepsmith/agent/internal/stackproviders/openbao/types"
 	"github.com/keepsmith/agent/internal/types"
@@ -21,6 +23,7 @@ func buildStackProvider(
 	stackID string,
 	cloudProvider types.CloudProvider,
 	apiConn *grpc.ClientConn,
+	mtlsClientCert tls.Certificate,
 	logger *slog.Logger,
 ) (types.StackProvider, error) {
 	clusterURL := os.Getenv("KEEPSMITH_OPENBAO_CLUSTER_URL")
@@ -42,6 +45,16 @@ func buildStackProvider(
 		return nil, fmt.Errorf("parse KEEPSMITH_OPENBAO_NODECTL_PORT: %w", err)
 	}
 
+	nodectlServerCACertPath := os.Getenv("KEEPSMITH_OPENBAO_NODECTL_SERVER_CA_CERT_PATH")
+	if nodectlServerCACertPath == "" {
+		return nil, fmt.Errorf("missing KEEPSMITH_OPENBAO_NODECTL_SERVER_CA_CERT_PATH")
+	}
+
+	nodectlServerName := os.Getenv("KEEPSMITH_OPENBAO_NODECTL_SERVER_NAME")
+	if nodectlServerName == "" {
+		return nil, fmt.Errorf("missing KEEPSMITH_OPENBAO_NODECTL_SERVER_NAME")
+	}
+
 	collectMetricsInterval, err := time.ParseDuration(cmp.Or(os.Getenv("KEEPSMITH_OPENBAO_COLLECT_METRICS_INTERVAL"), "15s"))
 	if err != nil {
 		return nil, fmt.Errorf("unable to parse KEEPSMITH_OPENBAO_COLLECT_METRICS_INTERVAL: %w", err)
@@ -54,15 +67,36 @@ func buildStackProvider(
 
 	return openbao.NewProvider(
 		openbaotypes.Config{
-			StackID:                stackID,
-			ClusterURL:             clusterURL,
-			CACertPath:             caCertPath,
-			NodectlPort:            nodectlPort,
-			CollectMetricsInterval: collectMetricsInterval,
-			CollectMetricsTimeout:  collectMetricsTimeout,
+			StackID:                 stackID,
+			ClusterURL:              clusterURL,
+			CACertPath:              caCertPath,
+			NodectlPort:             nodectlPort,
+			NodectlServerCACertPath: nodectlServerCACertPath,
+			NodectlServerName:       nodectlServerName,
+			CollectMetricsInterval:  collectMetricsInterval,
+			CollectMetricsTimeout:   collectMetricsTimeout,
 		},
 		cloudProvider,
 		apiConn,
+		mtlsClientCert,
 		logger,
 	)
+}
+
+func buildRemoteNodeExporterHTTPClient(mtlsClientCert tls.Certificate) (types.HTTPClient, error) {
+	caCertPath := os.Getenv("KEEPSMITH_OPENBAO_NODE_EXPORTER_SERVER_CA_CERT_PATH")
+	if caCertPath == "" {
+		return nil, fmt.Errorf("missing KEEPSMITH_OPENBAO_NODE_EXPORTER_SERVER_CA_CERT_PATH")
+	}
+
+	serverName := os.Getenv("KEEPSMITH_OPENBAO_NODE_EXPORTER_SERVER_NAME")
+	if serverName == "" {
+		return nil, fmt.Errorf("missing KEEPSMITH_OPENBAO_NODE_EXPORTER_SERVER_NAME")
+	}
+
+	return mtlsclient.NewHTTPClient(mtlsclient.HTTPClientParams{
+		CACertPath:     caCertPath,
+		ServerName:     serverName,
+		MTLSClientCert: mtlsClientCert,
+	})
 }

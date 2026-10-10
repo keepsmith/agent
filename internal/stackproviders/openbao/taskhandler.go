@@ -27,6 +27,7 @@ type TaskHandler struct {
 	credentialsManager openbaotypes.CredentialsManager
 	apiClient          openbaotypes.APIClient
 	httpClient         openbaotypes.OpenBaoHTTPClient
+	nodectlHTTPClient  types.HTTPClient
 	cfg                openbaotypes.Config
 	logger             *slog.Logger
 }
@@ -39,6 +40,7 @@ func NewTaskHandler(
 	credentialsManager openbaotypes.CredentialsManager,
 	apiClient openbaotypes.APIClient,
 	httpClient openbaotypes.OpenBaoHTTPClient,
+	nodectlHTTPClient types.HTTPClient,
 	cfg openbaotypes.Config,
 	logger *slog.Logger,
 ) (*TaskHandler, error) {
@@ -49,14 +51,16 @@ func NewTaskHandler(
 		credentialsManager: credentialsManager,
 		apiClient:          apiClient,
 		httpClient:         httpClient,
+		nodectlHTTPClient:  nodectlHTTPClient,
 		cfg:                cfg,
 		logger:             logger,
 	}, nil
 }
 
 const (
-	snapshotPath   = "/v1/sys/storage/raft/snapshot"
-	removePeerPath = "/v1/sys/storage/raft/remove-peer"
+	snapshotPath          = "/v1/sys/storage/raft/snapshot"
+	removePeerPath        = "/v1/sys/storage/raft/remove-peer"
+	nodectlRequestTimeout = 20 * time.Minute
 )
 
 // Handle handles an incoming task.
@@ -290,22 +294,17 @@ func (h *TaskHandler) handlePrepareForShutdown(ctx context.Context, task *openba
 		return nil, nil
 	}
 
-	// The shutdown endpoint blocks while rotated logs are uploaded. The worst
-	// case here may be unbounded, 20 minutes should be a reasonable starting
-	// point.
-	//
-	// TODO: authentication
-	// TODO: TLS
-	// TODO: verify this fits inside the task timeout
-	httpClient := &http.Client{Timeout: 20 * time.Minute}
-	url := fmt.Sprintf("http://%s:%d/shutdown", node.Hostname, h.cfg.NodectlPort)
+	url := fmt.Sprintf("https://%s:%d/shutdown", node.Hostname, h.cfg.NodectlPort)
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, nil)
+	requestCtx, cancel := context.WithTimeout(ctx, nodectlRequestTimeout)
+	defer cancel()
+
+	req, err := http.NewRequestWithContext(requestCtx, http.MethodPost, url, nil)
 	if err != nil {
 		return nil, fmt.Errorf("new request: %w", err)
 	}
 
-	resp, err := httpClient.Do(req)
+	resp, err := h.nodectlHTTPClient.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("do request: %w", err)
 	}

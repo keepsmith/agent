@@ -3,6 +3,7 @@ package main
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -31,7 +32,7 @@ func run(ctx context.Context) error {
 	stackID := os.Getenv("KEEPSMITH_STACK_ID")
 	apiEndpoint := os.Getenv("KEEPSMITH_API_ENDPOINT")
 	apiCACertPEM := os.Getenv("KEEPSMITH_API_CA_CERT_PEM")
-	apiMTLSClientCertPEM := os.Getenv("KEEPSMITH_API_MTLS_CLIENT_CERT_PEM")
+	mtlsClientCertPEM := os.Getenv("KEEPSMITH_MTLS_CLIENT_CERT_PEM")
 	interval := envDurationOrDefault("KEEPSMITH_INTERVAL", agent.DefaultSendInterval)
 	collectMetricsTimeout := envDurationOrDefault("KEEPSMITH_COLLECT_METRICS_TIMEOUT", agent.DefaultCollectMetricsTimeout)
 	debug := envBool("KEEPSMITH_DEBUG")
@@ -47,13 +48,18 @@ func run(ctx context.Context) error {
 		}
 	}
 
-	apiMTLSClientKeyPEM, err := resolveMTLSClientKeyPEM(ctx)
+	mtlsClientKeyPEM, err := resolveMTLSClientKeyPEM(ctx)
 	if err != nil {
 		return fmt.Errorf("resolve mTLS client key: %w", err)
 	}
 
-	if apiMTLSClientCertPEM == "" || apiMTLSClientKeyPEM == "" {
+	if mtlsClientCertPEM == "" || mtlsClientKeyPEM == "" {
 		return fmt.Errorf("TLS enabled but missing mTLS client cert and/or key")
+	}
+
+	mtlsClientCert, err := tls.X509KeyPair([]byte(mtlsClientCertPEM), []byte(mtlsClientKeyPEM))
+	if err != nil {
+		return fmt.Errorf("load mTLS client cert: %w", err)
 	}
 
 	ctx, stop := signal.NotifyContext(ctx, syscall.SIGINT, syscall.SIGTERM, os.Interrupt)
@@ -72,10 +78,9 @@ func run(ctx context.Context) error {
 	}
 
 	apiConn, err := agent.NewAPIConn(agent.NewAPIConnParams{
-		APICACertPEM:         apiCACertPEM,
-		APIEndpoint:          apiEndpoint,
-		APIMTLSClientCertPEM: apiMTLSClientCertPEM,
-		APIMTLSClientKeyPEM:  apiMTLSClientKeyPEM,
+		APICACertPEM:   apiCACertPEM,
+		APIEndpoint:    apiEndpoint,
+		MTLSClientCert: mtlsClientCert,
 	}, logger)
 	if err != nil {
 		return fmt.Errorf("build API connection: %w", err)
@@ -92,16 +97,21 @@ func run(ctx context.Context) error {
 		TaskServiceClient:    agentv1.NewTaskServiceClient(apiConn),
 	}
 
-	httpClient := &http.Client{Timeout: 15 * time.Second}
+	localNodeExporterHTTPClient := &http.Client{}
 
-	provider, err := buildCloudProvider(ctx, logger)
+	cloudProvider, err := buildCloudProvider(ctx, logger)
 	if err != nil {
 		return fmt.Errorf("build cloud provider: %w", err)
 	}
 
-	stackProvider, err := buildStackProvider(stackID, provider, apiConn, logger)
+	stackProvider, err := buildStackProvider(stackID, cloudProvider, apiConn, mtlsClientCert, logger)
 	if err != nil {
 		return fmt.Errorf("build stack provider: %w", err)
+	}
+
+	remoteNodeExporterHTTPClient, err := buildRemoteNodeExporterHTTPClient(mtlsClientCert)
+	if err != nil {
+		return fmt.Errorf("build remote node_exporter HTTP client: %w", err)
 	}
 
 	cfg := agent.Config{
@@ -116,8 +126,11 @@ func run(ctx context.Context) error {
 
 	a := agent.New(
 		apiClient,
-		httpClient,
-		provider,
+		agent.NodeExporterHTTPClients{
+			Local:  localNodeExporterHTTPClient,
+			Remote: remoteNodeExporterHTTPClient,
+		},
+		cloudProvider,
 		stackProvider,
 		cfg,
 		logger,

@@ -131,7 +131,7 @@ func TestAgent(t *testing.T) {
 		ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
 		defer cancel()
 
-		a := agent.New(apiClient, mocks.NewHTTPClient(t), cloudProvider, stackProvider, cfg, logger, agent.WithCollector(collector))
+		a := agent.New(apiClient, agent.NodeExporterHTTPClients{}, cloudProvider, stackProvider, cfg, logger, agent.WithCollector(collector))
 		require.Equal(t, context.DeadlineExceeded, a.Run(ctx))
 	})
 
@@ -182,7 +182,7 @@ func TestAgent(t *testing.T) {
 			AgentVersion:            "test",
 		}
 
-		a := agent.New(apiClient, mocks.NewHTTPClient(t), cloudProvider, stackProvider, cfg, logger, agent.WithCollector(collector))
+		a := agent.New(apiClient, agent.NodeExporterHTTPClients{}, cloudProvider, stackProvider, cfg, logger, agent.WithCollector(collector))
 		_ = a.Run(ctx)
 
 		assert.Equal(t, 3, requestCount)
@@ -236,7 +236,7 @@ func TestAgent(t *testing.T) {
 			AgentVersion:            "test",
 		}
 
-		a := agent.New(apiClient, mocks.NewHTTPClient(t), cloudProvider, stackProvider, cfg, logger, agent.WithCollector(collector))
+		a := agent.New(apiClient, agent.NodeExporterHTTPClients{}, cloudProvider, stackProvider, cfg, logger, agent.WithCollector(collector))
 		_ = a.Run(ctx)
 
 		assert.Equal(t, 3, requestCount)
@@ -309,7 +309,7 @@ func TestAgent(t *testing.T) {
 		ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
 		defer cancel()
 
-		a := agent.New(apiClient, mocks.NewHTTPClient(t), cloudProvider, stackProvider, cfg, logger, agent.WithCollector(collector))
+		a := agent.New(apiClient, agent.NodeExporterHTTPClients{}, cloudProvider, stackProvider, cfg, logger, agent.WithCollector(collector))
 		require.Equal(t, context.DeadlineExceeded, a.Run(ctx))
 	})
 
@@ -351,7 +351,7 @@ func TestAgent(t *testing.T) {
 
 		done := make(chan error, 1)
 		go func() {
-			a := agent.New(apiClient, mocks.NewHTTPClient(t), cloudProvider, stackProvider, cfg, slog.New(slog.DiscardHandler), agent.WithCollector(collector))
+			a := agent.New(apiClient, agent.NodeExporterHTTPClients{}, cloudProvider, stackProvider, cfg, slog.New(slog.DiscardHandler), agent.WithCollector(collector))
 			done <- a.Run(ctx)
 		}()
 

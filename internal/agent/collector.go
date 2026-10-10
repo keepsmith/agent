@@ -57,29 +57,36 @@ type metricsSample struct {
 	networkTxBytes float64
 }
 
+// NodeExporterHTTPClients are the clients used to scrape local and remote
+// node_exporter instances.
+type NodeExporterHTTPClients struct {
+	Local  types.HTTPClient
+	Remote types.HTTPClient
+}
+
 // Collector collects metrics.
 type Collector struct {
-	cloudProvider types.CloudProvider
-	httpClient    types.HTTPClient
-	cfg           Config
-	logger        *slog.Logger
-	mu            sync.Mutex
-	previous      map[string]metricsSample
+	cloudProvider           types.CloudProvider
+	nodeExporterHTTPClients NodeExporterHTTPClients
+	cfg                     Config
+	logger                  *slog.Logger
+	mu                      sync.Mutex
+	previous                map[string]metricsSample
 }
 
 // NewCollector builds a new [*Collector].
 func NewCollector(
 	cloudProvider types.CloudProvider,
-	httpClient types.HTTPClient,
+	nodeExporterHTTPClients NodeExporterHTTPClients,
 	cfg Config,
 	logger *slog.Logger,
 ) *Collector {
 	return &Collector{
-		cloudProvider: cloudProvider,
-		httpClient:    httpClient,
-		cfg:           cfg,
-		logger:        logger,
-		previous:      make(map[string]metricsSample),
+		cloudProvider:           cloudProvider,
+		nodeExporterHTTPClients: nodeExporterHTTPClients,
+		cfg:                     cfg,
+		logger:                  logger,
+		previous:                make(map[string]metricsSample),
 	}
 }
 
@@ -104,9 +111,11 @@ func (c *Collector) CollectMetrics(ctx context.Context) ([]Metrics, error) {
 	resultsC := make(chan Metrics)
 
 	for _, node := range nodes {
-		scrapeHost := node.Hostname
+		scrapeURL := fmt.Sprintf("https://%s:%d%s", node.Hostname, nodeExporterPort, metricsPath)
+		httpClient := c.nodeExporterHTTPClients.Remote
 		if node.CloudInstanceID == c.cloudProvider.GetInstanceID() {
-			scrapeHost = "127.0.0.1"
+			scrapeURL = fmt.Sprintf("http://127.0.0.1:%d%s", nodeExporterPort, metricsPath)
+			httpClient = c.nodeExporterHTTPClients.Local
 		}
 
 		wg.Go(func() {
@@ -117,13 +126,13 @@ func (c *Collector) CollectMetrics(ctx context.Context) ([]Metrics, error) {
 			reqCtx, reqCancel := context.WithTimeout(ctx, c.cfg.CollectMetricsTimeout)
 			defer reqCancel()
 
-			req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, fmt.Sprintf("http://%s:%d%s", scrapeHost, nodeExporterPort, metricsPath), nil)
+			req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, scrapeURL, nil)
 			if err != nil {
 				logErr(err)
 				return
 			}
 
-			resp, err := c.httpClient.Do(req)
+			resp, err := httpClient.Do(req)
 			if err != nil {
 				logErr(err)
 				return

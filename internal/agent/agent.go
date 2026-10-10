@@ -51,7 +51,7 @@ func WithCollector(c MetricsCollector) Option {
 // New creates a new agent.
 func New(
 	apiClient types.APIClient,
-	httpClient types.HTTPClient,
+	nodeExporterHTTPClients NodeExporterHTTPClients,
 	cloudProvider types.CloudProvider,
 	stackProvider types.StackProvider,
 	cfg Config,
@@ -62,7 +62,7 @@ func New(
 		cloudProvider:   cloudProvider,
 		stackProvider:   stackProvider,
 		taskHandler:     stackProvider.GetTaskHandler(),
-		collector:       NewCollector(cloudProvider, httpClient, cfg, logger),
+		collector:       NewCollector(cloudProvider, nodeExporterHTTPClients, cfg, logger),
 		apiClient:       apiClient,
 		cfg:             cfg,
 		logger:          logger,

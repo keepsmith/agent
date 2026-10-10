@@ -69,8 +69,7 @@ func TestCollector(t *testing.T) {
 	}, nil)
 	cloudProvider.EXPECT().GetInstanceID().Return(selfNode.CloudInstanceID)
 
-	httpClient := mocks.NewHTTPClient(t)
-	httpClient.EXPECT().Do(mock.Anything).RunAndReturn(func(req *http.Request) (*http.Response, error) {
+	responseFor := func(req *http.Request) (*http.Response, error) {
 		metricsResponse, ok := metricsResponses[req.Host]
 		require.True(t, ok, "did not find metrics response")
 
@@ -79,12 +78,25 @@ func TestCollector(t *testing.T) {
 			Body:       io.NopCloser(bytes.NewReader(metricsResponse)),
 			Header:     http.Header{"Content-Type": {nodeExporterContentType}},
 		}, nil
-	})
+	}
+
+	localHTTPClient := mocks.NewHTTPClient(t)
+	localHTTPClient.EXPECT().Do(mock.MatchedBy(func(req *http.Request) bool {
+		return req.URL.Scheme == "http" && req.URL.Host == "127.0.0.1:9100"
+	})).RunAndReturn(responseFor).Once()
+
+	remoteHTTPClient := mocks.NewHTTPClient(t)
+	remoteHTTPClient.EXPECT().Do(mock.MatchedBy(func(req *http.Request) bool {
+		return req.URL.Scheme == "https" && req.URL.Host != "127.0.0.1:9100"
+	})).RunAndReturn(responseFor).Times(3)
 
 	cfg := agent.Config{StackID: "abcdef", CollectMetricsTimeout: 500 * time.Millisecond}
 	logger := slog.New(slog.NewJSONHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelWarn}))
 
-	collector := agent.NewCollector(cloudProvider, httpClient, cfg, logger)
+	collector := agent.NewCollector(cloudProvider, agent.NodeExporterHTTPClients{
+		Local:  localHTTPClient,
+		Remote: remoteHTTPClient,
+	}, cfg, logger)
 
 	nodeMetrics, err := collector.CollectMetrics(t.Context())
 	require.NoError(t, err)
@@ -182,7 +194,10 @@ func TestCollectorAccumulateCPUNetwork(t *testing.T) {
 	cfg := agent.Config{StackID: "abcdef", CollectMetricsTimeout: 500 * time.Millisecond}
 	logger := slog.New(slog.NewJSONHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelWarn}))
 
-	collector := agent.NewCollector(cloudProvider, httpClient, cfg, logger)
+	collector := agent.NewCollector(cloudProvider, agent.NodeExporterHTTPClients{
+		Local:  mocks.NewHTTPClient(t),
+		Remote: httpClient,
+	}, cfg, logger)
 
 	// Collect twice, to accumulate CPU and network metrics
 	_, err := collector.CollectMetrics(t.Context())

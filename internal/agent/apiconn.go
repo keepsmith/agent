@@ -15,20 +15,14 @@ import (
 
 // NewAPIConnParams are the params for creating a new API connection.
 type NewAPIConnParams struct {
-	APICACertPEM         string
-	APIEndpoint          string
-	APIMTLSClientCertPEM string
-	APIMTLSClientKeyPEM  string
+	APICACertPEM   string
+	APIEndpoint    string
+	MTLSClientCert tls.Certificate
 }
 
 // NewAPIConn initializes a new gRPC connection suitable for building API
 // clients.
 func NewAPIConn(params NewAPIConnParams, _ *slog.Logger) (*grpc.ClientConn, error) {
-	cert, err := tls.X509KeyPair([]byte(params.APIMTLSClientCertPEM), []byte(params.APIMTLSClientKeyPEM))
-	if err != nil {
-		return nil, fmt.Errorf("load client cert: %w", err)
-	}
-
 	// In development mode only, a custom CA certificate is required to verify the API server.
 	var caPool *x509.CertPool
 	if params.APICACertPEM != "" {
@@ -43,7 +37,7 @@ func NewAPIConn(params NewAPIConnParams, _ *slog.Logger) (*grpc.ClientConn, erro
 		grpc.WithTransportCredentials(
 			credentials.NewTLS(
 				&tls.Config{
-					Certificates: []tls.Certificate{cert},
+					Certificates: []tls.Certificate{params.MTLSClientCert},
 					RootCAs:      caPool,
 					NextProtos:   []string{"h2"},
 					MinVersion:   tls.VersionTLS13,

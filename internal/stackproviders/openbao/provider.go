@@ -4,6 +4,7 @@ package openbao
 
 import (
 	"context"
+	"crypto/tls"
 	"fmt"
 	"log/slog"
 	"time"
@@ -13,6 +14,7 @@ import (
 	agentv1 "github.com/keepsmith/agent/internal/generated/grpc/agent/v1"
 	openbaov1 "github.com/keepsmith/agent/internal/generated/grpc/openbao/v1"
 	sharedv1 "github.com/keepsmith/agent/internal/generated/grpc/shared/v1"
+	"github.com/keepsmith/agent/internal/mtlsclient"
 	"github.com/keepsmith/agent/internal/stackproviders/openbao/httpclient"
 	openbaotypes "github.com/keepsmith/agent/internal/stackproviders/openbao/types"
 	"github.com/keepsmith/agent/internal/types"
@@ -38,9 +40,19 @@ func NewProvider(
 	cfg openbaotypes.Config,
 	cloudProvider types.CloudProvider,
 	apiConn *grpc.ClientConn,
+	mtlsClientCert tls.Certificate,
 	logger *slog.Logger,
 ) (*Provider, error) {
 	httpClient := httpclient.New(cfg.CACertPath)
+
+	nodectlHTTPClient, err := mtlsclient.NewHTTPClient(mtlsclient.HTTPClientParams{
+		CACertPath:     cfg.NodectlServerCACertPath,
+		ServerName:     cfg.NodectlServerName,
+		MTLSClientCert: mtlsClientCert,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("build nodectl HTTP client: %w", err)
+	}
 
 	apiClient := struct {
 		agentv1.MetricsServiceClient
@@ -63,6 +75,7 @@ func NewProvider(
 		openBaoCloudProvider.GetCredentialsManager(),
 		apiClient,
 		httpClient,
+		nodectlHTTPClient,
 		cfg,
 		logger,
 	)

@@ -30,12 +30,14 @@ type CredentialsManager interface {
 
 // Config holds OpenBao configuration.
 type Config struct {
-	StackID                string
-	ClusterURL             string
-	CACertPath             string
-	NodectlPort            int
-	CollectMetricsInterval time.Duration
-	CollectMetricsTimeout  time.Duration
+	StackID                 string
+	ClusterURL              string
+	CACertPath              string
+	NodectlPort             int
+	NodectlServerCACertPath string
+	NodectlServerName       string
+	CollectMetricsInterval  time.Duration
+	CollectMetricsTimeout   time.Duration
 }
 
 // Authenticator authenticates using ambient cloud credentials.
