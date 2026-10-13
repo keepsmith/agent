@@ -22,6 +22,13 @@ listener "tcp" {
   tls_key_file        = "/opt/openbao/tls/tls.key"
 }
 
+plugin "kms" "awskms" {
+  image       = "ghcr.io/openbao/openbao-plugin-kms-aws"
+  version     = "v0.1.0"
+  sha256sum   = "fa332cf1863a948d4b166ed9acb7da1608fb1dffbde4425626d787424fda5a05"
+  binary_name = "openbao-plugin-kms-aws"
+}
+
 seal "awskms" {
   region = "${AWS_REGION}"
   kms_key_id = "${KMS_SEAL_KEY_ARN}"
