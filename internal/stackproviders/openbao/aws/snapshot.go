@@ -61,6 +61,7 @@ func (s *SnapshotClient) PutSnapshot(ctx context.Context, snapshot io.Reader) (o
 		&s3.PutObjectInput{
 			Bucket:            awssdk.String(s.snapshotsBucketName),
 			Key:               awssdk.String(key),
+			IfNoneMatch:       awssdk.String("*"),
 			Body:              bytes.NewReader(snapshotBytes),
 			ContentLength:     awssdk.Int64(int64(len(snapshotBytes))),
 			ChecksumAlgorithm: s3types.ChecksumAlgorithmSha256,

@@ -13,6 +13,7 @@ import (
 	awssdk "github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	s3types "github.com/aws/aws-sdk-go-v2/service/s3/types"
+	"github.com/aws/smithy-go"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
@@ -40,11 +41,21 @@ func TestPutSnapshot(t *testing.T) {
 						assert.True(t, strings.HasPrefix(*input.Key, "snapshots/"))
 						assert.True(t, strings.HasSuffix(*input.Key, ".snapshot"))
 						assert.Equal(t, int64(8), *input.ContentLength)
+						assert.Equal(t, "*", awssdk.ToString(input.IfNoneMatch))
 						assert.Equal(t, s3types.ChecksumAlgorithmSha256, input.ChecksumAlgorithm)
 						assert.Equal(t, "FqDusHkbbJJFH9KE3Z9Zngp9vn9uvqbi0tBsf3SuwRI=", *input.ChecksumSHA256)
 					}).
 					Return(&s3.PutObjectOutput{}, nil)
 			},
+		},
+		{
+			name:     "existing object",
+			snapshot: []byte("snapshot"),
+			mocksFunc: func(s3Client *mocks.S3Client) {
+				s3Client.EXPECT().PutObject(mock.Anything, mock.Anything).
+					Return(nil, &smithy.GenericAPIError{Code: "PreconditionFailed", Message: "snapshot already exists"})
+			},
+			wantErr: "put object: api error PreconditionFailed: snapshot already exists",
 		},
 	}
 
