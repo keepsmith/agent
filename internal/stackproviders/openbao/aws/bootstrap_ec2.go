@@ -14,6 +14,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 
@@ -22,6 +23,8 @@ import (
 	ec2types "github.com/aws/aws-sdk-go-v2/service/ec2/types"
 	"github.com/aws/aws-sdk-go-v2/service/secretsmanager"
 	secretsmanagertypes "github.com/aws/aws-sdk-go-v2/service/secretsmanager/types"
+	"github.com/aws/aws-sdk-go-v2/service/ssm"
+	ssmtypes "github.com/aws/aws-sdk-go-v2/service/ssm/types"
 	"github.com/carlmjohnson/requests"
 
 	"github.com/keepsmith/agent/internal/stackproviders/openbao/httpclient"
@@ -62,6 +65,8 @@ const (
 type RootToken string
 
 var (
+	openBaoDNSNamePattern = regexp.MustCompile(`^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*\.?$`)
+
 	//go:embed templates/policy-cluster-operator.hcl
 	policyClusterOperator []byte
 
@@ -79,7 +84,7 @@ type EC2Bootstrapper struct {
 	caStore              *OpenBaoCAStore
 	ec2Client            EC2Client
 	secretsManagerClient SecretsManagerClient
-	httpClient           openbaotypes.OpenBaoHTTPClient
+	ssmClient            SSMClient
 	buildCmd             types.CommandFunc // commandFunc builds commands to execute in the workDir
 	logger               *slog.Logger
 }
@@ -90,6 +95,7 @@ type EC2BootstrapperParams struct {
 	KMSSealKeyARN                                      string `env:"KMS_SEAL_KEY_ARN"`
 	OpenBaoAuditLogsBucketName                         string `env:"OPENBAO_AUDIT_LOGS_BUCKET_NAME"`
 	OpenBaoCASecretName                                string `env:"OPENBAO_CA_SECRET_NAME"`
+	OpenBaoCACertParameterName                         string `env:"OPENBAO_CA_CERT_PARAMETER_NAME"`
 	OpenBaoDNSName                                     string `env:"OPENBAO_DNS_NAME"`
 	AgentRoleARN                                       string `env:"AGENT_ROLE_ARN"`
 	OpenBaoLogLevel                                    string `env:"OPENBAO_LOG_LEVEL"`
@@ -107,6 +113,7 @@ func NewEC2Bootstrapper(
 	leaser types.Leaser,
 	ec2Client EC2Client,
 	secretsManagerClient SecretsManagerClient,
+	ssmClient SSMClient,
 	logger *slog.Logger,
 ) *EC2Bootstrapper {
 	buildCmd := workDirCommandFunc(exec.CommandContext)
@@ -117,7 +124,7 @@ func NewEC2Bootstrapper(
 		caStore:              NewOpenBaoCAStore(secretsManagerClient, params.OpenBaoCASecretName, buildCmd, workDir, logger),
 		ec2Client:            ec2Client,
 		secretsManagerClient: secretsManagerClient,
-		httpClient:           httpclient.New(openBaoCACertPath),
+		ssmClient:            ssmClient,
 		buildCmd:             buildCmd,
 		logger:               logger,
 	}
@@ -269,10 +276,45 @@ func (b *EC2Bootstrapper) ensureCA(ctx context.Context) error {
 		return fmt.Errorf("write CA: %w", err)
 	}
 
+	_, err = b.ssmClient.PutParameter(ctx, &ssm.PutParameterInput{
+		Name:      aws.String(b.params.OpenBaoCACertParameterName),
+		Value:     aws.String(ca.CACertPEM),
+		Type:      ssmtypes.ParameterTypeString,
+		Tier:      ssmtypes.ParameterTierStandard,
+		Overwrite: aws.Bool(true),
+	})
+	if err != nil {
+		return fmt.Errorf("publish CA certificate: %w", err)
+	}
+
 	return nil
 }
 
+func (b *EC2Bootstrapper) certAltNames(ec2Metadata EC2Metadata) (string, error) {
+	ips := []string{ec2Metadata.privateIPv4, "127.0.0.1"}
+	hosts := []string{ec2Metadata.privateDNS, b.params.OpenBaoDNSName}
+
+	var altNamesSection strings.Builder
+	for i, ip := range ips {
+		fmt.Fprintf(&altNamesSection, "IP.%d = %s\n", i+1, ip)
+	}
+
+	for i, host := range hosts {
+		if len(host) > 253 || !openBaoDNSNamePattern.MatchString(host) {
+			return "", fmt.Errorf("invalid certificate DNS name %q", host)
+		}
+		fmt.Fprintf(&altNamesSection, "DNS.%d = %s\n", i+1, host)
+	}
+
+	return altNamesSection.String(), nil
+}
+
 func (b *EC2Bootstrapper) generateOpenBaoCerts(ctx context.Context, ec2Metadata EC2Metadata) error {
+	altNamesSection, err := b.certAltNames(ec2Metadata)
+	if err != nil {
+		return fmt.Errorf("cert alt names: %w", err)
+	}
+
 	cmd := b.buildCmd(ctx,
 		"openssl",
 		"genrsa",
@@ -284,22 +326,9 @@ func (b *EC2Bootstrapper) generateOpenBaoCerts(ctx context.Context, ec2Metadata 
 		return fmt.Errorf("generate server.key: %w", err)
 	}
 
-	// Alternate names section: the private and local ipv4 and local hostname
-	// of the instance.
-	ips := []string{ec2Metadata.privateIPv4, "127.0.0.1"}
-	hosts := []string{ec2Metadata.privateDNS}
-
-	var altNamesSection strings.Builder
-	for i, ip := range ips {
-		fmt.Fprintf(&altNamesSection, "IP.%d = %s\n", i+1, ip)
-	}
-	for i, host := range hosts {
-		fmt.Fprintf(&altNamesSection, "DNS.%d = %s\n", i+len(ips), host)
-	}
-
 	if err := os.WriteFile(
 		filepath.Join(workDir, "openssl.cnf"),
-		fmt.Appendf(nil, openSSLConfig, altNamesSection.String()),
+		fmt.Appendf(nil, openSSLConfig, altNamesSection),
 		0600,
 	); err != nil {
 		return fmt.Errorf("write openssl.cnf: %w", err)
@@ -501,8 +530,14 @@ func (b *EC2Bootstrapper) initCluster(ctx context.Context, ec2Metadata EC2Metada
 		return nil
 	}
 
+	client, err := httpclient.New(openBaoCACertPath)
+	if err != nil {
+		return fmt.Errorf("build OpenBao HTTP client: %w", err)
+	}
+	defer client.CloseIdleConnections()
+
 	for attempt := range discoveryAttempts {
-		discovered, err := b.discoverCluster(ctx, ec2Metadata.instanceID)
+		discovered, err := b.discoverCluster(ctx, ec2Metadata.instanceID, client)
 		if err != nil {
 			return fmt.Errorf("discover cluster: %w", err)
 		}
@@ -782,7 +817,7 @@ func (b *EC2Bootstrapper) isNodeInitialized(ctx context.Context) (bool, error) {
 }
 
 // discoverCluster attempts to discover an already running cluster.
-func (b *EC2Bootstrapper) discoverCluster(ctx context.Context, selfInstanceID string) (bool, error) {
+func (b *EC2Bootstrapper) discoverCluster(ctx context.Context, selfInstanceID string, client openbaotypes.OpenBaoHTTPClient) (bool, error) {
 	output, err := b.ec2Client.DescribeInstances(ctx, &ec2.DescribeInstancesInput{
 		Filters: []ec2types.Filter{
 			{Name: aws.String(openBaoAutojoinTagKey), Values: []string{b.params.StackID}},
@@ -810,7 +845,7 @@ func (b *EC2Bootstrapper) discoverCluster(ctx context.Context, selfInstanceID st
 	results := make(chan bool, len(addrs))
 	for _, addr := range addrs {
 		go func() {
-			initialized, err := b.probePeerInitialized(ctx, addr)
+			initialized, err := b.probePeerInitialized(ctx, addr, client)
 			if err != nil {
 				b.logger.Debug("Peer initialization probe failed", "addr", addr, "err", err)
 			}
@@ -829,11 +864,11 @@ func (b *EC2Bootstrapper) discoverCluster(ctx context.Context, selfInstanceID st
 
 // probePeerInitialized reports whether the peer at addr is part of an
 // initialized cluster.
-func (b *EC2Bootstrapper) probePeerInitialized(ctx context.Context, addr string) (bool, error) {
+func (b *EC2Bootstrapper) probePeerInitialized(ctx context.Context, addr string, client openbaotypes.OpenBaoHTTPClient) (bool, error) {
 	ctx, cancel := context.WithTimeout(ctx, discoveryProbeTimeout)
 	defer cancel()
 
-	return httpclient.GetHealthInitialized(ctx, addr, b.httpClient)
+	return httpclient.GetHealthInitialized(ctx, addr, client)
 }
 
 func (b *EC2Bootstrapper) baoCmd(ctx context.Context, args ...string) *exec.Cmd {

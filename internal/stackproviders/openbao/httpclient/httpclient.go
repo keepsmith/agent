@@ -29,18 +29,26 @@ const timeout = 10 * time.Second
 
 // New returns a new *http.Client for communicating with the OpenBao
 // server.
-func New(caCertPath string) *http.Client {
-	tlsConfig := &tls.Config{InsecureSkipVerify: true}  //nolint:gosec // Certificate verification is enforced below.
-	if ca, err := os.ReadFile(caCertPath); err == nil { //nolint:gosec // Allow configuring CA cert path.
-		pool := x509.NewCertPool()
-		pool.AppendCertsFromPEM(ca)
-		tlsConfig.RootCAs = pool
+func New(caCertPath string) (*http.Client, error) {
+	ca, err := os.ReadFile(caCertPath) //nolint:gosec // Allow configuring CA cert path.
+	if err != nil {
+		return nil, fmt.Errorf("read CA certificate: %w", err)
+	}
+
+	pool := x509.NewCertPool()
+	if !pool.AppendCertsFromPEM(ca) {
+		return nil, errors.New("CA file contains no usable certificates")
 	}
 
 	return &http.Client{
-		Transport: &http.Transport{TLSClientConfig: tlsConfig},
-		Timeout:   timeout,
-	}
+		Transport: &http.Transport{
+			TLSClientConfig: &tls.Config{
+				RootCAs:    pool,
+				MinVersion: tls.VersionTLS13,
+			},
+		},
+		Timeout: timeout,
+	}, nil
 }
 
 // HealthResponse is the response of the OpenBao /v1/sys/health endpoint.

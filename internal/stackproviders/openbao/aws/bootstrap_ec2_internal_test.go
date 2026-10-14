@@ -49,12 +49,11 @@ func TestClusterDiscovery(t *testing.T) {
 		}
 	}
 
-	newBootstrapper := func(ec2Client EC2Client, httpClient *mocks.HTTPClient) *EC2Bootstrapper {
+	newBootstrapper := func(ec2Client EC2Client) *EC2Bootstrapper {
 		return &EC2Bootstrapper{
-			params:     EC2BootstrapperParams{StackID: "abc123"},
-			ec2Client:  ec2Client,
-			httpClient: httpClient,
-			logger:     logger,
+			params:    EC2BootstrapperParams{StackID: "abc123"},
+			ec2Client: ec2Client,
+			logger:    logger,
 		}
 	}
 
@@ -72,7 +71,7 @@ func TestClusterDiscovery(t *testing.T) {
 				return healthResponse(true), nil
 			})
 
-		discovered, err := newBootstrapper(ec2Client, httpClient).discoverCluster(t.Context(), "i-self")
+		discovered, err := newBootstrapper(ec2Client).discoverCluster(t.Context(), "i-self", httpClient)
 		require.NoError(t, err)
 		assert.True(t, discovered)
 	})
@@ -90,7 +89,7 @@ func TestClusterDiscovery(t *testing.T) {
 				return healthResponse(false), nil
 			})
 
-		discovered, err := newBootstrapper(ec2Client, httpClient).discoverCluster(t.Context(), "i-self")
+		discovered, err := newBootstrapper(ec2Client).discoverCluster(t.Context(), "i-self", httpClient)
 		require.NoError(t, err)
 		assert.False(t, discovered)
 	})
@@ -103,7 +102,7 @@ func TestClusterDiscovery(t *testing.T) {
 
 		httpClient := mocks.NewHTTPClient(t)
 
-		discovered, err := newBootstrapper(ec2Client, httpClient).discoverCluster(t.Context(), "i-self")
+		discovered, err := newBootstrapper(ec2Client).discoverCluster(t.Context(), "i-self", httpClient)
 		require.NoError(t, err)
 		assert.False(t, discovered)
 	})
@@ -116,7 +115,7 @@ func TestClusterDiscovery(t *testing.T) {
 
 		httpClient := mocks.NewHTTPClient(t)
 
-		_, err := newBootstrapper(ec2Client, httpClient).discoverCluster(t.Context(), "i-self")
+		_, err := newBootstrapper(ec2Client).discoverCluster(t.Context(), "i-self", httpClient)
 		require.EqualError(t, err, "describe instances: boom")
 	})
 }

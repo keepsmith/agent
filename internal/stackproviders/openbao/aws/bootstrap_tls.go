@@ -32,6 +32,7 @@ const (
 // SSMClient is an SSM client.
 type SSMClient interface {
 	GetParameter(ctx context.Context, params *ssm.GetParameterInput, optFns ...func(*ssm.Options)) (*ssm.GetParameterOutput, error)
+	PutParameter(ctx context.Context, params *ssm.PutParameterInput, optFns ...func(*ssm.Options)) (*ssm.PutParameterOutput, error)
 }
 
 // TLSBootstrapperParams are the parameters for bootstrapping TLS for a

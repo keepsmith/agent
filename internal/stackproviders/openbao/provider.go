@@ -43,7 +43,10 @@ func NewProvider(
 	mtlsClientCert tls.Certificate,
 	logger *slog.Logger,
 ) (*Provider, error) {
-	httpClient := httpclient.New(cfg.CACertPath)
+	httpClient, err := httpclient.New(cfg.CACertPath)
+	if err != nil {
+		return nil, fmt.Errorf("build OpenBao HTTP client: %w", err)
+	}
 
 	nodectlHTTPClient, err := mtlsclient.NewHTTPClient(mtlsclient.HTTPClientParams{
 		CACertPath:     cfg.NodectlServerCACertPath,

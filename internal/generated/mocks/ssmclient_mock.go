@@ -120,3 +120,86 @@ func (_c *SSMClient_GetParameter_Call) RunAndReturn(run func(ctx context.Context
 	_c.Call.Return(run)
 	return _c
 }
+
+// PutParameter provides a mock function for the type SSMClient
+func (_mock *SSMClient) PutParameter(ctx context.Context, params *ssm.PutParameterInput, optFns ...func(*ssm.Options)) (*ssm.PutParameterOutput, error) {
+	var tmpRet mock.Arguments
+	if len(optFns) > 0 {
+		tmpRet = _mock.Called(ctx, params, optFns)
+	} else {
+		tmpRet = _mock.Called(ctx, params)
+	}
+	ret := tmpRet
+
+	if len(ret) == 0 {
+		panic("no return value specified for PutParameter")
+	}
+
+	var r0 *ssm.PutParameterOutput
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *ssm.PutParameterInput, ...func(*ssm.Options)) (*ssm.PutParameterOutput, error)); ok {
+		return returnFunc(ctx, params, optFns...)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *ssm.PutParameterInput, ...func(*ssm.Options)) *ssm.PutParameterOutput); ok {
+		r0 = returnFunc(ctx, params, optFns...)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*ssm.PutParameterOutput)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *ssm.PutParameterInput, ...func(*ssm.Options)) error); ok {
+		r1 = returnFunc(ctx, params, optFns...)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// SSMClient_PutParameter_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'PutParameter'
+type SSMClient_PutParameter_Call struct {
+	*mock.Call
+}
+
+// PutParameter is a helper method to define mock.On call
+//   - ctx context.Context
+//   - params *ssm.PutParameterInput
+//   - optFns ...func(*ssm.Options)
+func (_e *SSMClient_Expecter) PutParameter(ctx any, params any, optFns ...any) *SSMClient_PutParameter_Call {
+	return &SSMClient_PutParameter_Call{Call: _e.mock.On("PutParameter",
+		append([]any{ctx, params}, optFns...)...)}
+}
+
+func (_c *SSMClient_PutParameter_Call) Run(run func(ctx context.Context, params *ssm.PutParameterInput, optFns ...func(*ssm.Options))) *SSMClient_PutParameter_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *ssm.PutParameterInput
+		if args[1] != nil {
+			arg1 = args[1].(*ssm.PutParameterInput)
+		}
+		var arg2 []func(*ssm.Options)
+		var variadicArgs []func(*ssm.Options)
+		if len(args) > 2 {
+			variadicArgs = args[2].([]func(*ssm.Options))
+		}
+		arg2 = variadicArgs
+		run(
+			arg0,
+			arg1,
+			arg2...,
+		)
+	})
+	return _c
+}
+
+func (_c *SSMClient_PutParameter_Call) Return(putParameterOutput *ssm.PutParameterOutput, err error) *SSMClient_PutParameter_Call {
+	_c.Call.Return(putParameterOutput, err)
+	return _c
+}
+
+func (_c *SSMClient_PutParameter_Call) RunAndReturn(run func(ctx context.Context, params *ssm.PutParameterInput, optFns ...func(*ssm.Options)) (*ssm.PutParameterOutput, error)) *SSMClient_PutParameter_Call {
+	_c.Call.Return(run)
+	return _c
+}

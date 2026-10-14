@@ -93,6 +93,7 @@ func runOpenBaoBootstrap(ctx context.Context, awsCfg awssdk.Config, logger *slog
 		cloudprovidersaws.NewLeaser(runtimeBucketName, s3.NewFromConfig(awsCfg), logger),
 		ec2.NewFromConfig(awsCfg),
 		secretsmanager.NewFromConfig(awsCfg),
+		ssm.NewFromConfig(awsCfg),
 		logger,
 	)
 	if err := bootstrapper.Bootstrap(ctx); err != nil {
