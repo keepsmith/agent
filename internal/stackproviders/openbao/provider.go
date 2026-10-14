@@ -7,6 +7,7 @@ import (
 	"crypto/tls"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"time"
 
 	"google.golang.org/grpc"
@@ -37,13 +38,14 @@ type Provider struct {
 
 // NewProvider builds a new *Provider.
 func NewProvider(
+	ctx context.Context,
 	cfg openbaotypes.Config,
 	cloudProvider types.CloudProvider,
 	apiConn *grpc.ClientConn,
 	mtlsClientCert tls.Certificate,
 	logger *slog.Logger,
 ) (*Provider, error) {
-	httpClient, err := httpclient.New(cfg.CACertPath)
+	httpClient, err := newHTTPClient(ctx, cfg, cloudProvider)
 	if err != nil {
 		return nil, fmt.Errorf("build OpenBao HTTP client: %w", err)
 	}
@@ -96,6 +98,22 @@ func NewProvider(
 		cloudProvider: cloudProvider,
 		logger:        logger,
 	}, nil
+}
+
+func newHTTPClient(ctx context.Context, cfg openbaotypes.Config, cloudProvider types.CloudProvider) (*http.Client, error) {
+	if cfg.CACertParameterName == "" {
+		return nil, fmt.Errorf("missing OpenBao CA certificate parameter name")
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+
+	cert, err := cloudProvider.GetParameter(ctx, cfg.CACertParameterName)
+	if err != nil {
+		return nil, fmt.Errorf("get CA certificate parameter: %w", err)
+	}
+
+	return httpclient.New([]byte(cert))
 }
 
 // GetTaskHandler implements [types.StackProvider].

@@ -161,7 +161,8 @@ func (b *EC2Bootstrapper) Bootstrap(ctx context.Context) (err error) {
 		return fmt.Errorf("fetch EC2 metadata: %w", err)
 	}
 
-	if err := b.ensureCA(ctx); err != nil {
+	caCertPEM, err := b.ensureCA(ctx)
+	if err != nil {
 		return fmt.Errorf("ensure CA: %w", err)
 	}
 
@@ -173,7 +174,7 @@ func (b *EC2Bootstrapper) Bootstrap(ctx context.Context) (err error) {
 		return fmt.Errorf("start OpenBao: %w", err)
 	}
 
-	if err := b.initCluster(ctx, ec2Metadata); err != nil {
+	if err := b.initCluster(ctx, ec2Metadata, caCertPEM); err != nil {
 		return fmt.Errorf("init cluster: %w", err)
 	}
 
@@ -250,10 +251,10 @@ func (b *EC2Bootstrapper) fetchEC2Metadata(ctx context.Context) (EC2Metadata, er
 	}, nil
 }
 
-func (b *EC2Bootstrapper) ensureCA(ctx context.Context) error {
+func (b *EC2Bootstrapper) ensureCA(ctx context.Context) ([]byte, error) {
 	ca, ok, err := b.caStore.Get(ctx)
 	if err != nil {
-		return fmt.Errorf("get CA: %w", err)
+		return nil, fmt.Errorf("get CA: %w", err)
 	}
 
 	if !ok {
@@ -261,19 +262,19 @@ func (b *EC2Bootstrapper) ensureCA(ctx context.Context) error {
 
 		caCertPEM, caKeyPEM, err := b.caStore.Generate(ctx)
 		if err != nil {
-			return fmt.Errorf("generate CA: %w", err)
+			return nil, fmt.Errorf("generate CA: %w", err)
 		}
 
 		// ca may be overwritten if err is nil. If this happens we have to re-write
 		// the files, so returning early here is not possible. In some flows the
 		// files are written twice, but this is harmless.
 		if ca, err = b.caStore.Store(ctx, caCertPEM, caKeyPEM); err != nil {
-			return fmt.Errorf("store CA: %w", err)
+			return nil, fmt.Errorf("store CA: %w", err)
 		}
 	}
 
 	if err := b.caStore.WriteFiles(ca.CACertPEM, ca.CAKeyPEM); err != nil {
-		return fmt.Errorf("write CA: %w", err)
+		return nil, fmt.Errorf("write CA: %w", err)
 	}
 
 	_, err = b.ssmClient.PutParameter(ctx, &ssm.PutParameterInput{
@@ -284,10 +285,10 @@ func (b *EC2Bootstrapper) ensureCA(ctx context.Context) error {
 		Overwrite: aws.Bool(true),
 	})
 	if err != nil {
-		return fmt.Errorf("publish CA certificate: %w", err)
+		return nil, fmt.Errorf("publish CA certificate: %w", err)
 	}
 
-	return nil
+	return []byte(ca.CACertPEM), nil
 }
 
 func (b *EC2Bootstrapper) certAltNames(ec2Metadata EC2Metadata) (string, error) {
@@ -512,7 +513,7 @@ type initOpenBaoResponse struct {
 	RecoveryKeys []string  `json:"recovery_keys_b64"`
 }
 
-func (b *EC2Bootstrapper) initCluster(ctx context.Context, ec2Metadata EC2Metadata) error {
+func (b *EC2Bootstrapper) initCluster(ctx context.Context, ec2Metadata EC2Metadata, caCertPEM []byte) error {
 	if err := waitForCommand(
 		ctx,
 		func() *exec.Cmd { return b.baoCmd(ctx, "status", "-format", "json") },
@@ -530,7 +531,7 @@ func (b *EC2Bootstrapper) initCluster(ctx context.Context, ec2Metadata EC2Metada
 		return nil
 	}
 
-	client, err := httpclient.New(openBaoCACertPath)
+	client, err := httpclient.New(caCertPEM)
 	if err != nil {
 		return fmt.Errorf("build OpenBao HTTP client: %w", err)
 	}

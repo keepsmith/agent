@@ -66,7 +66,11 @@ type CloudProvider interface {
 	GetInstanceType() string
 	GetRegion() string
 	GetNodes(ctx context.Context, stackID string) ([]Node, error)
+	GetParameter(ctx context.Context, name string) (string, error)
 }
+
+// ErrParameterNotFound indicates that a requested cloud parameter does not exist.
+var ErrParameterNotFound = errors.New("parameter not found")
 
 // StackProvider is a stack provider for a particular stack, such as OpenBao.
 type StackProvider interface {

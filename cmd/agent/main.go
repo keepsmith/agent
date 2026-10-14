@@ -16,6 +16,7 @@ import (
 	"github.com/keepsmith/agent/internal/agent"
 	"github.com/keepsmith/agent/internal/buildinfo"
 	agentv1 "github.com/keepsmith/agent/internal/generated/grpc/agent/v1"
+	"github.com/keepsmith/agent/internal/types"
 )
 
 func main() {
@@ -104,7 +105,11 @@ func run(ctx context.Context) error {
 		return fmt.Errorf("build cloud provider: %w", err)
 	}
 
-	stackProvider, err := buildStackProvider(stackID, cloudProvider, apiConn, mtlsClientCert, logger)
+	stackProvider, err := buildStackProvider(ctx, stackID, cloudProvider, apiConn, mtlsClientCert, logger)
+	if errors.Is(err, types.ErrParameterNotFound) {
+		logger.Info("Required parameter not yet available. This may be recoverable in a subsequent attempt", "detail", err)
+		return err
+	}
 	if err != nil {
 		return fmt.Errorf("build stack provider: %w", err)
 	}

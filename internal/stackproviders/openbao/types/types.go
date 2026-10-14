@@ -32,7 +32,7 @@ type CredentialsManager interface {
 type Config struct {
 	StackID                 string
 	ClusterURL              string
-	CACertPath              string
+	CACertParameterName     string
 	NodectlPort             int
 	NodectlServerCACertPath string
 	NodectlServerName       string

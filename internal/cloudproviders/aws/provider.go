@@ -13,6 +13,8 @@ import (
 	ec2types "github.com/aws/aws-sdk-go-v2/service/ec2/types"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/secretsmanager"
+	"github.com/aws/aws-sdk-go-v2/service/ssm"
+	ssmtypes "github.com/aws/aws-sdk-go-v2/service/ssm/types"
 
 	"github.com/keepsmith/agent/internal/types"
 )
@@ -23,6 +25,7 @@ type Provider struct {
 	s3Client             S3Client
 	ec2Client            EC2Client
 	secretsManagerClient SecretsManagerClient
+	ssmClient            SSMClient
 	cfg                  Config
 	logger               *slog.Logger
 }
@@ -46,6 +49,11 @@ type SecretsManagerClient interface {
 	UpdateSecretVersionStage(ctx context.Context, params *secretsmanager.UpdateSecretVersionStageInput, optFns ...func(*secretsmanager.Options)) (*secretsmanager.UpdateSecretVersionStageOutput, error)
 }
 
+// SSMClient retrieves parameters from Parameter Store.
+type SSMClient interface {
+	GetParameter(ctx context.Context, params *ssm.GetParameterInput, optFns ...func(*ssm.Options)) (*ssm.GetParameterOutput, error)
+}
+
 // Config holds AWS-specific configuration.
 type Config struct {
 	Region       string
@@ -63,6 +71,7 @@ func NewProvider(
 	s3Client S3Client,
 	ec2Client EC2Client,
 	secretsManagerClient SecretsManagerClient,
+	ssmClient SSMClient,
 	logger *slog.Logger,
 	getEnv func(string) string,
 ) (*Provider, error) {
@@ -91,6 +100,7 @@ func NewProvider(
 		s3Client:             s3Client,
 		ec2Client:            ec2Client,
 		secretsManagerClient: secretsManagerClient,
+		ssmClient:            ssmClient,
 		logger:               logger,
 	}, nil
 }
@@ -133,6 +143,24 @@ func (p *Provider) GetS3Client() S3Client {
 // GetSecretsManagerClient returns the Secrets Manager client.
 func (p *Provider) GetSecretsManagerClient() SecretsManagerClient {
 	return p.secretsManagerClient
+}
+
+// GetParameter implements [types.CloudProvider].
+func (p *Provider) GetParameter(ctx context.Context, name string) (string, error) {
+	output, err := p.ssmClient.GetParameter(ctx, &ssm.GetParameterInput{
+		Name: aws.String(name),
+	})
+	if err != nil {
+		if _, ok := errors.AsType[*ssmtypes.ParameterNotFound](err); ok {
+			return "", fmt.Errorf("%w: %s", types.ErrParameterNotFound, name)
+		}
+		return "", fmt.Errorf("get parameter %q: %w", name, err)
+	}
+	if output.Parameter == nil || output.Parameter.Value == nil {
+		return "", fmt.Errorf("parameter %q has no value", name)
+	}
+
+	return aws.ToString(output.Parameter.Value), nil
 }
 
 // GetNodes gets the nodes in this stack, including any agent node(s).

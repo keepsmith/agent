@@ -4,6 +4,7 @@ package main
 
 import (
 	"cmp"
+	"context"
 	"crypto/tls"
 	"fmt"
 	"log/slog"
@@ -20,6 +21,7 @@ import (
 )
 
 func buildStackProvider(
+	ctx context.Context,
 	stackID string,
 	cloudProvider types.CloudProvider,
 	apiConn *grpc.ClientConn,
@@ -31,9 +33,9 @@ func buildStackProvider(
 		return nil, fmt.Errorf("missing KEEPSMITH_OPENBAO_CLUSTER_URL")
 	}
 
-	caCertPath := os.Getenv("KEEPSMITH_OPENBAO_CACERT")
-	if caCertPath == "" {
-		return nil, fmt.Errorf("missing KEEPSMITH_OPENBAO_CACERT")
+	caCertParameterName := os.Getenv("KEEPSMITH_OPENBAO_CA_CERT_PARAMETER_NAME")
+	if caCertParameterName == "" {
+		return nil, fmt.Errorf("missing KEEPSMITH_OPENBAO_CA_CERT_PARAMETER_NAME")
 	}
 
 	nodectlPortVal := os.Getenv("KEEPSMITH_OPENBAO_NODECTL_PORT")
@@ -66,10 +68,11 @@ func buildStackProvider(
 	}
 
 	return openbao.NewProvider(
+		ctx,
 		openbaotypes.Config{
 			StackID:                 stackID,
 			ClusterURL:              clusterURL,
-			CACertPath:              caCertPath,
+			CACertParameterName:     caCertParameterName,
 			NodectlPort:             nodectlPort,
 			NodectlServerCACertPath: nodectlServerCACertPath,
 			NodectlServerName:       nodectlServerName,

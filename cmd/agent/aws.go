@@ -13,6 +13,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/ec2"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/secretsmanager"
+	"github.com/aws/aws-sdk-go-v2/service/ssm"
 
 	"github.com/keepsmith/agent/internal/cloudproviders/aws"
 	"github.com/keepsmith/agent/internal/types"
@@ -50,6 +51,7 @@ func buildCloudProvider(ctx context.Context, logger *slog.Logger) (types.CloudPr
 		s3.NewFromConfig(awsCfg),
 		ec2.NewFromConfig(awsCfg),
 		secretsmanager.NewFromConfig(awsCfg),
+		ssm.NewFromConfig(awsCfg),
 		logger,
 		os.Getenv,
 	)

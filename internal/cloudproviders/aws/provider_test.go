@@ -67,7 +67,7 @@ func TestProviderGetNodes(t *testing.T) {
 		}, nil).
 		Once()
 
-	provider, err := aws.NewProvider(nil, nil, ec2Client, nil, logger, os.Getenv)
+	provider, err := aws.NewProvider(nil, nil, ec2Client, nil, nil, logger, os.Getenv)
 	require.NoError(t, err)
 
 	nodes, err := provider.GetNodes(t.Context(), stackID)

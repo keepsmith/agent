@@ -4,6 +4,7 @@ package local
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 
 	"github.com/keepsmith/agent/internal/types"
@@ -42,6 +43,11 @@ func (p *Provider) GetInstanceType() string {
 // GetRegion implements [types.CloudProvider].
 func (p *Provider) GetRegion() string {
 	return "eu-west-1"
+}
+
+// GetParameter implements [types.CloudProvider].
+func (p *Provider) GetParameter(context.Context, string) (string, error) {
+	return "", errors.New("parameter retrieval is not supported by the local provider")
 }
 
 // GetNodes implements [types.CloudProvider].

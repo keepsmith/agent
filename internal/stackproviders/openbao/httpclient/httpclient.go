@@ -13,7 +13,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"os"
 	"time"
 
 	openbaotypes "github.com/keepsmith/agent/internal/stackproviders/openbao/types"
@@ -27,17 +26,11 @@ var ErrTokenRejected = errors.New("token rejected")
 // per-request basis.
 const timeout = 10 * time.Second
 
-// New returns a new *http.Client for communicating with the OpenBao
-// server.
-func New(caCertPath string) (*http.Client, error) {
-	ca, err := os.ReadFile(caCertPath) //nolint:gosec // Allow configuring CA cert path.
-	if err != nil {
-		return nil, fmt.Errorf("read CA certificate: %w", err)
-	}
-
+// New builds a client using PEM-encoded CA certificates.
+func New(caCertPEM []byte) (*http.Client, error) {
 	pool := x509.NewCertPool()
-	if !pool.AppendCertsFromPEM(ca) {
-		return nil, errors.New("CA file contains no usable certificates")
+	if !pool.AppendCertsFromPEM(caCertPEM) {
+		return nil, errors.New("CA PEM contains no usable certificates")
 	}
 
 	return &http.Client{
