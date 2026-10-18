@@ -106,6 +106,12 @@ func TestServiceHandler(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(deviceNamesToDirs["secondary"], "secondary.log"), []byte("logs"), 0600)) // ignored
 	require.NoError(t, os.WriteFile(filepath.Join(deviceNamesToDirs["secondary"], "secondary.log.1.gz"), []byte("logs"), 0600))
 
+	commandRunner := mocks.NewCommandRunner(t)
+	commandRunner.EXPECT().Run(mock.Anything, "systemctl", []string{
+		"show", "openbao.service", "--property=ActiveState", "--property=MainPID", "--property=InvocationID",
+	}).Return([]byte("ActiveState=inactive\n"), nil).Maybe()
+	apiGate := nodectl.NewAPIGateWithRunner(commandRunner, http.DefaultClient, "http://127.0.0.1:8200", logger)
+
 	svc := nodectl.NewService(
 		s3Client,
 		instanceID,
@@ -113,6 +119,7 @@ func TestServiceHandler(t *testing.T) {
 		deviceNamesToDirs,
 		bucketName,
 		auditLogsUploadInterval,
+		apiGate,
 		logger,
 	)
 	srv := httptest.NewServer(svc.Handler())

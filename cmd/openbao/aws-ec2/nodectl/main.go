@@ -42,6 +42,9 @@ const (
 	tlsCertPath     = "/etc/keepsmith/openbao-nodectl/tls/current/tls.crt"
 	tlsKeyPath      = "/etc/keepsmith/openbao-nodectl/tls/current/tls.key"
 	tlsClientCAPath = "/etc/keepsmith/openbao-nodectl/tls/current/client-ca.crt"
+
+	openBaoCAPath     = "/opt/openbao/tls/ca.crt"
+	openBaoAPIBaseURL = "https://127.0.0.1:8200"
 )
 
 var deviceNamesToDirs = map[string]string{
@@ -84,6 +87,25 @@ func run(ctx context.Context) error {
 		return fmt.Errorf("fetch instance ID: %w", err)
 	}
 
+	ca, err := os.ReadFile(openBaoCAPath)
+	if err != nil {
+		return fmt.Errorf("read OpenBao CA: %w", err)
+	}
+
+	roots := x509.NewCertPool()
+	if !roots.AppendCertsFromPEM(ca) {
+		return errors.New("invalid OpenBao CA")
+	}
+
+	transport := &http.Transport{TLSClientConfig: &tls.Config{RootCAs: roots, MinVersion: tls.VersionTLS13}} // Ignore HTTP_PROXY if set.
+	httpClient := &http.Client{
+		Transport: transport,
+		Timeout:   2 * time.Second,
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+
 	logger.Info("Starting openbao-nodectl", "version", buildinfo.String())
 
 	svc := nodectl.NewService(
@@ -93,6 +115,7 @@ func run(ctx context.Context) error {
 		deviceNamesToDirs,
 		uploadAuditLogsBucketName,
 		uploadAuditLogsInterval,
+		nodectl.NewAPIGate(exec.CommandContext, httpClient, openBaoAPIBaseURL, logger),
 		logger,
 	)
 

@@ -35,6 +35,8 @@ const (
 	// flushTimeout bounds the final rotation and upload performed when the run
 	// loop's context is cancelled.
 	flushTimeout = 120 * time.Second
+
+	apiGateCheckInterval = 5 * time.Second
 )
 
 // Service manages an OpenBao node in the same process space.
@@ -43,6 +45,7 @@ const (
 //
 //   - periodic upload of rotated audit logs to an S3 bucket
 //   - shutdown node
+//   - API gate, to prevent access to the API during cluster initialization
 //
 // Shutdown node:
 //
@@ -60,6 +63,7 @@ type Service struct {
 	shutdownDone            bool
 	closeC                  chan struct{}
 	closedC                 chan struct{}
+	apiGate                 *APIGate
 	logger                  *slog.Logger
 }
 
@@ -77,6 +81,7 @@ func NewService(
 	deviceNamesToDirs map[string]string,
 	bucketName string,
 	auditLogsUploadInterval time.Duration,
+	apiGate *APIGate,
 	logger *slog.Logger,
 ) *Service {
 	return &Service{
@@ -89,6 +94,7 @@ func NewService(
 		closeC:                  make(chan struct{}, 1),
 		closedC:                 make(chan struct{}, 1),
 		logger:                  logger,
+		apiGate:                 apiGate,
 	}
 }
 
@@ -100,17 +106,29 @@ func (s *Service) Run(ctx context.Context) error {
 	timer := time.NewTimer(s.auditLogsUploadInterval)
 	defer timer.Stop()
 
+	gateTicker := time.NewTicker(apiGateCheckInterval)
+	defer gateTicker.Stop()
+	s.checkAPIGate(ctx)
+
 	for {
 		select {
 		case <-timer.C:
 			s.uploadPeriodically(ctx)
 			timer.Reset(s.auditLogsUploadInterval)
+		case <-gateTicker.C:
+			s.checkAPIGate(ctx)
 		case <-s.closeC:
 			return nil
 		case <-ctx.Done():
 			s.uploadOnClose(ctx)
 			return ctx.Err()
 		}
+	}
+}
+
+func (s *Service) checkAPIGate(ctx context.Context) {
+	if err := s.apiGate.Check(ctx); err != nil && ctx.Err() == nil {
+		s.logger.Warn("Error checking API gate status. The gate remains closed.", "err", err)
 	}
 }
 

@@ -37,6 +37,7 @@ packages:
       SSMClient:
   github.com/keepsmith/agent/internal/openbao/nodectl:
     interfaces:
+      CommandRunner:
       S3Client:
         config:
           filename: nodectl_s3client_mock.go
