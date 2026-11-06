@@ -69,7 +69,7 @@ func (h *TaskHandler) Handle(ctx context.Context, task *agentv1.Task, stackCfg *
 
 	switch p := task.GetPayload().(type) {
 	case *agentv1.Task_OpenbaoCreateSnapshot:
-		return h.handleSnapshotsCreate(ctx, p.OpenbaoCreateSnapshot, stackCfg)
+		return h.handleSnapshotsCreate(ctx, task.GetId(), p.OpenbaoCreateSnapshot, stackCfg)
 	case *agentv1.Task_OpenbaoRestoreSnapshot:
 		return h.handleSnapshotsRestore(ctx, p.OpenbaoRestoreSnapshot)
 	case *agentv1.Task_OpenbaoRemovePeer:
@@ -81,7 +81,7 @@ func (h *TaskHandler) Handle(ctx context.Context, task *agentv1.Task, stackCfg *
 	}
 }
 
-func (h *TaskHandler) handleSnapshotsCreate(ctx context.Context, task *openbaov1.CreateSnapshotTask, stackCfg *agentv1.StackConfig) (map[string]string, error) {
+func (h *TaskHandler) handleSnapshotsCreate(ctx context.Context, taskID string, task *openbaov1.CreateSnapshotTask, stackCfg *agentv1.StackConfig) (map[string]string, error) {
 	if task.GetScheduled() {
 		if recentScheduledSnapshotExists, err := h.recentScheduledSnapshotExists(ctx, stackCfg); err != nil {
 			return nil, fmt.Errorf("check snapshot exists: %w", err)
@@ -133,8 +133,9 @@ func (h *TaskHandler) handleSnapshotsCreate(ctx context.Context, task *openbaov1
 	}
 
 	registerReq := &openbaov1.RegisterSnapshotRequest{
-		Uri:   result.URI,
-		Bytes: result.Bytes,
+		Uri:    result.URI,
+		Bytes:  result.Bytes,
+		TaskId: taskID,
 	}
 	if credentialsSecretVersionID != "" {
 		registerReq.CredentialsSecretVersionId = &credentialsSecretVersionID
