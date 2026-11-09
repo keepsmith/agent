@@ -25,8 +25,8 @@ import (
 	secretsmanagertypes "github.com/aws/aws-sdk-go-v2/service/secretsmanager/types"
 	"github.com/aws/aws-sdk-go-v2/service/ssm"
 	ssmtypes "github.com/aws/aws-sdk-go-v2/service/ssm/types"
-	"github.com/carlmjohnson/requests"
 
+	"github.com/keepsmith/agent/internal/cloudproviders/aws/imds"
 	"github.com/keepsmith/agent/internal/stackproviders/openbao/httpclient"
 	openbaotypes "github.com/keepsmith/agent/internal/stackproviders/openbao/types"
 	"github.com/keepsmith/agent/internal/types"
@@ -191,30 +191,20 @@ type EC2Metadata struct {
 }
 
 func (b *EC2Bootstrapper) fetchEC2Metadata(ctx context.Context) (EC2Metadata, error) {
-	var metadataToken string
+	metadataToken, err := imds.Token(ctx, "600")
+	if err != nil {
+		return EC2Metadata{}, fmt.Errorf("get token: %w", err)
+	}
 
 	fetch := func(ctx context.Context, path string) (string, error) {
-		var result string
-		if err := requests.
-			URL("http://169.254.169.254/latest/meta-data/"+path).
-			Header("X-aws-ec2-metadata-token", metadataToken).
-			ToString(&result).
-			Fetch(ctx); err != nil {
+		result, err := imds.Get(ctx, path, metadataToken)
+		if err != nil {
 			return "", fmt.Errorf("get metadata at %q: %w", path, err)
 		} else if result == "" {
 			return "", fmt.Errorf("empty metadata at %q", path)
 		}
 
 		return result, nil
-	}
-
-	if err := requests.
-		URL("http://169.254.169.254/latest/api/token").
-		Header("X-aws-ec2-metadata-token-ttl-seconds", "600").
-		Method("PUT").
-		ToString(&metadataToken).
-		Fetch(ctx); err != nil {
-		return EC2Metadata{}, fmt.Errorf("get token: %w", err)
 	}
 
 	instanceID, err := fetch(ctx, "instance-id")

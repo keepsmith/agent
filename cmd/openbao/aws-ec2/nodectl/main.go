@@ -19,10 +19,10 @@ import (
 
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
-	"github.com/carlmjohnson/requests"
 	"golang.org/x/sync/errgroup"
 
 	"github.com/keepsmith/agent/internal/buildinfo"
+	"github.com/keepsmith/agent/internal/cloudproviders/aws/imds"
 	"github.com/keepsmith/agent/internal/openbao/nodectl"
 )
 
@@ -189,23 +189,13 @@ func newServerTLSConfig(certPath, keyPath, clientCAPath string) (*tls.Config, er
 }
 
 func fetchInstanceID(ctx context.Context) (string, error) {
-	var metadataToken string
-
-	if err := requests.
-		URL("http://169.254.169.254/latest/api/token").
-		Header("X-aws-ec2-metadata-token-ttl-seconds", "60").
-		Method("PUT").
-		ToString(&metadataToken).
-		Fetch(ctx); err != nil {
+	metadataToken, err := imds.Token(ctx, "60")
+	if err != nil {
 		return "", fmt.Errorf("get token: %w", err)
 	}
 
-	var instanceID string
-	if err := requests.
-		URL("http://169.254.169.254/latest/meta-data/instance-id").
-		Header("X-aws-ec2-metadata-token", metadataToken).
-		ToString(&instanceID).
-		Fetch(ctx); err != nil {
+	instanceID, err := imds.Get(ctx, "instance-id", metadataToken)
+	if err != nil {
 		return "", fmt.Errorf("get instance-id: %w", err)
 	} else if instanceID == "" {
 		return "", fmt.Errorf("empty instance-id")
