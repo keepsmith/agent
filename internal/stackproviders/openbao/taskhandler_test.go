@@ -53,6 +53,7 @@ func TestHandlePrepareForShutdownUsesHTTPS(t *testing.T) {
 		nil,
 		nil,
 		nil,
+		nil,
 		nodectlClient,
 		openbaotypes.Config{StackID: stackID, NodectlPort: 3000},
 		slog.New(slog.DiscardHandler),

@@ -16,7 +16,7 @@ import (
 
 // OpenBaoCloudProvider provides cloud functionality for OpenBao deployments.
 type OpenBaoCloudProvider interface {
-	GetAuthenticator(OpenBaoHTTPClient, Config) Authenticator
+	GetAuthenticator(OpenBaoHTTPClient, string) Authenticator
 	GetSnapshotClient() SnapshotClient
 	GetCredentialsManager() CredentialsManager
 }

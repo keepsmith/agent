@@ -59,10 +59,10 @@ func NewProvider(
 }
 
 // GetAuthenticator implements [openbaotypes.OpenBaoCloudProvider].
-func (p *Provider) GetAuthenticator(httpClient openbaotypes.OpenBaoHTTPClient, cfg openbaotypes.Config) openbaotypes.Authenticator {
+func (p *Provider) GetAuthenticator(httpClient openbaotypes.OpenBaoHTTPClient, apiURL string) openbaotypes.Authenticator {
 	return NewSTSAuthenticator(
 		p.awsProvider.GetCredentialsRetriever(),
-		cfg.ClusterURL,
+		apiURL,
 		p.awsProvider.GetRegion(),
 		httpClient,
 	)

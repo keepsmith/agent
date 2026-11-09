@@ -15,6 +15,7 @@ import (
 
 	agentv1 "github.com/keepsmith/agent/internal/generated/grpc/agent/v1"
 	openbaov1 "github.com/keepsmith/agent/internal/generated/grpc/openbao/v1"
+	"github.com/keepsmith/agent/internal/stackproviders/openbao/httpclient"
 	openbaotypes "github.com/keepsmith/agent/internal/stackproviders/openbao/types"
 	"github.com/keepsmith/agent/internal/types"
 )
@@ -22,11 +23,12 @@ import (
 // TaskHandler is an OpenBao action handler.
 type TaskHandler struct {
 	cloudProvider      types.CloudProvider
+	openBaoProvider    openbaotypes.OpenBaoCloudProvider
 	authenticator      openbaotypes.Authenticator
 	snapshotClient     openbaotypes.SnapshotClient
 	credentialsManager openbaotypes.CredentialsManager
 	apiClient          openbaotypes.APIClient
-	httpClient         openbaotypes.OpenBaoHTTPClient
+	httpClient         *http.Client
 	nodectlHTTPClient  types.HTTPClient
 	cfg                openbaotypes.Config
 	logger             *slog.Logger
@@ -35,17 +37,19 @@ type TaskHandler struct {
 // NewTaskHandler returns a new OpenBao action handler.
 func NewTaskHandler(
 	cloudProvider types.CloudProvider,
+	openBaoProvider openbaotypes.OpenBaoCloudProvider,
 	authenticator openbaotypes.Authenticator,
 	snapshotClient openbaotypes.SnapshotClient,
 	credentialsManager openbaotypes.CredentialsManager,
 	apiClient openbaotypes.APIClient,
-	httpClient openbaotypes.OpenBaoHTTPClient,
+	httpClient *http.Client,
 	nodectlHTTPClient types.HTTPClient,
 	cfg openbaotypes.Config,
 	logger *slog.Logger,
 ) (*TaskHandler, error) {
 	return &TaskHandler{
 		cloudProvider:      cloudProvider,
+		openBaoProvider:    openBaoProvider,
 		authenticator:      authenticator,
 		snapshotClient:     snapshotClient,
 		credentialsManager: credentialsManager,
@@ -95,18 +99,26 @@ func (h *TaskHandler) handleSnapshotsCreate(ctx context.Context, taskID string, 
 		}
 	}
 
-	token, err := h.authenticator.Authenticate(ctx, openbaotypes.AuthenticatorRoleClusterOperator, openbaotypes.AuthenticatorMountClusterOperator)
+	endpoint, err := h.leaderEndpoint(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("find snapshot node: %w", err)
+	}
+
+	client := *h.httpClient
+	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	authenticator := h.openBaoProvider.GetAuthenticator(&client, endpoint)
+	token, err := authenticator.Authenticate(ctx, openbaotypes.AuthenticatorRoleClusterOperator, openbaotypes.AuthenticatorMountClusterOperator)
 	if err != nil {
 		return nil, fmt.Errorf("authenticate: %w", err)
 	}
 
-	req, err := http.NewRequestWithContext(ctx, "GET", h.cfg.ClusterURL+snapshotPath, nil)
+	req, err := http.NewRequestWithContext(ctx, "GET", endpoint+snapshotPath, nil)
 	if err != nil {
 		return nil, fmt.Errorf("new request: %w", err)
 	}
 	req.Header.Add("X-Vault-Token", token)
 
-	resp, err := h.httpClient.Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("do request: %w", err)
 	}
@@ -150,6 +162,37 @@ func (h *TaskHandler) handleSnapshotsCreate(ctx context.Context, taskID string, 
 		"snapshot_bytes": strconv.FormatInt(result.Bytes, 10),
 		"scheduled":      strconv.FormatBool(task.GetScheduled()),
 	}, nil
+}
+
+// leaderEndpoint queries the current nodes from the cloud provider, and
+// iterates through them looking for the current leader. It then returns the
+// direct DNS name for this node.
+//
+// This is an inefficient method of fetching the current leader, and is intended
+// for use only when the primary method of communicating with the OpenBao API
+// (i.e. via the ELB) is unavailable, e.g. after the ELB has been drained.
+func (h *TaskHandler) leaderEndpoint(ctx context.Context) (string, error) {
+	nodes, err := h.cloudProvider.GetNodes(ctx, h.cfg.StackID)
+	if err != nil {
+		return "", fmt.Errorf("get nodes: %w", err)
+	}
+
+	for _, node := range nodes {
+		if node.Role != types.NodeRoleStack {
+			continue
+		}
+		endpoint := fmt.Sprintf("https://%s:%d", node.Hostname, APIPort)
+		health, err := httpclient.GetHealth(ctx, endpoint, h.httpClient)
+		if err != nil {
+			h.logger.Warn("Unable to probe OpenBao node for snapshot", "hostname", node.Hostname, "err", err)
+			continue
+		}
+		if health.Initialized && !health.Sealed && !health.Standby && !health.PerformanceStandby {
+			return endpoint, nil
+		}
+	}
+
+	return "", errors.New("no healthy active OpenBao node found")
 }
 
 func (h *TaskHandler) recentScheduledSnapshotExists(ctx context.Context, stackCfg *agentv1.StackConfig) (bool, error) {

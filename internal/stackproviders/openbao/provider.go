@@ -72,9 +72,10 @@ func NewProvider(
 		return nil, fmt.Errorf("build OpenBao cloud provider: %w", err)
 	}
 
-	authenticator := openBaoCloudProvider.GetAuthenticator(httpClient, cfg)
+	authenticator := openBaoCloudProvider.GetAuthenticator(httpClient, cfg.ClusterURL)
 	taskHandler, err := NewTaskHandler(
 		cloudProvider,
+		openBaoCloudProvider,
 		authenticator,
 		openBaoCloudProvider.GetSnapshotClient(),
 		openBaoCloudProvider.GetCredentialsManager(),

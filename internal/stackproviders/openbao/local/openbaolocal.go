@@ -22,9 +22,9 @@ func NewProvider(cloudProvider *local.Provider, logger *slog.Logger) (*Provider,
 }
 
 // GetAuthenticator implements [openbaotypes.OpenBaoCloudProvider].
-func (p *Provider) GetAuthenticator(httpClient openbaotypes.OpenBaoHTTPClient, cfg openbaotypes.Config) openbaotypes.Authenticator {
+func (p *Provider) GetAuthenticator(httpClient openbaotypes.OpenBaoHTTPClient, apiURL string) openbaotypes.Authenticator {
 	return NewInsecureAuthenticator(
-		cfg.ClusterURL,
+		apiURL,
 		httpClient,
 	)
 }
