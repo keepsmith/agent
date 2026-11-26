@@ -31,11 +31,6 @@ Binary|Runtime privilege level|Ephemerality|Use case
 We welcome contributions, but please [open an issue](https://github.com/keepsmith/agent/issues/new) first to discuss
 any non-trivial changes.
 
-## Security
-
-If you believe you've discovered a security issue in Keepsmith's products and services, please contact us directly.
-See [Security](https://www.keepsmith.io/security).
-
 ## License
 
 Keepsmith's source in this repository is licensed under the [Mozilla Public License 2.0](LICENSE) (`MPL-2.0`). This
