@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 #MISE description="Setup local environment to run the agent"
+# SPDX-License-Identifier: MPL-2.0
 
 set -euo pipefail
 

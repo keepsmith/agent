@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MPL-2.0
+
 // Package mtlsclient contains clients and helpers for communicating over mutual
 // TLS.
 package mtlsclient

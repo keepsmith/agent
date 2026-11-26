@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 #MISE quiet=true
+# SPDX-License-Identifier: MPL-2.0
+
 # Outputs Go ldflags for stamping build info into the binary.
 # Usage: go build -ldflags "$(mise/tasks/go_ldflags.sh)" ./cmd/...
 

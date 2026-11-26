@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MPL-2.0
+
 // Package curlargs builds arguments to pass to a curl command.
 package curlargs
 

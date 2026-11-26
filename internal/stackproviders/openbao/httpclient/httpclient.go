@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MPL-2.0
+
 //go:build openbao
 
 // Package httpclient provides an HTTP client for interacting with the OpenBao

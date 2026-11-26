@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MPL-2.0
+
 FROM quay.io/openbao/openbao:2.5.0-beta20251125
 
 COPY config.hcl /openbao/config/config.hcl

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MPL-2.0
+
 [tools]
 golangci-lint = '2.15.0'
 mockery = '3.9.0'

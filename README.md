@@ -18,13 +18,13 @@ Currently, the only supported providers are:
 
 ## Binaries
 
-Currently, two separate binaries are built from this repository. Both binaries share the same codebase, but are assumed
-to be run under different privilege levels.
+This repository builds three binaries:
 
 Binary|Runtime privilege level|Ephemerality|Use case
 ---|---|---|---
 `bootstrap`|Privileged|One-off|Instance provisioning
 `agent`|Unprivileged|Persistent|Monitoring and stack operational management
+`openbao-nodectl`|Node-local service account|Persistent|OpenBao node operations
 
 ## Contributing
 
@@ -38,7 +38,9 @@ See [Security](https://www.keepsmith.io/security).
 
 ## License
 
-TODO
+Keepsmith's source in this repository is licensed under the [Mozilla Public License 2.0](LICENSE) (`MPL-2.0`). This
+includes Keepsmith-authored templates, configuration, scripts, test data, and Keepsmith's contributions to the generated
+files under `internal/generated/`. Third-party material retains its original license and notices.
 
 ## Contact
 

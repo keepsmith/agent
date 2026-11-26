@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MPL-2.0
+
 //go:build aws
 
 // Package imds provides access to the Amazon EC2 instance metadata service.

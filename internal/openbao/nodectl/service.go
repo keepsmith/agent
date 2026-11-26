@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MPL-2.0
+
 // Package nodectl provides the functionality for the nodectl binary for
 // controlling OpenBao nodes from the Keepsmith agent.
 package nodectl

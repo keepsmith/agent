@@ -2,6 +2,7 @@
 #MISE description="Deploy the OpenBao agent and bootstrap tool to public S3 bucket"
 #USAGE flag "-e --env <env>" default="development" help="Target environment: development, staging, or production"
 #MISE alias="d"
+# SPDX-License-Identifier: MPL-2.0
 
 # TODO: goreleaser
 set -euo pipefail

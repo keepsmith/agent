@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 #MISE description="Check if go.mod and go.sum are up-to-date"
 #MISE dir="{{config_root}}/support/openbao"
+# SPDX-License-Identifier: MPL-2.0
 
 set -euo pipefail
 

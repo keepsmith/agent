@@ -2,6 +2,7 @@
 #MISE description="Run as a specific stack, using certs in $KEEPSMITH_CERTS_PATH"
 #MISE dir="{{config_root}}"
 #USAGE arg "stack_id" help="The stack ID (UUID) to run as"
+# SPDX-License-Identifier: MPL-2.0
 
 set -euo pipefail
 

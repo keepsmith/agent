@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 #MISE description="Check if go.mod and go.sum are up-to-date"
+# SPDX-License-Identifier: MPL-2.0
 
 set -euo pipefail
 

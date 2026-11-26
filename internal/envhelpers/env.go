@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MPL-2.0
+
 // Package env provides helpers for interacting with the environment.
 package env
 

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MPL-2.0
+
 // Package agent implements a node agent for reporting metrics and application data, and managing deployed stacks.
 package agent
 

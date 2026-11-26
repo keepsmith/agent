@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 #MISE description="Check formatting of .go files, exit non-zero if any are unformatted"
+# SPDX-License-Identifier: MPL-2.0
 
 set -euo pipefail
 
