@@ -49,3 +49,5 @@ aws s3 cp tmp/keepsmith-bootstrap     "s3://${BUCKET}/bootstrap/keepsmith-bootst
 aws s3 cp tmp/keepsmith-bootstrap.sig "s3://${BUCKET}/bootstrap/keepsmith-bootstrap-linux-amd64-latest.sig"
 aws s3 cp tmp/keepsmith-agent         "s3://${BUCKET}/agent/keepsmith-agent-linux-amd64-latest"
 aws s3 cp tmp/keepsmith-agent.sig     "s3://${BUCKET}/agent/keepsmith-agent-linux-amd64-latest.sig"
+aws s3 cp THIRD_PARTY_NOTICES.txt     "s3://${BUCKET}/bootstrap/keepsmith-bootstrap-linux-amd64-latest.THIRD_PARTY_NOTICES.txt"
+aws s3 cp THIRD_PARTY_NOTICES.txt     "s3://${BUCKET}/agent/keepsmith-agent-linux-amd64-latest.THIRD_PARTY_NOTICES.txt"

@@ -88,6 +88,10 @@ blobs:
     directory: releases/openbao-nodectl
 
 release:
+  extra_files:
+    - glob: THIRD_PARTY_NOTICES.txt
+  footer: |
+    [MPL-2.0 source for this build](https://github.com/keepsmith/agent/tree/{{ .FullCommit }}).
   disable: "{{ if ne .Env.GORELEASER_GITHUB_RELEASE \"true\" }}true{{ end }}"
 
 snapshot:

@@ -82,12 +82,13 @@ jobs:
           GORELEASER_GITHUB_RELEASE: "false"
           FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
 
-      - name: Publish signatures and latest
+      - name: Publish signatures, notices and latest
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
         run: |
           TAG=$(jq -r .tag dist/metadata.json)
+          aws s3 cp THIRD_PARTY_NOTICES.txt "s3://${S3_BUCKET}/releases/${TAG}/THIRD_PARTY_NOTICES.txt"
           jq -r '.[] | select(.type == "Binary" and .extra.Format == "binary") | [.name, .path, .extra.Binary] | @tsv' dist/artifacts.json \
             | while IFS=$'\t' read -r name path binary; do
                 s3dir="${binary#keepsmith-}"
@@ -97,4 +98,5 @@ jobs:
                 aws s3 cp "s3://${S3_BUCKET}/releases/${s3dir}/${name}" "s3://${S3_BUCKET}/releases/${s3dir}/${latest}"
                 aws s3 cp "s3://${S3_BUCKET}/releases/${s3dir}/${name}.sig" "s3://${S3_BUCKET}/releases/${s3dir}/${latest}.sig"
               done
+          aws s3 cp "s3://${S3_BUCKET}/releases/${TAG}/THIRD_PARTY_NOTICES.txt" "s3://${S3_BUCKET}/releases/latest/THIRD_PARTY_NOTICES.txt"
 
