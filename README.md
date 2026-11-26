@@ -26,11 +26,6 @@ Binary|Runtime privilege level|Ephemerality|Use case
 `agent`|Unprivileged|Persistent|Monitoring and stack operational management
 `openbao-nodectl`|Node-local service account|Persistent|OpenBao node operations
 
-## Contributing
-
-We welcome contributions, but please [open an issue](https://github.com/keepsmith/agent/issues/new) first to discuss
-any non-trivial changes.
-
 ## License
 
 Keepsmith's source in this repository is licensed under the [Mozilla Public License 2.0](LICENSE) (`MPL-2.0`). This
@@ -39,4 +34,4 @@ files under `internal/generated/`. Third-party material retains its original lic
 
 ## Contact
 
-You can reach us via support at keepsmith.io.
+You can reach us via [https://www.keepsmith.io/contact](https://www.keepsmith.io/contact).
