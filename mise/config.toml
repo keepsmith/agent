@@ -8,7 +8,7 @@ shellcheck = 'latest'
 
 [env]
 _.source = ["{{config_root}}/mise/env.sh"]
-GOTOOLCHAIN = "go1.27.3"
+GOTOOLCHAIN = "go1.27.5"
 
 [tasks.agent_run]
 description = "Run agent"
