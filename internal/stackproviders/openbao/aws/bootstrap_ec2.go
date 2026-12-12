@@ -28,6 +28,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/ssm"
 	ssmtypes "github.com/aws/aws-sdk-go-v2/service/ssm/types"
 
+	cloudprovidersaws "github.com/keepsmith/agent/internal/cloudproviders/aws"
 	"github.com/keepsmith/agent/internal/cloudproviders/aws/imds"
 	"github.com/keepsmith/agent/internal/stackproviders/openbao/httpclient"
 	openbaotypes "github.com/keepsmith/agent/internal/stackproviders/openbao/types"
@@ -84,6 +85,7 @@ type EC2Bootstrapper struct {
 	params               EC2BootstrapperParams
 	leaser               types.Leaser
 	caStore              *OpenBaoCAStore
+	claimer              *StackInitializationClaimer
 	ec2Client            EC2Client
 	secretsManagerClient SecretsManagerClient
 	ssmClient            SSMClient
@@ -93,19 +95,20 @@ type EC2Bootstrapper struct {
 
 // EC2BootstrapperParams are the parameters required to bootstrap an EC2 instance.
 type EC2BootstrapperParams struct {
+	AgentRoleARN                                       string `env:"AGENT_ROLE_ARN"`
 	Home                                               string `env:"HOME"`
 	KMSSealKeyARN                                      string `env:"KMS_SEAL_KEY_ARN"`
 	OpenBaoAuditLogsBucketName                         string `env:"OPENBAO_AUDIT_LOGS_BUCKET_NAME"`
-	OpenBaoCASecretName                                string `env:"OPENBAO_CA_SECRET_NAME"`
 	OpenBaoCACertParameterName                         string `env:"OPENBAO_CA_CERT_PARAMETER_NAME"`
+	OpenBaoCASecretName                                string `env:"OPENBAO_CA_SECRET_NAME"`
 	OpenBaoDNSName                                     string `env:"OPENBAO_DNS_NAME"`
-	AgentRoleARN                                       string `env:"AGENT_ROLE_ARN"`
 	OpenBaoLogLevel                                    string `env:"OPENBAO_LOG_LEVEL"`
 	OpenBaoRaftAutopilotDeadServerLastContactThreshold string `env:"OPENBAO_RAFT_AUTOPILOT_DEAD_SERVER_LAST_CONTACT_THRESHOLD"`
 	OpenBaoRaftAutopilotMinQuorum                      string `env:"OPENBAO_RAFT_AUTOPILOT_MIN_QUORUM"`
 	OpenBaoRecoveryShares                              string `env:"OPENBAO_RECOVERY_SHARES"`
 	OpenBaoRecoveryThreshold                           string `env:"OPENBAO_RECOVERY_THRESHOLD"`
 	OpenBaoRootCredentialsSecretName                   string `env:"OPENBAO_ROOT_CREDENTIALS_SECRET_NAME"`
+	RuntimeBucketName                                  string `env:"RUNTIME_BUCKET_NAME"`
 	StackID                                            string `env:"STACK_ID"`
 }
 
@@ -114,6 +117,7 @@ func NewEC2Bootstrapper(
 	params EC2BootstrapperParams,
 	leaser types.Leaser,
 	ec2Client EC2Client,
+	s3Client cloudprovidersaws.S3Client,
 	secretsManagerClient SecretsManagerClient,
 	ssmClient SSMClient,
 	logger *slog.Logger,
@@ -124,6 +128,7 @@ func NewEC2Bootstrapper(
 		params:               params,
 		leaser:               leaser,
 		caStore:              NewOpenBaoCAStore(secretsManagerClient, params.OpenBaoCASecretName, buildCmd, workDir, logger),
+		claimer:              NewStackInitializationClaimer(s3Client, params.RuntimeBucketName, 10*time.Second, logger),
 		ec2Client:            ec2Client,
 		secretsManagerClient: secretsManagerClient,
 		ssmClient:            ssmClient,
@@ -598,7 +603,22 @@ func (b *EC2Bootstrapper) initCluster(ctx context.Context, ec2Metadata EC2Metada
 		break
 	}
 
-	b.logger.Info("Init lock acquired. Initializing cluster...")
+	b.logger.Info("Init lock acquired. Claiming stack initialization...")
+
+	claimResult, err := b.claimer.Claim(ctx, ec2Metadata.instanceID)
+	if err != nil {
+		// Release lease to unblock potential retry.
+		// Only needed until we call bao operator init.
+		if releaseErr := b.leaser.Release(ctx, lease); releaseErr != nil {
+			b.logger.Error("Error releasing init lock", "err", releaseErr)
+		}
+
+		return fmt.Errorf("claim stack initialization: %w", err)
+	}
+
+	b.logger.Info("Stack initialization claim completed", "result", claimResult.String())
+
+	b.logger.Info("Initializing cluster...")
 
 	var stdout bytes.Buffer
 	cmd := b.baoCmd(ctx,
@@ -624,8 +644,14 @@ func (b *EC2Bootstrapper) initCluster(ctx context.Context, ec2Metadata EC2Metada
 		return errors.New("missing secrets in response")
 	}
 
-	if err := b.storeCredentials(ctx, resp); err != nil {
-		return fmt.Errorf("store credentials: %w", err)
+	if claimResult == StackInitializationClaimResultAcquired {
+		b.logger.Info("Storing credentials...")
+
+		if err := b.storeCredentials(ctx, resp); err != nil {
+			return fmt.Errorf("store credentials: %w", err)
+		}
+	} else {
+		b.logger.Info("Not storing credentials for a stack that was previously initialized")
 	}
 
 	// Cluster must be unsealed before configuring authentication.

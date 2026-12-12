@@ -85,15 +85,11 @@ func runOpenBaoBootstrap(ctx context.Context, awsCfg awssdk.Config, logger *slog
 		return fmt.Errorf("load bootstrap env: %w", err)
 	}
 
-	runtimeBucketName := os.Getenv("RUNTIME_BUCKET_NAME")
-	if runtimeBucketName == "" {
-		return errors.New("missing RUNTIME_BUCKET_NAME")
-	}
-
 	bootstrapper := aws.NewEC2Bootstrapper(
 		params,
-		cloudprovidersaws.NewLeaser(runtimeBucketName, s3.NewFromConfig(awsCfg), logger),
+		cloudprovidersaws.NewLeaser(params.RuntimeBucketName, s3.NewFromConfig(awsCfg), logger),
 		ec2.NewFromConfig(awsCfg),
+		s3.NewFromConfig(awsCfg),
 		secretsmanager.NewFromConfig(awsCfg),
 		ssm.NewFromConfig(awsCfg),
 		logger,
