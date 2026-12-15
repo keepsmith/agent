@@ -23,8 +23,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/ec2"
 	ec2types "github.com/aws/aws-sdk-go-v2/service/ec2/types"
+	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/secretsmanager"
-	secretsmanagertypes "github.com/aws/aws-sdk-go-v2/service/secretsmanager/types"
 	"github.com/aws/aws-sdk-go-v2/service/ssm"
 	ssmtypes "github.com/aws/aws-sdk-go-v2/service/ssm/types"
 
@@ -87,6 +87,7 @@ type EC2Bootstrapper struct {
 	caStore              *OpenBaoCAStore
 	claimer              *StackInitializationClaimer
 	ec2Client            EC2Client
+	s3Client             cloudprovidersaws.S3Client
 	secretsManagerClient SecretsManagerClient
 	ssmClient            SSMClient
 	buildCmd             types.CommandFunc // commandFunc builds commands to execute in the workDir
@@ -130,6 +131,7 @@ func NewEC2Bootstrapper(
 		caStore:              NewOpenBaoCAStore(secretsManagerClient, params.OpenBaoCASecretName, buildCmd, workDir, logger),
 		claimer:              NewStackInitializationClaimer(s3Client, params.RuntimeBucketName, 10*time.Second, logger),
 		ec2Client:            ec2Client,
+		s3Client:             s3Client,
 		secretsManagerClient: secretsManagerClient,
 		ssmClient:            ssmClient,
 		buildCmd:             buildCmd,
@@ -646,7 +648,6 @@ func (b *EC2Bootstrapper) initCluster(ctx context.Context, ec2Metadata EC2Metada
 
 	if claimResult == StackInitializationClaimResultAcquired {
 		b.logger.Info("Storing credentials...")
-
 		if err := b.storeCredentials(ctx, resp); err != nil {
 			return fmt.Errorf("store credentials: %w", err)
 		}
@@ -654,7 +655,7 @@ func (b *EC2Bootstrapper) initCluster(ctx context.Context, ec2Metadata EC2Metada
 		b.logger.Info("Not storing credentials for a stack that was previously initialized")
 	}
 
-	// Cluster must be unsealed before configuring authentication.
+	// Cluster must be unsealed before recording its identity and configuring authentication.
 	if err := waitForCommand(
 		ctx,
 		func() *exec.Cmd { return b.baoCmd(ctx, "status", "-format", "json") },
@@ -663,6 +664,15 @@ func (b *EC2Bootstrapper) initCluster(ctx context.Context, ec2Metadata EC2Metada
 		b.logger,
 	); err != nil {
 		return fmt.Errorf("wait for command: %w", err)
+	}
+
+	if claimResult == StackInitializationClaimResultAcquired {
+		b.logger.Info("Storing cluster ID...")
+		if err := b.storeClusterID(ctx); err != nil {
+			return fmt.Errorf("store cluster ID: %w", err)
+		}
+	} else {
+		b.logger.Info("Not storing cluster ID for a stack that was previously initialized")
 	}
 
 	// The root token is used to configure IAM access for Keepsmith cluster
@@ -676,6 +686,36 @@ func (b *EC2Bootstrapper) initCluster(ctx context.Context, ec2Metadata EC2Metada
 	return nil
 }
 
+func (b *EC2Bootstrapper) storeClusterID(ctx context.Context) error {
+	statusJSON, err := b.baoCmd(ctx, "status", "-format=json").Output()
+	if err != nil {
+		return fmt.Errorf("get local OpenBao status: %w", err)
+	}
+
+	var status struct {
+		ClusterID string `json:"cluster_id"`
+	}
+	if err := json.Unmarshal(statusJSON, &status); err != nil {
+		return fmt.Errorf("decode local OpenBao status: %w", err)
+	}
+	if status.ClusterID == "" {
+		return errors.New("missing cluster ID")
+	}
+
+	_, err = b.s3Client.PutObject(ctx, &s3.PutObjectInput{
+		Bucket:      new(b.params.RuntimeBucketName),
+		Key:         new("openbao/bootstrap/cluster-id"),
+		Body:        strings.NewReader(status.ClusterID),
+		ContentType: new("text/plain"),
+		IfNoneMatch: new("*"),
+	})
+	if err != nil {
+		return fmt.Errorf("write cluster ID object: %w", err)
+	}
+
+	return nil
+}
+
 func (b *EC2Bootstrapper) storeCredentials(ctx context.Context, initResp initOpenBaoResponse) error {
 	secretBytes, err := json.Marshal(initResp)
 	if err != nil {
@@ -685,30 +725,12 @@ func (b *EC2Bootstrapper) storeCredentials(ctx context.Context, initResp initOpe
 	secretName := b.params.OpenBaoRootCredentialsSecretName
 	b.logger.Info("Storing root credentials in AWS secrets manager", "secret_name", secretName)
 
-	describeSecretOutput, err := b.secretsManagerClient.DescribeSecret(ctx, &secretsmanager.DescribeSecretInput{SecretId: aws.String(secretName)})
-	if err != nil {
-		var notFound *secretsmanagertypes.ResourceNotFoundException
-		if errors.As(err, &notFound) {
-			_, err = b.secretsManagerClient.CreateSecret(ctx, &secretsmanager.CreateSecretInput{
-				Name:         aws.String(secretName),
-				SecretString: aws.String(string(secretBytes)),
-			})
-			if err != nil {
-				return fmt.Errorf("create secret: %w", err)
-			}
-
-			return nil
-		}
-
-		return fmt.Errorf("describe secret: %w", err)
-	}
-
-	_, err = b.secretsManagerClient.PutSecretValue(ctx, &secretsmanager.PutSecretValueInput{
-		SecretId:     describeSecretOutput.ARN,
+	_, err = b.secretsManagerClient.CreateSecret(ctx, &secretsmanager.CreateSecretInput{
+		Name:         aws.String(secretName),
 		SecretString: aws.String(string(secretBytes)),
 	})
 	if err != nil {
-		return fmt.Errorf("put secret value: %w", err)
+		return fmt.Errorf("create secret: %w", err)
 	}
 
 	return nil

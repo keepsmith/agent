@@ -29,6 +29,7 @@ func buildPostMetricsRequest(cloudProvider types.CloudProvider, metrics Metrics)
 				Sealed:      h.Sealed,
 				Standby:     h.Standby,
 				Version:     h.Version,
+				ClusterId:   h.ClusterID,
 			}
 		}
 

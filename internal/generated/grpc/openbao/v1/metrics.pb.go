@@ -90,6 +90,7 @@ type Health struct {
 	Sealed        bool                   `protobuf:"varint,2,opt,name=sealed,proto3" json:"sealed,omitempty"`
 	Standby       bool                   `protobuf:"varint,3,opt,name=standby,proto3" json:"standby,omitempty"`
 	Version       string                 `protobuf:"bytes,4,opt,name=version,proto3" json:"version,omitempty"`
+	ClusterId     string                 `protobuf:"bytes,5,opt,name=cluster_id,json=clusterId,proto3" json:"cluster_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -148,6 +149,13 @@ func (x *Health) GetStandby() bool {
 func (x *Health) GetVersion() string {
 	if x != nil {
 		return x.Version
+	}
+	return ""
+}
+
+func (x *Health) GetClusterId() string {
+	if x != nil {
+		return x.ClusterId
 	}
 	return ""
 }
@@ -352,12 +360,14 @@ const file_openbao_v1_metrics_proto_rawDesc = "" +
 	"\n" +
 	"raft_state\x18\x01 \x01(\v2\x15.openbao.v1.RaftStateR\traftState\x12(\n" +
 	"\x10raft_state_error\x18\x02 \x01(\tR\x0eraftStateError\x12-\n" +
-	"\x05nodes\x18\x03 \x03(\v2\x17.openbao.v1.NodeMetricsR\x05nodes\"v\n" +
+	"\x05nodes\x18\x03 \x03(\v2\x17.openbao.v1.NodeMetricsR\x05nodes\"\x95\x01\n" +
 	"\x06Health\x12 \n" +
 	"\vinitialized\x18\x01 \x01(\bR\vinitialized\x12\x16\n" +
 	"\x06sealed\x18\x02 \x01(\bR\x06sealed\x12\x18\n" +
 	"\astandby\x18\x03 \x01(\bR\astandby\x12\x18\n" +
-	"\aversion\x18\x04 \x01(\tR\aversion\"\x9a\x01\n" +
+	"\aversion\x18\x04 \x01(\tR\aversion\x12\x1d\n" +
+	"\n" +
+	"cluster_id\x18\x05 \x01(\tR\tclusterId\"\x9a\x01\n" +
 	"\vNodeMetrics\x12<\n" +
 	"\rnode_identity\x18\x01 \x01(\v2\x17.shared.v1.NodeIdentityR\fnodeIdentity\x12*\n" +
 	"\x06health\x18\x02 \x01(\v2\x12.openbao.v1.HealthR\x06health\x12!\n" +

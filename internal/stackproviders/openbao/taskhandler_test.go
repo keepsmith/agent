@@ -2,7 +2,7 @@
 
 //go:build openbao
 
-package openbao
+package openbao_test
 
 import (
 	"io"
@@ -15,8 +15,10 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	agentv1 "github.com/keepsmith/agent/internal/generated/grpc/agent/v1"
 	openbaov1 "github.com/keepsmith/agent/internal/generated/grpc/openbao/v1"
 	"github.com/keepsmith/agent/internal/generated/mocks"
+	"github.com/keepsmith/agent/internal/stackproviders/openbao"
 	openbaotypes "github.com/keepsmith/agent/internal/stackproviders/openbao/types"
 	"github.com/keepsmith/agent/internal/types"
 )
@@ -40,7 +42,7 @@ func TestHandlePrepareForShutdownUsesHTTPS(t *testing.T) {
 		require.Equal(t, "/shutdown", req.URL.Path)
 		deadline, ok := req.Context().Deadline()
 		require.True(t, ok)
-		require.WithinDuration(t, time.Now().Add(nodectlRequestTimeout), deadline, time.Second)
+		require.WithinDuration(t, time.Now().Add(20*time.Minute), deadline, time.Second)
 
 		return &http.Response{
 			StatusCode: http.StatusOK,
@@ -48,7 +50,7 @@ func TestHandlePrepareForShutdownUsesHTTPS(t *testing.T) {
 		}, nil
 	})
 
-	handler, err := NewTaskHandler(
+	handler, err := openbao.NewTaskHandler(
 		cloudProvider,
 		nil,
 		nil,
@@ -62,7 +64,11 @@ func TestHandlePrepareForShutdownUsesHTTPS(t *testing.T) {
 	)
 	require.NoError(t, err)
 
-	_, err = handler.handlePrepareForShutdown(t.Context(), &openbaov1.PrepareForShutdownTask{CloudInstanceId: instanceID})
+	_, err = handler.Handle(t.Context(), &agentv1.Task{
+		Payload: &agentv1.Task_OpenbaoPrepareForShutdown{
+			OpenbaoPrepareForShutdown: &openbaov1.PrepareForShutdownTask{CloudInstanceId: instanceID},
+		},
+	}, nil)
 	require.NoError(t, err)
 }
 

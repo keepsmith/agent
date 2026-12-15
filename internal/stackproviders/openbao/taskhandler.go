@@ -101,13 +101,14 @@ func (h *TaskHandler) handleSnapshotsCreate(ctx context.Context, taskID string, 
 		}
 	}
 
-	endpoint, err := h.leaderEndpoint(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("find snapshot node: %w", err)
-	}
-
 	client := *h.httpClient
 	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+
+	endpoint, clusterID, err := h.getLeaderEndpointAndClusterIDForSnapshot(ctx, &client)
+	if err != nil {
+		return nil, fmt.Errorf("get leader endpoint and cluster ID: %w", err)
+	}
+
 	authenticator := h.openBaoProvider.GetAuthenticator(&client, endpoint)
 	token, err := authenticator.Authenticate(ctx, openbaotypes.AuthenticatorRoleClusterOperator, openbaotypes.AuthenticatorMountClusterOperator)
 	if err != nil {
@@ -147,9 +148,10 @@ func (h *TaskHandler) handleSnapshotsCreate(ctx context.Context, taskID string, 
 	}
 
 	registerReq := &openbaov1.RegisterSnapshotRequest{
-		Uri:    result.URI,
-		Bytes:  result.Bytes,
-		TaskId: taskID,
+		Uri:       result.URI,
+		Bytes:     result.Bytes,
+		TaskId:    taskID,
+		ClusterId: clusterID,
 	}
 	if credentialsSecretVersionID != "" {
 		registerReq.CredentialsSecretVersionId = &credentialsSecretVersionID
@@ -166,17 +168,17 @@ func (h *TaskHandler) handleSnapshotsCreate(ctx context.Context, taskID string, 
 	}, nil
 }
 
-// leaderEndpoint queries the current nodes from the cloud provider, and
-// iterates through them looking for the current leader. It then returns the
-// direct DNS name for this node.
+// getLeaderEndpointAndClusterIDForSnapshot finds the current leader and returns its direct
+// API endpoint and cluster ID.
 //
 // This is an inefficient method of fetching the current leader, and is intended
 // for use only when the primary method of communicating with the OpenBao API
-// (i.e. via the ELB) is unavailable, e.g. after the ELB has been drained.
-func (h *TaskHandler) leaderEndpoint(ctx context.Context) (string, error) {
+// (i.e. via the ELB) is unavailable, e.g. taking a snapshot after the ELB has
+// been drained.
+func (h *TaskHandler) getLeaderEndpointAndClusterIDForSnapshot(ctx context.Context, client *http.Client) (string, string, error) {
 	nodes, err := h.cloudProvider.GetNodes(ctx, h.cfg.StackID)
 	if err != nil {
-		return "", fmt.Errorf("get nodes: %w", err)
+		return "", "", fmt.Errorf("get nodes: %w", err)
 	}
 
 	for _, node := range nodes {
@@ -184,17 +186,17 @@ func (h *TaskHandler) leaderEndpoint(ctx context.Context) (string, error) {
 			continue
 		}
 		endpoint := fmt.Sprintf("https://%s:%d", node.Hostname, APIPort)
-		health, err := httpclient.GetHealth(ctx, endpoint, h.httpClient)
+		health, err := httpclient.GetHealth(ctx, endpoint, client)
 		if err != nil {
 			h.logger.Warn("Unable to probe OpenBao node for snapshot", "hostname", node.Hostname, "err", err)
 			continue
 		}
-		if health.Initialized && !health.Sealed && !health.Standby && !health.PerformanceStandby {
-			return endpoint, nil
+		if health.Initialized && !health.Sealed && !health.Standby && !health.PerformanceStandby && health.ClusterID != "" {
+			return endpoint, health.ClusterID, nil
 		}
 	}
 
-	return "", errors.New("no healthy active OpenBao node found")
+	return "", "", errors.New("no healthy active OpenBao node with a cluster ID found")
 }
 
 func (h *TaskHandler) recentScheduledSnapshotExists(ctx context.Context, stackCfg *agentv1.StackConfig) (bool, error) {
