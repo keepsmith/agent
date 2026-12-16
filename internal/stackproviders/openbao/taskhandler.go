@@ -241,6 +241,12 @@ func (h *TaskHandler) handleSnapshotsRestore(ctx context.Context, task *openbaov
 		return nil, fmt.Errorf("get snapshot: %w", err)
 	}
 
+	// During deployment, task handler does not currently wait for a healthy
+	// cluster, so we do it explicitly here.
+	if err := h.waitForCluster(ctx, h.httpClient, 5*time.Minute); err != nil {
+		return nil, fmt.Errorf("wait for cluster: %w", err)
+	}
+
 	// TODO: move logic below to snapshot client
 
 	token, err := h.authenticator.Authenticate(ctx, openbaotypes.AuthenticatorRoleClusterOperator, openbaotypes.AuthenticatorMountClusterOperator)
@@ -378,4 +384,38 @@ func (h *TaskHandler) handlePrepareForShutdown(ctx context.Context, task *openba
 	h.logger.Info("Shut down OpenBao node successfully", "cloud_instance_id", task.GetCloudInstanceId())
 
 	return nil, nil
+}
+
+func (h *TaskHandler) waitForCluster(ctx context.Context, httpClient *http.Client, timeout time.Duration) error {
+	logger := h.logger.With("cluster_url", h.cfg.ClusterURL, "timeout", timeout)
+
+	ctx, cancel := context.WithTimeoutCause(ctx, timeout, fmt.Errorf("timed out after %v waiting for healthy cluster: %s", timeout, h.cfg.ClusterURL))
+	defer cancel()
+
+	const interval = 10 * time.Second
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+
+	for {
+		if ctx.Err() != nil {
+			return context.Cause(ctx)
+		}
+
+		health, err := httpclient.GetHealth(ctx, h.cfg.ClusterURL, httpClient)
+		switch {
+		case err == nil && health.Initialized && !health.Sealed:
+			logger.Info("Cluster reporting healthy, will continue")
+			return nil
+		case err != nil:
+			logger.Info("Cluster not reporting healthy, will retry", "err", err)
+		default:
+			logger.Info("Cluster not reporting healthy, will retry", "initialized", health.Initialized, "sealed", health.Sealed)
+		}
+
+		select {
+		case <-ticker.C:
+		case <-ctx.Done():
+			return context.Cause(ctx)
+		}
+	}
 }

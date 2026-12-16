@@ -32,6 +32,7 @@ packages:
   github.com/keepsmith/agent/internal/stackproviders/openbao/types:
     interfaces:
       Authenticator:
+      SnapshotClient:
   github.com/keepsmith/agent/internal/stackproviders/openbao/aws:
     interfaces:
       EC2Client:
