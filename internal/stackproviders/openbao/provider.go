@@ -80,7 +80,6 @@ func NewProvider(
 		openBaoCloudProvider,
 		authenticator,
 		openBaoCloudProvider.GetSnapshotClient(),
-		openBaoCloudProvider.GetCredentialsManager(),
 		apiClient,
 		httpClient,
 		nodectlHTTPClient,

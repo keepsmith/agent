@@ -5,7 +5,6 @@
 package local
 
 import (
-	"context"
 	"log/slog"
 
 	"github.com/keepsmith/agent/internal/cloudproviders/local"
@@ -35,16 +34,3 @@ func (p *Provider) GetAuthenticator(httpClient openbaotypes.OpenBaoHTTPClient, a
 func (p *Provider) GetSnapshotClient() openbaotypes.SnapshotClient {
 	return NewSnapshotClient("tmp/local/snapshots", p.logger)
 }
-
-// GetCredentialsManager implements [openbaotypes.OpenBaoCloudProvider].
-func (p *Provider) GetCredentialsManager() openbaotypes.CredentialsManager {
-	return &noopCredentialsManager{}
-}
-
-type noopCredentialsManager struct{}
-
-func (n *noopCredentialsManager) CurrentVersionID(_ context.Context) (string, error) {
-	return "", nil
-}
-
-func (n *noopCredentialsManager) RestoreVersion(_ context.Context, _ string) error { return nil }

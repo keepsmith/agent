@@ -24,16 +24,15 @@ import (
 
 // TaskHandler is an OpenBao action handler.
 type TaskHandler struct {
-	cloudProvider      types.CloudProvider
-	openBaoProvider    openbaotypes.OpenBaoCloudProvider
-	authenticator      openbaotypes.Authenticator
-	snapshotClient     openbaotypes.SnapshotClient
-	credentialsManager openbaotypes.CredentialsManager
-	apiClient          openbaotypes.APIClient
-	httpClient         *http.Client
-	nodectlHTTPClient  types.HTTPClient
-	cfg                openbaotypes.Config
-	logger             *slog.Logger
+	cloudProvider     types.CloudProvider
+	openBaoProvider   openbaotypes.OpenBaoCloudProvider
+	authenticator     openbaotypes.Authenticator
+	snapshotClient    openbaotypes.SnapshotClient
+	apiClient         openbaotypes.APIClient
+	httpClient        *http.Client
+	nodectlHTTPClient types.HTTPClient
+	cfg               openbaotypes.Config
+	logger            *slog.Logger
 }
 
 // NewTaskHandler returns a new OpenBao action handler.
@@ -42,7 +41,6 @@ func NewTaskHandler(
 	openBaoProvider openbaotypes.OpenBaoCloudProvider,
 	authenticator openbaotypes.Authenticator,
 	snapshotClient openbaotypes.SnapshotClient,
-	credentialsManager openbaotypes.CredentialsManager,
 	apiClient openbaotypes.APIClient,
 	httpClient *http.Client,
 	nodectlHTTPClient types.HTTPClient,
@@ -50,16 +48,15 @@ func NewTaskHandler(
 	logger *slog.Logger,
 ) (*TaskHandler, error) {
 	return &TaskHandler{
-		cloudProvider:      cloudProvider,
-		openBaoProvider:    openBaoProvider,
-		authenticator:      authenticator,
-		snapshotClient:     snapshotClient,
-		credentialsManager: credentialsManager,
-		apiClient:          apiClient,
-		httpClient:         httpClient,
-		nodectlHTTPClient:  nodectlHTTPClient,
-		cfg:                cfg,
-		logger:             logger,
+		cloudProvider:     cloudProvider,
+		openBaoProvider:   openBaoProvider,
+		authenticator:     authenticator,
+		snapshotClient:    snapshotClient,
+		apiClient:         apiClient,
+		httpClient:        httpClient,
+		nodectlHTTPClient: nodectlHTTPClient,
+		cfg:               cfg,
+		logger:            logger,
 	}, nil
 }
 
@@ -142,19 +139,11 @@ func (h *TaskHandler) handleSnapshotsCreate(ctx context.Context, taskID string, 
 		}
 	}
 
-	credentialsSecretVersionID, err := h.credentialsManager.CurrentVersionID(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("current credentials version: %w", err)
-	}
-
 	registerReq := &openbaov1.RegisterSnapshotRequest{
 		Uri:       result.URI,
 		Bytes:     result.Bytes,
 		TaskId:    taskID,
 		ClusterId: clusterID,
-	}
-	if credentialsSecretVersionID != "" {
-		registerReq.CredentialsSecretVersionId = &credentialsSecretVersionID
 	}
 
 	if _, err = h.apiClient.RegisterSnapshot(ctx, registerReq); err != nil {
@@ -276,13 +265,6 @@ func (h *TaskHandler) handleSnapshotsRestore(ctx context.Context, task *openbaov
 	}
 
 	h.logger.Info("Restored snapshot successfully", "key", task.GetUri())
-
-	if versionID := task.GetCredentialsSecretVersionId(); versionID != "" {
-		if err := h.credentialsManager.RestoreVersion(ctx, versionID); err != nil {
-			return nil, fmt.Errorf("restore credentials secret version: %w", err)
-		}
-		h.logger.Info("Restored credentials secret version", "version_id", versionID)
-	}
 
 	h.authenticator.Invalidate(openbaotypes.AuthenticatorRoleClusterOperator, openbaotypes.AuthenticatorMountClusterOperator)
 

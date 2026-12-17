@@ -20,14 +20,6 @@ import (
 type OpenBaoCloudProvider interface {
 	GetAuthenticator(OpenBaoHTTPClient, string) Authenticator
 	GetSnapshotClient() SnapshotClient
-	GetCredentialsManager() CredentialsManager
-}
-
-// CredentialsManager manages the cloud-stored OpenBao root credentials
-// associated with the cluster.
-type CredentialsManager interface {
-	CurrentVersionID(ctx context.Context) (string, error)
-	RestoreVersion(ctx context.Context, versionID string) error
 }
 
 // Config holds OpenBao configuration.

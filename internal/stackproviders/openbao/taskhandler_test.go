@@ -96,7 +96,6 @@ func TestTaskHandlerSnapshotRestore(t *testing.T) {
 			authenticator,
 			snapshotClient,
 			nil,
-			nil,
 			&http.Client{
 				Transport: roundTripperFunc(func(req *http.Request) (*http.Response, error) {
 					return httpClient.Do(req)
@@ -151,7 +150,6 @@ func TestTaskHandlerHandlePrepareForShutdownUsesHTTPS(t *testing.T) {
 
 	handler, err := openbao.NewTaskHandler(
 		cloudProvider,
-		nil,
 		nil,
 		nil,
 		nil,

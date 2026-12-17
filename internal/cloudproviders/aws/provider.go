@@ -14,7 +14,6 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/ec2"
 	ec2types "github.com/aws/aws-sdk-go-v2/service/ec2/types"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
-	"github.com/aws/aws-sdk-go-v2/service/secretsmanager"
 	"github.com/aws/aws-sdk-go-v2/service/ssm"
 	ssmtypes "github.com/aws/aws-sdk-go-v2/service/ssm/types"
 
@@ -26,7 +25,6 @@ type Provider struct {
 	credentialsRetriever CredentialsRetriever
 	s3Client             S3Client
 	ec2Client            EC2Client
-	secretsManagerClient SecretsManagerClient
 	ssmClient            SSMClient
 	cfg                  Config
 	logger               *slog.Logger
@@ -43,12 +41,6 @@ type S3Client interface {
 // EC2Client is an EC2 client.
 type EC2Client interface {
 	DescribeInstances(ctx context.Context, params *ec2.DescribeInstancesInput, optFns ...func(*ec2.Options)) (*ec2.DescribeInstancesOutput, error)
-}
-
-// SecretsManagerClient is a Secrets Manager client.
-type SecretsManagerClient interface {
-	DescribeSecret(ctx context.Context, params *secretsmanager.DescribeSecretInput, optFns ...func(*secretsmanager.Options)) (*secretsmanager.DescribeSecretOutput, error)
-	UpdateSecretVersionStage(ctx context.Context, params *secretsmanager.UpdateSecretVersionStageInput, optFns ...func(*secretsmanager.Options)) (*secretsmanager.UpdateSecretVersionStageOutput, error)
 }
 
 // SSMClient retrieves parameters from Parameter Store.
@@ -72,7 +64,6 @@ func NewProvider(
 	credentialsRetriever CredentialsRetriever,
 	s3Client S3Client,
 	ec2Client EC2Client,
-	secretsManagerClient SecretsManagerClient,
 	ssmClient SSMClient,
 	logger *slog.Logger,
 	getEnv func(string) string,
@@ -101,7 +92,6 @@ func NewProvider(
 		credentialsRetriever: credentialsRetriever,
 		s3Client:             s3Client,
 		ec2Client:            ec2Client,
-		secretsManagerClient: secretsManagerClient,
 		ssmClient:            ssmClient,
 		logger:               logger,
 	}, nil
@@ -140,11 +130,6 @@ func (p *Provider) GetCredentialsRetriever() CredentialsRetriever {
 // GetS3Client returns the S3 client.
 func (p *Provider) GetS3Client() S3Client {
 	return p.s3Client
-}
-
-// GetSecretsManagerClient returns the Secrets Manager client.
-func (p *Provider) GetSecretsManagerClient() SecretsManagerClient {
-	return p.secretsManagerClient
 }
 
 // GetParameter implements [types.CloudProvider].

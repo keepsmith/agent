@@ -52,7 +52,6 @@ func buildCloudProvider(ctx context.Context, logger *slog.Logger) (types.CloudPr
 		awsCfg.Credentials.Retrieve,
 		s3.NewFromConfig(awsCfg),
 		ec2.NewFromConfig(awsCfg),
-		secretsmanager.NewFromConfig(awsCfg),
 		ssm.NewFromConfig(awsCfg),
 		logger,
 		os.Getenv,
