@@ -24,14 +24,13 @@ const (
 )
 
 type RegisterSnapshotRequest struct {
-	state                      protoimpl.MessageState `protogen:"open.v1"`
-	Uri                        string                 `protobuf:"bytes,1,opt,name=uri,proto3" json:"uri,omitempty"`
-	Bytes                      int64                  `protobuf:"varint,2,opt,name=bytes,proto3" json:"bytes,omitempty"`
-	CredentialsSecretVersionId *string                `protobuf:"bytes,3,opt,name=credentials_secret_version_id,json=credentialsSecretVersionId,proto3,oneof" json:"credentials_secret_version_id,omitempty"`
-	TaskId                     string                 `protobuf:"bytes,4,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
-	ClusterId                  string                 `protobuf:"bytes,5,opt,name=cluster_id,json=clusterId,proto3" json:"cluster_id,omitempty"`
-	unknownFields              protoimpl.UnknownFields
-	sizeCache                  protoimpl.SizeCache
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Uri           string                 `protobuf:"bytes,1,opt,name=uri,proto3" json:"uri,omitempty"`
+	Bytes         int64                  `protobuf:"varint,2,opt,name=bytes,proto3" json:"bytes,omitempty"`
+	TaskId        string                 `protobuf:"bytes,4,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
+	ClusterId     string                 `protobuf:"bytes,5,opt,name=cluster_id,json=clusterId,proto3" json:"cluster_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *RegisterSnapshotRequest) Reset() {
@@ -76,13 +75,6 @@ func (x *RegisterSnapshotRequest) GetBytes() int64 {
 		return x.Bytes
 	}
 	return 0
-}
-
-func (x *RegisterSnapshotRequest) GetCredentialsSecretVersionId() string {
-	if x != nil && x.CredentialsSecretVersionId != nil {
-		return *x.CredentialsSecretVersionId
-	}
-	return ""
 }
 
 func (x *RegisterSnapshotRequest) GetTaskId() string {
@@ -148,15 +140,13 @@ var File_openbao_v1_snapshots_proto protoreflect.FileDescriptor
 const file_openbao_v1_snapshots_proto_rawDesc = "" +
 	"\n" +
 	"\x1aopenbao/v1/snapshots.proto\x12\n" +
-	"openbao.v1\"\xe3\x01\n" +
+	"openbao.v1\"y\n" +
 	"\x17RegisterSnapshotRequest\x12\x10\n" +
 	"\x03uri\x18\x01 \x01(\tR\x03uri\x12\x14\n" +
-	"\x05bytes\x18\x02 \x01(\x03R\x05bytes\x12F\n" +
-	"\x1dcredentials_secret_version_id\x18\x03 \x01(\tH\x00R\x1acredentialsSecretVersionId\x88\x01\x01\x12\x17\n" +
+	"\x05bytes\x18\x02 \x01(\x03R\x05bytes\x12\x17\n" +
 	"\atask_id\x18\x04 \x01(\tR\x06taskId\x12\x1d\n" +
 	"\n" +
-	"cluster_id\x18\x05 \x01(\tR\tclusterIdB \n" +
-	"\x1e_credentials_secret_version_id\";\n" +
+	"cluster_id\x18\x05 \x01(\tR\tclusterId\";\n" +
 	"\x18RegisterSnapshotResponse\x12\x1f\n" +
 	"\vsnapshot_id\x18\x01 \x01(\tR\n" +
 	"snapshotId2s\n" +
@@ -198,7 +188,6 @@ func file_openbao_v1_snapshots_proto_init() {
 	if File_openbao_v1_snapshots_proto != nil {
 		return
 	}
-	file_openbao_v1_snapshots_proto_msgTypes[0].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

@@ -70,12 +70,11 @@ func (x *CreateSnapshotTask) GetScheduled() bool {
 
 // RestoreSnapshotTask instructs a node to restore a snapshot.
 type RestoreSnapshotTask struct {
-	state                      protoimpl.MessageState `protogen:"open.v1"`
-	SnapshotId                 string                 `protobuf:"bytes,1,opt,name=snapshot_id,json=snapshotId,proto3" json:"snapshot_id,omitempty"`
-	Uri                        string                 `protobuf:"bytes,2,opt,name=uri,proto3" json:"uri,omitempty"`
-	CredentialsSecretVersionId *string                `protobuf:"bytes,3,opt,name=credentials_secret_version_id,json=credentialsSecretVersionId,proto3,oneof" json:"credentials_secret_version_id,omitempty"`
-	unknownFields              protoimpl.UnknownFields
-	sizeCache                  protoimpl.SizeCache
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SnapshotId    string                 `protobuf:"bytes,1,opt,name=snapshot_id,json=snapshotId,proto3" json:"snapshot_id,omitempty"`
+	Uri           string                 `protobuf:"bytes,2,opt,name=uri,proto3" json:"uri,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *RestoreSnapshotTask) Reset() {
@@ -118,13 +117,6 @@ func (x *RestoreSnapshotTask) GetSnapshotId() string {
 func (x *RestoreSnapshotTask) GetUri() string {
 	if x != nil {
 		return x.Uri
-	}
-	return ""
-}
-
-func (x *RestoreSnapshotTask) GetCredentialsSecretVersionId() string {
-	if x != nil && x.CredentialsSecretVersionId != nil {
-		return *x.CredentialsSecretVersionId
 	}
 	return ""
 }
@@ -226,13 +218,11 @@ const file_openbao_v1_tasks_proto_rawDesc = "" +
 	"\x16openbao/v1/tasks.proto\x12\n" +
 	"openbao.v1\"2\n" +
 	"\x12CreateSnapshotTask\x12\x1c\n" +
-	"\tscheduled\x18\x01 \x01(\bR\tscheduled\"\xb2\x01\n" +
+	"\tscheduled\x18\x01 \x01(\bR\tscheduled\"H\n" +
 	"\x13RestoreSnapshotTask\x12\x1f\n" +
 	"\vsnapshot_id\x18\x01 \x01(\tR\n" +
 	"snapshotId\x12\x10\n" +
-	"\x03uri\x18\x02 \x01(\tR\x03uri\x12F\n" +
-	"\x1dcredentials_secret_version_id\x18\x03 \x01(\tH\x00R\x1acredentialsSecretVersionId\x88\x01\x01B \n" +
-	"\x1e_credentials_secret_version_id\"-\n" +
+	"\x03uri\x18\x02 \x01(\tR\x03uri\"-\n" +
 	"\x0eRemovePeerTask\x12\x1b\n" +
 	"\tserver_id\x18\x01 \x01(\tR\bserverId\"D\n" +
 	"\x16PrepareForShutdownTask\x12*\n" +
@@ -274,7 +264,6 @@ func file_openbao_v1_tasks_proto_init() {
 	if File_openbao_v1_tasks_proto != nil {
 		return
 	}
-	file_openbao_v1_tasks_proto_msgTypes[1].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

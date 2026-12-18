@@ -108,7 +108,8 @@ type EC2BootstrapperParams struct {
 	OpenBaoRaftAutopilotMinQuorum                      string `env:"OPENBAO_RAFT_AUTOPILOT_MIN_QUORUM"`
 	OpenBaoRecoveryShares                              string `env:"OPENBAO_RECOVERY_SHARES"`
 	OpenBaoRecoveryThreshold                           string `env:"OPENBAO_RECOVERY_THRESHOLD"`
-	OpenBaoRootCredentialsSecretName                   string `env:"OPENBAO_ROOT_CREDENTIALS_SECRET_NAME"`
+	OpenBaoRootTokenSecretName                         string `env:"OPENBAO_ROOT_TOKEN_SECRET_NAME"`
+	OpenBaoRecoverySharesSecretName                    string `env:"OPENBAO_RECOVERY_SHARES_SECRET_NAME"`
 	RuntimeBucketName                                  string `env:"RUNTIME_BUCKET_NAME"`
 	StackID                                            string `env:"STACK_ID"`
 }
@@ -717,20 +718,30 @@ func (b *EC2Bootstrapper) storeClusterID(ctx context.Context) error {
 }
 
 func (b *EC2Bootstrapper) storeCredentials(ctx context.Context, initResp initOpenBaoResponse) error {
-	secretBytes, err := json.Marshal(initResp)
+	recoveryShares, err := json.Marshal(initResp.RecoveryKeys)
 	if err != nil {
-		return fmt.Errorf("marshal secret: %w", err)
+		return fmt.Errorf("marshal recovery shares: %w", err)
 	}
 
-	secretName := b.params.OpenBaoRootCredentialsSecretName
-	b.logger.Info("Storing root credentials in AWS secrets manager", "secret_name", secretName)
+	// Store recovery shares first:
+	if err := b.createCredentialsSecret(ctx, b.params.OpenBaoRecoverySharesSecretName, string(recoveryShares)); err != nil {
+		return fmt.Errorf("store recovery shares: %w", err)
+	}
+	if err := b.createCredentialsSecret(ctx, b.params.OpenBaoRootTokenSecretName, string(initResp.RootToken)); err != nil {
+		return fmt.Errorf("store root token: %w", err)
+	}
 
-	_, err = b.secretsManagerClient.CreateSecret(ctx, &secretsmanager.CreateSecretInput{
-		Name:         aws.String(secretName),
-		SecretString: aws.String(string(secretBytes)),
-	})
-	if err != nil {
-		return fmt.Errorf("create secret: %w", err)
+	return nil
+}
+
+func (b *EC2Bootstrapper) createCredentialsSecret(ctx context.Context, name, value string) error {
+	b.logger.Info("Creating secret for OpenBao credentials", "secret_name", name)
+
+	if _, err := b.secretsManagerClient.CreateSecret(ctx, &secretsmanager.CreateSecretInput{
+		Name:         aws.String(name),
+		SecretString: aws.String(value),
+	}); err != nil {
+		return fmt.Errorf("create secret %s: %w", name, err)
 	}
 
 	return nil
