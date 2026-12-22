@@ -5,6 +5,7 @@ golangci-lint = '2.15.0'
 mockery = '3.9.0'
 buf = 'latest'
 shellcheck = 'latest'
+"aqua:zizmorcore/zizmor" = "1.33.1"
 
 [env]
 _.source = ["{{config_root}}/mise/env.sh"]
@@ -32,6 +33,11 @@ alias = "t"
 description = "Run tests in CI"
 dir = "{{config_root}}"
 run = "go test -tags $BUILD_TAGS -count 1 -race ./..."
+
+[tasks.lint_ci_configurations]
+description = "Lint CI configurations"
+dir = "{{config_root}}"
+run = "mise exec aqua:zizmorcore/zizmor -- zizmor --offline --strict-collection ."
 
 [tasks.lint]
 description = "Run Go linter"

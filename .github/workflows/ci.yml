@@ -6,12 +6,39 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
+  lint_ci_configurations:
+    name: Lint CI configurations
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@1648a7812b9aeae629881980618f079932869151 # v4
+        with:
+          version: "2026.12.6"
+          install: false
+          cache: false
+          env: false
+
+      - name: Report zizmor findings
+        run: mise run --skip-tools lint_ci_configurations -- --format=github --no-exit-codes
+
+      - name: Require medium or higher findings to be resolved when confidence is high
+        run: mise run --skip-tools lint_ci_configurations -- --min-severity=medium --min-confidence=high
+
   shellcheck:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          persist-credentials: false
 
       - name: Set up mise
         uses: jdx/mise-action@1648a7812b9aeae629881980618f079932869151 # v4
@@ -35,6 +62,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          persist-credentials: false
 
       - name: Checkout submodules
         env:
